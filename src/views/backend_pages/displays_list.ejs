@@ -8,6 +8,10 @@
     </div>
     <div class="card-body">
         <div class="table-responsive">
+            <%- include('../helpers/bs_table', { table_data: options.data, 
+                                                table_cols: ['dis_name', 'dis_slug', 'dis_width', 'dis_height', 'dis_cha_id'],
+                                                table_header: ['Nome schermo', 'Slug', 'Larghezza', 'Altezza', 'Canale'] }); %>
+
             <!--?php 
             $ds = option('ds_class');
             $ds->printFormattedTable($ds->getDisplayList(), function($row) use ($ds) {

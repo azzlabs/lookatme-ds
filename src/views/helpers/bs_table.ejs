@@ -1,0 +1,20 @@
+<table class="table table-hover mb-0">
+
+<% if (table_header) { %>
+    <thead class="thead-light"><tr>
+        <% table_header.forEach(col => { %>
+            <th><%= col %></th>
+        <% }); %>
+    </tr></thead>
+<% } %>
+
+<tbody>
+    <% table_data.forEach(row => { %> 
+        <tr>
+            <% table_cols.forEach(col => { %>
+                <td><%= row[col] %></td>
+            <% }); %>
+        </tr>
+    <% }); %>
+</tbody>
+</table>

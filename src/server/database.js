@@ -23,13 +23,4 @@ module.exports = class Database {
     async close() {
         this.db.close();
     }
-
-    async all_in_one() {
-        const MongoClient = require('mongodb').MongoClient;
-        const db = await MongoClient.connect(this.config.url, {useNewUrlParser: true, useUnifiedTopology: true});
-        const dbo = await db.db(this.config.db_name);
-        const res = await dbo.collection(this.coll.displays).find().toArray();
-        db.close();
-        return res;
-    }
 }

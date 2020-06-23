@@ -32,10 +32,11 @@ app.get('/', function(req, res) {
 });
 
 app.get('/admin/:admin_page', async function(req, res) {
-    console.log(await db.all_in_one());
-
     if (options.backend_pages.includes(req.params.admin_page)) {
-        res.render('template/backend', { viewname: 'backend_pages/' + req.params.admin_page, options: false });
+        await db.open();
+        var data = await db.getResult();
+        res.render('template/backend', { viewname: 'backend_pages/' + req.params.admin_page, options: { data: data } });
+        db.close();
     } else {
         res.status(404).render('template/backend', { viewname: '404_page', options: false });
     }
