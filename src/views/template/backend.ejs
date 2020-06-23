@@ -26,7 +26,37 @@
         <!-- Date picker js -->
         <script src="/assets/flatpickr/flatpickr.min.js"></script>
     </head>
-    <body>
-        <%- include('../' + viewname, options); %>
-    </body>
+    <body id="page-top">
+
+        <!-- Page Wrapper -->
+        <div id="wrapper">
+            <%- include('backend_sidebar'); %>
+            <!-- Content Wrapper -->
+            <div id="content-wrapper" class="d-flex flex-column">
+                <div id="content">
+                    <%- include('backend_topbar'); %>
+
+                    <div class="container-fluid">
+            
+                        <!-- Page Heading ->
+                        <h1 class="h3 mb-4 text-gray-800"><?php echo h($page_title);?></h1>
+                        <?php if (flash_now()) foreach(flash_now() as $type => $msg) { ?>
+                        <div class="alert alert-<?php echo $type; ?> alert-dismissible fade show">
+                            <button type="button" class="close" data-dismiss="alert">&times;</button>
+                            <?php echo $msg; ?>
+                        </div>
+                        <?php } ?>-->
+                        
+                        <%- include('../' + viewname, options); %>
+                    </div>
+                    <!-- /.container-fluid -->
+                </div>
+                <!-- End of Main Content -->
+                <%- include('backend_footer'); %>
+            </div>
+            <!-- End of Content Wrapper -->
+        </div>
+        <!-- End of Page Wrapper -->
+        <%- include('backend_bottompage'); %>
+      </body>
 </html>

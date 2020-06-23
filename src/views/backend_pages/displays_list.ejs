@@ -1,0 +1,26 @@
+<h1 class="h3 mb-4 text-gray-800">Gestione schermi</h1>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <a href="<?php echo url_for('/admin/edit_display/new');?>" class="btn btn-success btn-sm btn-icon-split"><span class="icon text-white-50"><i class="fas fa-plus"></i></span>
+            <span class="text">Aggiungi schermo</span>
+        </a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <!--?php 
+            $ds = option('ds_class');
+            $ds->printFormattedTable($ds->getDisplayList(), function($row) use ($ds) {
+                return $ds->createTableRow([
+                    $row['dis_name'],
+                    $row['dis_slug'],
+                    $row['dis_width'] . 'x' . $row['dis_height'],
+                    $row['cha_name'],
+                    '<a href="' . url_for('/admin/edit_display/' . $row['dis_slug']) . '" class="btn btn-info btn-sm btn-icon-split"><span class="icon text-white-50"><i class="fas fa-edit"></i></span>
+                        <span class="text">Modifica</span></a>'
+                ]);
+            }, ['Nome schermo', 'Slug', 'Risoluzione', 'Canale predefinito', 'Azioni']);
+            ?-->
+        </div>
+    </div>
+</div>
