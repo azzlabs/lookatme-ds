@@ -3,11 +3,6 @@ module.exports = class Database {
         this.db = null;
         this.dbo = null;
         this.config = config;
-
-        // Collection names
-        this.coll = {
-            displays: 'displays',
-        };
     }
 
     async open() {
@@ -16,11 +11,33 @@ module.exports = class Database {
         this.dbo = await this.db.db(this.config.db_name);
     }
 
-    async getResult() {
-        return await this.dbo.collection(this.coll.displays).find().toArray();
+    async getJoined(collection, lookup) {
+        return await this.dbo.collection(collection).aggregate([{ $lookup: lookup }]).toArray();
     }
+
+    async getSingle(collection, lookup) {
+        return await this.dbo.collection(collection).findOne(lookup);
+    }
+
+    async getMultiple(collection, lookup = {}) {
+        return await this.dbo.collection(collection).find(lookup).toArray();
+    }
+
+    /* async getResult() {
+        return await this.dbo.collection(this.coll.displays).find().toArray();
+    } */
 
     async close() {
         this.db.close();
+    }
+
+    parseObjectId(id_string) {
+        var id_object = null;
+        try {
+            id_object = require('mongodb').ObjectId(id_string);
+        } catch (e) {
+            console.log('Cannot parse document id.', e.toString());
+        }
+        return id_object;
     }
 }

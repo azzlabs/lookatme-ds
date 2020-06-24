@@ -1,0 +1,105 @@
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Modifica schermo</h6>
+    </div>
+    <div class="card-body">
+        <form method="post">
+            <div class="row">
+                <div class="col-sm-8">
+                    <div class="form-group">
+                        <label for="dis_name">Nome schermo:</label>
+                        <input type="text" class="form-control" placeholder="Nome schermo" name="dis_name" 
+                            value="<%= options.data.dis_name %>" required>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="form-group">
+                        <label for="dis_slug">Identificativo (slug) schermo:</label>
+                        <input type="text" class="form-control" placeholder="Slug" name="dis_slug" 
+                            value="<%= options.data.dis_slug %>" required>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-2">
+                    <div class="form-group">
+                        <label for="dis_width">Larghezza:</label>
+                        <input type="number" class="form-control" placeholder="Larghezza schermo" name="dis_width" 
+                            value="<%= options.data.dis_width %>" required>
+                    </div>
+                </div>
+                <div class="col-sm-2">
+                    <div class="form-group">
+                        <label for="dis_height">Altezza:</label>
+                        <input type="number" class="form-control" placeholder="Altezza schermo" name="dis_height" 
+                            value="<%= options.data.dis_height %>" required>
+                    </div>
+                </div>
+                <div class="col-sm-5">
+                    <div class="form-group">
+                        <label for="dis_cha_id">Canale predefinito:</label>
+                        <%- include('../helpers/bs_dropdown', { select_attrs: { class: 'form-control', name: 'dis_cha_id' }, select_values: cha_select }); %>
+                    </div>
+                </div>
+                <div class="col-sm-3">
+                    <div class="form-group">
+                        <label for="dis_cha_id">Aggiorna ogni:</label>
+                        <div class="input-group mb-3">
+                            <input type="number" class="form-control" placeholder="Frequenza di aggiornamento" name="dis_update_time" 
+                                value="<%= options.data.dis_update_time %>" required>
+                            <div class="input-group-append">
+                                <span class="input-group-text">ms</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-6">
+                    <div class="mb-1 mt-2 text-gray-500">
+                        <% const last_update = new Date(options.data.dis_last_update) %>
+                        Ultimo aggiornamento: <%= Intl.DateTimeFormat('it', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(last_update) %>&nbsp;
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="float-right">
+                        <input type="hidden" name="display_update" value="<%= options.data._id %>">
+                        <button type="submit" class="btn btn-info btn-icon-split"><span class="icon text-white-50"><i class="fas fa-save"></i></span>
+                        <span class="text">Salva</span></button></span>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!--?php if (!$page_data['add_mode']) { ?-->
+<div class="card shadow mb-4">
+    <a href="#delete_panel" class="d-block card-header py-3 collapsed" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="delete_panel">
+        <h6 class="m-0 font-weight-bold text-primary">Elimina schermo</h6>
+    </a>
+    <div class="collapse" id="delete_panel">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-sm-6">
+                    <div class="mb-1 mt-2">
+                        <span class="text-danger float-left">Sei sicuro di voler eliminare questo schermo?</span>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="float-right">
+                        <form method="POST">
+                            <input type="hidden" name="dis_name" value="<%= options.data.dis_name %>">
+                            <input type="hidden" name="dis_delete" value="<%= options.data._id %>">
+                            <button type="submit" class="btn btn-danger btn-icon-split"><span class="icon text-white-50">
+                                <i class="fas fa-trash"></i></span>
+                                <span class="text">Elimina</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!--?php } ?-->

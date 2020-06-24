@@ -1,7 +1,8 @@
 const express = require('express');
 const session = require('express-session');
+const Database = require('./database.js');
+const AdminPage = require('./admin_pages.js');
 const options = {
-    backend_pages: ['displays_list'],
     db_config: {
         url: 'mongodb://localhost:27017/',
         db_name: 'lookatme'
@@ -32,19 +33,30 @@ app.get('/', function(req, res) {
 });
 
 app.get('/admin/:admin_page', async function(req, res) {
-    if (options.backend_pages.includes(req.params.admin_page)) {
-        await db.open();
-        var data = await db.getResult();
-        res.render('template/backend', { viewname: 'backend_pages/' + req.params.admin_page, options: { data: data } });
-        db.close();
-    } else {
-        res.status(404).render('template/backend', { viewname: '404_page', options: false });
-    }
+    const admin = new AdminPage(db);
+    admin.dispatchPage(res, req.params.admin_page);
+});
+app.get('/admin/:admin_page/:res_id', async function(req, res) {
+    const admin = new AdminPage(db);
+    admin.dispatchPage(res, req.params.admin_page, req.params.res_id);
 });
 
 app.use(function(req, res) {
     res.status(404).render('template/backend', { viewname: '404_page', options: false });
 });
 
-const database = require('./database.js');
-const db = new database(options.db_config);
+const db = new Database(options.db_config);
+
+// testfn();
+
+async function testfn() {
+    await db.open();
+    var test = await db.getJoined('displays', {
+        from: 'channels',
+        localField: 'dis_cha_id',
+        foreignField: '_id',
+        as: 'dis_cha'
+    });
+    console.log(JSON.stringify(test[0].dis_cha));
+    db.close();
+}
