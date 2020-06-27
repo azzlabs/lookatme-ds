@@ -1,23 +1,39 @@
 module.exports = class Admin {
-    constructor(db) {
+    constructor(db, helpers) {
         this.db = db;
+        this.helpers = helpers;
     }
 
-    async dispatchPage(res, page, res_id = null) {
-        const Helpers = require('./helpers.js');
-        const help = new Helpers;
-
+    async dispatchPage() {
+        const page = this.helpers.req.params.admin_page;
         switch (page) {
             case 'displays_list':
-                res.render('template/backend', { viewname: 'backend_pages/' + page, options: { data: await this.getAllDisplays(), helpers: help } });
+                this.helpers.resRender('backend_pages/' + page, { page_title: 'Gestione schermi', page_title_h1: 'Gestione schermi', 
+                    data: await this.getAllDisplays() });
                 break;
             case 'displays_edit':
-                res.render('template/backend', { viewname: 'backend_pages/' + page, options: { data: await this.getDisplayById(res_id), helpers: help,
-                    cha_select: help.makeSimpleObject(await this.getAllChannels(), '_id', 'cha_name') } });
+                this.helpers.resRender('backend_pages/' + page, { page_title: 'Gestione schermi', page_title_h1: 'Gestione schermi', 
+                    data: await this.getDisplayById(this.helpers.req.params.res_id), 
+                    cha_select: this.helpers.makeSimpleObject(await this.getAllChannels(), '_id', 'cha_name') });
                 break;
 
             default: 
-                res.status(404).render('template/backend', { viewname: '404_page', options: false });
+                this.helpers.return404();
+                break;
+        }
+    }
+
+    async dispatchPost() {
+        switch (this.helpers.req.params.admin_page) {
+            case 'displays_edit':
+                this.helpers.setFlash('flash_admin', { type: 'success', content: 'Updated successfully'});
+                this.helpers.res.redirect('/admin/' + this.helpers.req.params.admin_page + '/' + this.helpers.req.body.display_update);
+                break;
+
+            default: 
+                this.helpers.setFlash('flash_admin', { type: 'success', content: 'Updated successfully'});
+            
+                this.helpers.res.redirect('/admin/');
                 break;
         }
     }
