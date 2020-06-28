@@ -18,14 +18,15 @@ module.exports = class Helpers {
 
     setFlash(name, value) {
         if (typeof this.req.session.flashes === 'undefined') this.req.session.flashes = {};
-        this.req.session.flashes[name] = value;
+        if (!Array.isArray(this.req.session.flashes[name])) this.req.session.flashes[name] = [];
+        this.req.session.flashes[name].push(value);
         return this.req.session.flashes[name];
     }
 
     getFlash(name, del = true) {
         if (typeof this.req.session.flashes !== 'undefined' && typeof this.req.session.flashes[name] !== 'undefined') {
             const flash = this.req.session.flashes[name];
-            if (del) this.req.session.flashes[name] = false;
+            if (del) this.req.session.flashes[name] = [];
             return flash;
         } else return false;
     }
@@ -38,5 +39,21 @@ module.exports = class Helpers {
     resRender(view, options, template = 'template/backend') {
         options.helpers = this;
         this.res.render(template, { viewname: view, options: options });
+    }
+
+    redirectAndFlash(cond, on_success, on_fail) {
+        if (cond) {
+            if (!on_success.hasOwnProperty('type')) on_success.type = 'success';
+            if (!on_success.hasOwnProperty('content')) on_success.content = 'Successo';
+            if (!on_success.hasOwnProperty('redirect')) on_success.redirect = '/';
+            this.setFlash('flash_admin', on_success);
+            this.res.redirect(on_success.redirect);
+        } else {
+            if (!on_fail.hasOwnProperty('type')) on_fail.type = 'danger';
+            if (!on_fail.hasOwnProperty('content')) on_fail.content = 'Errore';
+            if (!on_fail.hasOwnProperty('redirect')) on_fail.redirect = '/';
+            this.setFlash('flash_admin', on_fail);
+            this.res.redirect(on_fail.redirect);
+        }
     }
 }

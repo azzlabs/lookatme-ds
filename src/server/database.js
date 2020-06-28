@@ -23,9 +23,17 @@ module.exports = class Database {
         return await this.dbo.collection(collection).find(lookup).toArray();
     }
 
-    /* async getResult() {
-        return await this.dbo.collection(this.coll.displays).find().toArray();
-    } */
+    async updateOneDoc(collection, lookup, update_data) {
+        return await this.dbo.collection(collection).updateOne(lookup, { $set: update_data });
+    }
+
+    async insertOneDoc(collection, insert_data) {
+        return await this.dbo.collection(collection).insertOne(insert_data);
+    }
+
+    async deleteDoc(collection, lookup) {
+        return await this.dbo.collection(collection).deleteOne(lookup);
+    }
 
     async close() {
         this.db.close();
