@@ -11,8 +11,10 @@ module.exports = class Database {
         this.dbo = await this.db.db(this.config.db_name);
     }
 
-    async getJoined(collection, lookup) {
-        return await this.dbo.collection(collection).aggregate([{ $lookup: lookup }]).toArray();
+    async getJoined(collection, lookup, lookup2 = false) {
+        var look = [{ $lookup: lookup }];
+        if (lookup2) look.push({ $lookup: lookup2 });
+        return await this.dbo.collection(collection).aggregate(look).toArray();
     }
 
     async getSingle(collection, lookup) {

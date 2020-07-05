@@ -63,7 +63,7 @@
                     <% if (mode_edit) { %>
                     <div class="mb-1 mt-2 text-gray-500">
                         <% const last_update = new Date(options.data.dis_last_update) %>
-                        Ultimo aggiornamento: <%= Intl.DateTimeFormat('it', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(last_update) %>&nbsp;
+                        Ultimo aggiornamento: <%= options.helpers.formatDate(last_update) %>&nbsp;
                     </div>
                     <% } %>
                 </div>

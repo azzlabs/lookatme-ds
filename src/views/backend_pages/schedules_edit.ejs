@@ -1,0 +1,111 @@
+<% var mode_edit = true; if (typeof options.mode_edit !== 'undefined') mode_edit = false; %>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <% if (mode_edit) { %>Modifica programma "<%= options.data.sch_name %>"<% } else { %>Aggiungi programma<% } %> 
+        </h6>
+    </div>
+    <div class="card-body">
+        <form method="post" <% if (mode_edit) { %>action="/admin/schedules_edit"<% } else { %>action="/admin/schedules_new"<% } %>>
+            <div class="row">
+                <div class="col-sm-8">
+                    <div class="form-group">
+                        <label for="sch_name">Nome programma:</label>
+                        <input type="text" class="form-control" placeholder="Nome programma" name="sch_name" 
+                            value="<%= mode_edit ? options.data.sch_name : '' %>" required>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="form-group">
+                        <label for="sch_slug">Identificativo (slug) programma:</label>
+                        <input type="text" class="form-control" placeholder="Slug" name="sch_slug" 
+                            value="<%= mode_edit ? options.data.sch_name : '' %>" required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-3">
+                    <div class="form-group">
+                        <label for="sch_cha_id">Canale:</label>
+                        <%- include('../helpers/bs_dropdown', { select_attrs: { class: 'form-control', name: 'sch_cha_id' }, select_values: options.cha_select }); %>
+                    </div>
+                </div>
+
+                <div class="col-sm-3">
+                    <div class="form-group">
+                        <label for="sch_dis_id">Schermo:</label>
+                        <%- include('../helpers/bs_dropdown', { select_attrs: { class: 'form-control', name: 'sch_dis_id' }, select_values: options.dis_select }); %>
+                    </div>
+                </div>
+
+                <div class="col-sm-3">
+                    <div class="form-group">
+                        <label for="sch_slug">Inizio programma:</label>
+                        <input type="datetime" class="form-control datetimepicker" placeholder="Inizio programma" name="sch_from" 
+                            value="<%= mode_edit ? options.helpers.formatDate(options.data.sch_from) : '' %>" required>
+                    </div>
+                </div>
+
+                <div class="col-sm-3">
+                    <div class="form-group">
+                        <label for="sch_slug">Fine programma:</label>
+                        <input type="datetime" class="form-control datetimepicker" placeholder="Fine programma" name="sch_to" 
+                            value="<%= mode_edit ? options.helpers.formatDate(options.data.sch_to) : '' %>" required>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-6">
+                    <% if (mode_edit) { %>
+                    <div class="mb-1 mt-2 text-gray-500">
+                        <% const last_update = new Date(options.data.sch_last_update) %>
+                        Ultimo aggiornamento: <%= options.helpers.formatDate(last_update) %>&nbsp;
+                    </div>
+                    <% } %>
+                </div>
+                <div class="col-sm-6">
+                    <div class="float-right">
+                        <input type="hidden" name="sch_id" value="<%= mode_edit ? options.data._id : '' %>">
+                        <button type="submit" class="btn btn-info btn-icon-split"><span class="icon text-white-50"><i class="fas fa-save"></i></span>
+                        <span class="text">Salva</span></button></span>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<% if (mode_edit) { %>
+<div class="card shadow mb-4">
+    <a href="#delete_panel" class="d-block card-header py-3 collapsed" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="delete_panel">
+        <h6 class="m-0 font-weight-bold text-primary">Elimina programma</h6>
+    </a>
+    <div class="collapse" id="delete_panel">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-sm-6">
+                    <div class="mb-1 mt-2">
+                        <span class="text-danger float-left">Sei sicuro di voler eliminare questo programma?</span>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="float-right">
+                        <form method="post" action="/admin/schedules_del">
+                            <input type="hidden" name="sch_name" value="<%= options.data.sch_name %>">
+                            <input type="hidden" name="sch_id" value="<%= options.data._id %>">
+                            <button type="submit" class="btn btn-danger btn-icon-split"><span class="icon text-white-50">
+                                <i class="fas fa-trash"></i></span>
+                                <span class="text">Elimina</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<% } %>
+
+<script>$(".datetimepicker").flatpickr({ enableTime: true, time_24hr: true, dateFormat: 'd/m/Y, H:i' });</script>
