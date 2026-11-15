@@ -2,7 +2,15 @@ import type { ImportProgressEvent } from './imports.js';
 
 /** Entità che la dashboard può dover ricaricare (prefissi delle query). */
 export type DataEntity =
-  'slides' | 'media' | 'tags' | 'imports' | 'users' | 'channels' | 'screens' | 'settings';
+  | 'slides'
+  | 'media'
+  | 'tags'
+  | 'imports'
+  | 'users'
+  | 'channels'
+  | 'screens'
+  | 'schedules'
+  | 'settings';
 
 /** Messaggi server → dashboard sul WebSocket `/api/ws/admin` (vedi specs/03-api-server.md). */
 export type AdminServerMessage =

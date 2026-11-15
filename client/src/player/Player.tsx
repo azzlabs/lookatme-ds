@@ -6,6 +6,7 @@ import { ScaledStage } from '../render/ScaledStage.js';
 import { ScreenView } from '../render/ScreenView.js';
 import { PlayerConnection } from './connection.js';
 import { PlayerChrome } from './PlayerChrome.js';
+import { prefetchMedia } from './prefetch.js';
 import { screenKeyFromPath } from './screenKey.js';
 
 type State =
@@ -54,6 +55,7 @@ export function Player() {
         }
         version.current = manifest.version;
         setState({ kind: 'ready', manifest });
+        void prefetchMedia(manifest);
       } catch (err) {
         // Senza rete si continua con il manifest che si ha; al primo avvio si riprova.
         setState((s) =>

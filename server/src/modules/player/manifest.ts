@@ -19,6 +19,7 @@ import {
 } from '../../db/schema.js';
 import { getTimezone } from '../../lib/settings.js';
 import { toRenderMedia } from '../media/service.js';
+import { rulesForScreen } from '../schedules/service.js';
 
 type ScreenRow = typeof screens.$inferSelect;
 
@@ -105,11 +106,15 @@ export function manifestVersion(content: Omit<Manifest, 'version' | 'generatedAt
 
 /** Manifest completo di uno schermo (vedi specs/06-schermi-player.md#manifest). */
 export function buildManifest(db: Db, screen: ScreenRow): Manifest {
-  // Da M4 anche i canali delle programmazioni.
-  const channelIds = screen.defaultChannelId ? [screen.defaultChannelId] : [];
+  const timezone = getTimezone(db);
+  const rules = rulesForScreen(db, screen.id, timezone);
+  const channelIds = [
+    ...(screen.defaultChannelId ? [screen.defaultChannelId] : []),
+    ...rules.map((r) => r.channelId),
+  ];
   const bundle = loadChannelBundle(db, channelIds);
   const content: Omit<Manifest, 'version' | 'generatedAt'> = {
-    timezone: getTimezone(db),
+    timezone,
     screen: {
       id: screen.id,
       name: screen.name,
@@ -119,7 +124,7 @@ export function buildManifest(db: Db, screen: ScreenRow): Manifest {
       orientation: screen.orientation,
     },
     defaultChannelId: screen.defaultChannelId,
-    schedules: [],
+    schedules: rules,
     ...bundle,
     dataSources: {},
   };

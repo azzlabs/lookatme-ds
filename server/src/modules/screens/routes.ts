@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import {
+  resolveChannel,
   screenCommandSchema,
   screenInputSchema,
   screensBulkSchema,
@@ -14,7 +15,9 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AppContext } from '../../context.js';
 import { normalizeSearchText, type Db } from '../../db/index.js';
-import { channels, media, screens, slides } from '../../db/schema.js';
+import { channels, media, schedules, screens, slides } from '../../db/schema.js';
+import { getTimezone } from '../../lib/settings.js';
+import { rulesForScreen } from '../schedules/service.js';
 import { audit } from '../../lib/audit.js';
 import { currentUser, requireRole } from '../../lib/auth.js';
 import { AppError } from '../../lib/errors.js';
@@ -115,7 +118,30 @@ export function screensRoutes(app: FastifyInstance, ctx: AppContext): void {
           .where(eq(slides.id, dto.currentSlideId))
           .get()?.name ?? null)
       : null;
-    return { ...dto, currentSlideName: slideName, recentErrors: players.recentErrors(id) };
+    const tz = getTimezone(db);
+    const rules = rulesForScreen(db, id, tz);
+    const r = resolveChannel(Date.now(), tz, rules, row.defaultChannelId);
+    const scheduleRow = r.scheduleId
+      ? db
+          .select({ id: schedules.id, name: schedules.name })
+          .from(schedules)
+          .where(eq(schedules.id, r.scheduleId))
+          .get()
+      : undefined;
+    return {
+      ...dto,
+      currentSlideName: slideName,
+      recentErrors: players.recentErrors(id),
+      scheduled: {
+        channel: r.channelId
+          ? { id: r.channelId, name: checkChannelName(r.channelId) ?? '' }
+          : null,
+        schedule: scheduleRow ? { id: scheduleRow.id, name: scheduleRow.name } : null,
+        until: r.until,
+      },
+      scheduleCount:
+        db.select({ n: count() }).from(schedules).where(eq(schedules.screenId, id)).get()?.n ?? 0,
+    };
   };
   const checkChannelName = (id: number) =>
     db.select({ name: channels.name }).from(channels).where(eq(channels.id, id)).get()?.name ??

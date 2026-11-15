@@ -75,6 +75,13 @@ export interface ScreenDto {
 
 export interface ScreenDetailDto extends ScreenDto {
   currentSlideName: string | null;
+  /** Cosa prevede la programmazione adesso. */
+  scheduled: {
+    channel: { id: number; name: string } | null;
+    schedule: { id: number; name: string } | null;
+    until: number;
+  };
+  scheduleCount: number;
   recentErrors: { at: number; message: string; slideId?: number }[];
 }
 

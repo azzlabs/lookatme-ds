@@ -35,7 +35,7 @@ export const NAV: NavSection[] = [
     heading: 'Gestione',
     items: [
       { to: '/admin/screens', label: 'Schermi', icon: Monitor },
-      { to: '/admin/schedules', label: 'Programmazione', icon: CalendarClock, comingIn: 'M4' },
+      { to: '/admin/schedules', label: 'Programmazione', icon: CalendarClock },
     ],
   },
   {

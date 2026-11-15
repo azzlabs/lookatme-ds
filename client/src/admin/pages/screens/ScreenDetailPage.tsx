@@ -76,6 +76,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
   const [leaving, setLeaving] = useState(false);
   const blocker = useBlocker(dirty && !leaving);
   const url = playerUrl(screen.publicKey);
+  const [openedAt] = useState(() => Date.now());
 
   const manifest = useQuery({
     queryKey: ['screens', 'manifest', screen.id],
@@ -236,6 +237,50 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
         </div>
 
         <div className="min-w-0">
+          <Card>
+            <CardHeader
+              title="Programmazione"
+              actions={
+                <Link
+                  to={`/admin/schedules?screenId=${screen.id}`}
+                  className="text-sm text-primary hover:underline"
+                >
+                  Apri il calendario
+                </Link>
+              }
+            />
+            <CardBody className="text-sm">
+              {screen.scheduled.channel ? (
+                <p>
+                  In onda adesso:{' '}
+                  <Link
+                    to={`/admin/channels/${screen.scheduled.channel.id}`}
+                    className="font-bold text-primary hover:underline"
+                  >
+                    {screen.scheduled.channel.name}
+                  </Link>{' '}
+                  {screen.scheduled.schedule ? (
+                    <>(regola “{screen.scheduled.schedule.name || 'senza nome'}”)</>
+                  ) : (
+                    <>(canale predefinito)</>
+                  )}
+                </p>
+              ) : (
+                <p>Nessun canale in onda adesso: lo schermo mostra la schermata con l'orologio.</p>
+              )}
+              {screen.scheduleCount > 0 && screen.scheduled.until - openedAt < 7 * 86_400_000 && (
+                <p className="mt-1 text-gray-500">
+                  Prossimo cambio possibile: {formatDateTime(screen.scheduled.until, tz)}
+                </p>
+              )}
+              <p className="mt-1 text-gray-500">
+                {screen.scheduleCount === 0
+                  ? 'Nessuna regola: va sempre in onda il canale predefinito.'
+                  : `${screen.scheduleCount} ${screen.scheduleCount === 1 ? 'regola' : 'regole'} di programmazione.`}
+              </p>
+            </CardBody>
+          </Card>
+
           <Card>
             <CardHeader title="Indirizzo del player" />
             <CardBody>

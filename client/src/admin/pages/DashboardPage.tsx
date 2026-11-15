@@ -1,9 +1,16 @@
-import { formatBytes, type ListResponse, type ScreenDto, type StatsDto } from '@lookatme/shared';
+import {
+  formatBytes,
+  type ListResponse,
+  type ScreenDto,
+  type StatsDto,
+  type UpcomingChangeDto,
+} from '@lookatme/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Images, Layers, Monitor, Tv } from 'lucide-react';
 import { Link } from 'react-router';
 import { apiFetch } from '../../lib/api.js';
-import { formatNumber } from '../../lib/format.js';
+import { useTimezone } from '../../lib/auth.js';
+import { formatDateTime, formatNumber } from '../../lib/format.js';
 import { Card, CardHeader, StatCard } from '../../ui/Card.js';
 import { EmptyState, PageHeading } from '../../ui/Feedback.js';
 import { Spinner } from '../../ui/Spinner.js';
@@ -124,6 +131,71 @@ export function DashboardPage() {
           </div>
         )}
       </Card>
+
+      <UpcomingChanges />
     </>
+  );
+}
+
+function UpcomingChanges() {
+  const tz = useTimezone();
+  const upcoming = useQuery({
+    queryKey: ['schedules', 'upcoming'],
+    queryFn: () => apiFetch<UpcomingChangeDto[]>('/api/schedules/upcoming?hours=24'),
+    refetchInterval: 5 * 60_000,
+  });
+  return (
+    <Card>
+      <CardHeader
+        title="Prossimi cambi di programmazione (24 ore)"
+        actions={
+          <Link to="/admin/schedules" className="text-sm text-primary hover:underline">
+            Programmazione
+          </Link>
+        }
+      />
+      {upcoming.isPending ? (
+        <div className="flex justify-center py-8">
+          <Spinner />
+        </div>
+      ) : !upcoming.data?.length ? (
+        <p className="px-5 py-4 text-sm text-gray-500">
+          Nessun cambio di canale previsto nelle prossime 24 ore.
+        </p>
+      ) : (
+        <Table>
+          <THead>
+            <TH>Quando</TH>
+            <TH>Schermo</TH>
+            <TH>Passa a</TH>
+          </THead>
+          <tbody>
+            {upcoming.data.map((u, i) => (
+              <TR key={i}>
+                <TD className="whitespace-nowrap">{formatDateTime(u.at, tz)}</TD>
+                <TD>
+                  <Link
+                    to={`/admin/screens/${u.screen.id}`}
+                    className="text-gray-800 hover:text-primary hover:underline"
+                  >
+                    {u.screen.name}
+                  </Link>
+                </TD>
+                <TD>
+                  {u.channel ? (
+                    u.channel.name
+                  ) : (
+                    <span className="text-gray-400">Nessun canale</span>
+                  )}
+                  <span className="ml-2 text-xs text-gray-500">
+                    {u.scheduleName ? `(${u.scheduleName})` : u.channel ? '(predefinito)' : ''}
+                  </span>
+                </TD>
+              </TR>
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </Card>
   );
 }

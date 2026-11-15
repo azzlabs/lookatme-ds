@@ -22,6 +22,7 @@ import { ChannelEditorPage } from './pages/channels/ChannelEditorPage.js';
 import { ChannelsPage } from './pages/channels/ChannelsPage.js';
 import { ScreenDetailPage } from './pages/screens/ScreenDetailPage.js';
 import { ScreensPage } from './pages/screens/ScreensPage.js';
+import { SchedulesPage } from './pages/schedules/SchedulesPage.js';
 
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/admin" replace /> },
@@ -46,6 +47,7 @@ export const router = createBrowserRouter([
       { path: 'channels/:id', element: <ChannelEditorPage /> },
       { path: 'screens', element: <ScreensPage /> },
       { path: 'screens/:id', element: <ScreenDetailPage /> },
+      { path: 'schedules', element: <SchedulesPage /> },
       { path: 'media', element: <MediaPage /> },
       { path: 'imports', element: <ImportsPage /> },
       { path: 'imports/:id', element: <ImportDetailPage /> },

@@ -235,6 +235,8 @@ Le azioni sugli elementi (durata a tutte o alle selezionate, attiva/disattiva, r
 | Metodo | Path                                  | Ruolo | Note                                                                         |
 | ------ | ------------------------------------- | ----- | ---------------------------------------------------------------------------- |
 | GET    | `/api/schedules`                      | V     | lista (filtrabile per schermo)                                               |
+| GET    | `/api/schedules/:id`                  | V     |                                                                              |
+| GET    | `/api/schedules/upcoming?hours=24`    | V     | prossimi cambi di canale di tutti gli schermi (dashboard)                    |
 | POST   | `/api/screens/:id/schedules`          | E     |                                                                              |
 | PUT    | `/api/schedules/:id`                  | E     |                                                                              |
 | DELETE | `/api/schedules/:id`                  | E     |                                                                              |

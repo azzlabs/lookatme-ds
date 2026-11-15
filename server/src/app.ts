@@ -22,6 +22,7 @@ import { PlayerHub, type PlayerHubOptions } from './realtime/playerHub.js';
 import { channelsRoutes } from './modules/channels/routes.js';
 import { playerRoutes } from './modules/player/routes.js';
 import { screensRoutes } from './modules/screens/routes.js';
+import { schedulesRoutes } from './modules/schedules/routes.js';
 import { realtimeRoutes } from './realtime/routes.js';
 import { healthRoutes } from './routes/health.js';
 import { registerClient, registerMediaFiles } from './static.js';
@@ -75,7 +76,14 @@ export async function buildApp({ config, db, playerHub }: AppDeps): Promise<Buil
     players: new PlayerHub({ db, admin: realtime, log: app.log }, playerHub),
   };
   // Le modifiche ai contenuti fanno ricalcolare i manifest degli schermi collegati.
-  const PLAYER_ENTITIES = new Set(['slides', 'media', 'channels', 'screens', 'settings']);
+  const PLAYER_ENTITIES = new Set([
+    'slides',
+    'media',
+    'channels',
+    'screens',
+    'schedules',
+    'settings',
+  ]);
   realtime.onDataChanged = (entity) => {
     if (PLAYER_ENTITIES.has(entity)) ctx.players.scheduleRefresh();
   };
@@ -100,6 +108,7 @@ export async function buildApp({ config, db, playerHub }: AppDeps): Promise<Buil
   importsRoutes(app, ctx);
   channelsRoutes(app, ctx);
   screensRoutes(app, ctx);
+  schedulesRoutes(app, ctx);
   playerRoutes(app, ctx);
   realtimeRoutes(app, ctx);
 

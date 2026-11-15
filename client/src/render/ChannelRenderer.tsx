@@ -34,6 +34,8 @@ export interface ChannelRendererProps {
   controlRef?: Ref<ChannelControls>;
   onSlideChange?: (item: ManifestItem | null) => void;
   onError?: (err: Error, slideId: number) => void;
+  /** Cosa mostrare se nessuna slide del canale si riesce a caricare (es. senza rete). */
+  fallback?: React.ReactNode;
 }
 
 interface Slot {
@@ -74,8 +76,11 @@ export function ChannelRenderer({
   controlRef,
   onSlideChange,
   onError,
+  fallback,
 }: ChannelRendererProps) {
   const [slots, setSlots] = useState<Slot[]>([]);
+  // Tutte le slide falliscono di fila: si mostra il fallback finché una non riesce.
+  const [stalled, setStalled] = useState(false);
   const nodes = useRef(new Map<number, HTMLDivElement>());
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const busy = useRef(false);
@@ -154,6 +159,7 @@ export function ChannelRenderer({
         ),
       );
       failures.current = 0;
+      setStalled(false);
       latest.current.onSlideChange?.(slot.item);
       schedule(slot);
 
@@ -191,9 +197,10 @@ export function ChannelRenderer({
         setSlots((list) => list.filter((s) => s.key !== key));
         busy.current = false;
         // Se falliscono tutte di fila si aspetta prima di riprovare.
-        if (failures.current >= playableCount)
+        if (failures.current >= playableCount) {
+          setStalled(true);
           timer.current = setTimeout(() => showRef.current('next'), RETRY_EMPTY_MS);
-        else show('next');
+        } else show('next');
       } else if (slot.phase === 'shown') {
         show('next');
       }
@@ -277,6 +284,10 @@ export function ChannelRenderer({
           </div>
         );
       })}
+      {stalled && fallback && !slots.some((s) => s.phase === 'shown') && (
+        // Sopra le slide, che restano montate per poter riprovare a caricarle.
+        <div style={{ position: 'absolute', inset: 0, zIndex: 4 }}>{fallback}</div>
+      )}
       {showProgress &&
         slots
           .filter((s) => s.phase === 'shown')

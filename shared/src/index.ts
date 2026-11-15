@@ -13,3 +13,4 @@ export * from './slides.js';
 export * from './tags.js';
 export * from './time.js';
 export * from './users.js';
+export * from './schedule.js';

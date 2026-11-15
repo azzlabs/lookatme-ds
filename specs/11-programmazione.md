@@ -41,11 +41,13 @@ resolveChannel(now, timezone, schedules, defaultChannelId) → { channelId, sche
 
 Il player rivaluta la funzione a ogni `until`, comunque almeno ogni 60 s, e a ogni nuovo manifest. Se il canale cambia, la slide corrente viene interrotta e parte il nuovo canale con la sua transizione di ingresso.
 
-Passaggi all'ora legale/solare: si gestiscono con una libreria che supporta i fusi IANA (`date-fns-tz` o `Temporal` quando disponibile); un orario che non esiste (es. 02:30 nel giorno del passaggio all'ora legale) viene trattato come l'istante valido successivo.
+Passaggi all'ora legale/solare: i fusi IANA si gestiscono con `Intl` (nessuna libreria). Un orario che non esiste (es. 02:30 nel giorno del passaggio all'ora legale) viene spostato avanti della durata del salto, cioè alle 03:30 (come `Temporal` con disambiguazione "compatible"); nel giorno del ritorno all'ora solare una fascia che comprende le 02:00–03:00 dura un'ora in più.
+
+Oltre alle regole il manifest contiene i canali che possono andare in onda (predefinito e programmati) e il player ne scarica in anticipo i media, così il cambio di canale funziona anche senza rete. Se nessuna slide del canale si carica, il player mostra la schermata con l'orologio finché una non riesce.
 
 ## Timeline
 
-`GET /api/screens/:id/timeline?from&to` restituisce gli intervalli calcolati applicando l'algoritmo su tutto il periodo, per disegnare il calendario in dashboard e la card "Prossimi cambi di programmazione".
+`GET /api/screens/:id/timeline?from=YYYY-MM-DD&to=YYYY-MM-DD` (massimo 62 giorni) restituisce gli intervalli calcolati applicando l'algoritmo su tutto il periodo, per disegnare il calendario in dashboard. `GET /api/schedules/upcoming?hours=24` restituisce i prossimi cambi di canale di tutti gli schermi per la card "Prossimi cambi di programmazione".
 
 ## Interfaccia
 

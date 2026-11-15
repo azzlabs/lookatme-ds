@@ -1,10 +1,14 @@
-import { activeChannelId, type Manifest, type ManifestItem } from '@lookatme/shared';
+import { activeChannel, type Manifest, type ManifestItem } from '@lookatme/shared';
 import { useEffect, useState, type Ref } from 'react';
 import { ChannelRenderer, type ChannelControls } from './ChannelRenderer.js';
 
+/** Ricontrollo della programmazione almeno ogni minuto (rete di sicurezza). */
+const MAX_CHECK_MS = 60_000;
+
 /**
- * Ciò che uno schermo mostra: il canale attivo del manifest, oppure una schermata
- * neutra con nome e orologio se non c'è nulla da mostrare.
+ * Ciò che uno schermo mostra: il canale in onda secondo la programmazione (o il predefinito),
+ * oppure una schermata neutra con nome e orologio se non c'è nulla da mostrare.
+ * La scelta avviene sul dispositivo, quindi i cambi di canale avvengono anche senza rete.
  * Usato dal player e dall'anteprima degli schermi in dashboard.
  */
 export function ScreenView({
@@ -24,7 +28,22 @@ export function ScreenView({
   onSlideChange?: (channelId: number | null, item: ManifestItem | null) => void;
   onError?: (err: Error, slideId: number) => void;
 }) {
-  const channelId = activeChannelId(manifest);
+  // Istante di valutazione: aggiornato al prossimo cambio previsto e a ogni nuovo manifest.
+  const [time, setTime] = useState(() => now());
+  const [lastManifest, setLastManifest] = useState(manifest);
+  if (manifest !== lastManifest) {
+    setLastManifest(manifest);
+    setTime(now());
+  }
+  const { channelId, until } = activeChannel(manifest, time);
+  useEffect(() => {
+    const t = setTimeout(
+      () => setTime(now()),
+      Math.max(250, Math.min(until - now(), MAX_CHECK_MS)),
+    );
+    return () => clearTimeout(t);
+  }, [until, time, now]);
+
   const channel = channelId !== null ? manifest.channels[channelId] : undefined;
   const empty = !channel || channel.items.length === 0;
 
@@ -48,6 +67,7 @@ export function ScreenView({
       controlRef={controlRef}
       onSlideChange={(item) => onSlideChange?.(channel.id, item)}
       onError={onError}
+      fallback={<IdleScreen name={manifest.screen.name} timezone={manifest.timezone} now={now} />}
     />
   );
 }

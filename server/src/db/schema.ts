@@ -290,3 +290,34 @@ export const screens = sqliteTable(
     index('screens_channel_idx').on(t.defaultChannelId),
   ],
 );
+
+// ── M4: programmazione ───────────────────────────────────────────────────────
+
+export const schedules = sqliteTable(
+  'schedules',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    screenId: integer('screen_id')
+      .notNull()
+      .references(() => screens.id, { onDelete: 'cascade' }),
+    channelId: integer('channel_id')
+      .notNull()
+      .references(() => channels.id, { onDelete: 'cascade' }),
+    name: text('name').notNull().default(''),
+    priority: integer('priority').notNull().default(0),
+    daysOfWeek: integer('days_of_week').notNull().default(127),
+    startTime: text('start_time'),
+    endTime: text('end_time'),
+    startDate: text('start_date'),
+    endDate: text('end_date'),
+    isEnabled: integer('is_enabled', { mode: 'boolean' }).notNull().default(true),
+    searchText: text('search_text').notNull().default(''),
+    createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at').notNull().$defaultFn(now),
+    updatedAt: integer('updated_at').notNull().$defaultFn(now),
+  },
+  (t) => [
+    index('schedules_screen_idx').on(t.screenId),
+    index('schedules_channel_idx').on(t.channelId),
+  ],
+);

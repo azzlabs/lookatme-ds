@@ -1,6 +1,7 @@
 import type { ChannelLayout, SlideshowOptions } from './channels.js';
 import type { RenderMediaDto } from './media.js';
 import type { Orientation, ScreenCommand } from './screens.js';
+import { resolveChannel, type Resolution, type ScheduleRule } from './schedule.js';
 import type { RenderSlideDto } from './slides.js';
 
 /** Elemento di un canale nel manifest: durata già risolta. */
@@ -26,7 +27,7 @@ export interface ManifestChannel {
 
 /**
  * Tutto ciò che serve al player per riprodurre uno schermo (vedi specs/06-schermi-player.md#manifest).
- * Le programmazioni (`schedules`) arrivano in M4: fino ad allora va in onda il canale predefinito.
+ * Il canale in onda lo sceglie il player con `activeChannel`, anche senza rete.
  */
 export interface Manifest {
   version: string;
@@ -41,19 +42,23 @@ export interface Manifest {
     orientation: Orientation;
   };
   defaultChannelId: number | null;
-  schedules: unknown[];
+  schedules: ScheduleRule[];
   channels: Record<number, ManifestChannel>;
   slides: Record<number, RenderSlideDto>;
   media: Record<number, RenderMediaDto>;
   dataSources: Record<string, unknown>;
 }
 
-/** Canale da mostrare adesso. In M4 terrà conto delle programmazioni. */
-export function activeChannelId(
-  manifest: Pick<Manifest, 'defaultChannelId' | 'channels'>,
-): number | null {
-  const id = manifest.defaultChannelId;
-  return id !== null && manifest.channels[id] ? id : null;
+/**
+ * Canale da mostrare nell'istante `now` secondo programmazione e canale predefinito.
+ * Un canale programmato ma assente dal manifest viene ignorato (nessun canale).
+ */
+export function activeChannel(
+  manifest: Pick<Manifest, 'defaultChannelId' | 'channels' | 'schedules' | 'timezone'>,
+  now: number,
+): Resolution {
+  const r = resolveChannel(now, manifest.timezone, manifest.schedules, manifest.defaultChannelId);
+  return r.channelId !== null && !manifest.channels[r.channelId] ? { ...r, channelId: null } : r;
 }
 
 export const PLAYER_VERSION = '0.3.0';
