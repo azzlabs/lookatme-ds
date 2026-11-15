@@ -10,10 +10,12 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AppContext } from '../../context.js';
-import { slides, slideTags } from '../../db/schema.js';
+import { channelSlides, channels, slides, slideTags } from '../../db/schema.js';
 import { audit } from '../../lib/audit.js';
 import { currentUser, requireRole } from '../../lib/auth.js';
+import { AppError } from '../../lib/errors.js';
 import { listResponse, resolveSelection } from '../../lib/list.js';
+import { addSlidesToChannel, getChannel } from '../channels/service.js';
 import {
   addTagsToSlides,
   refreshSlideSearchText,
@@ -29,6 +31,7 @@ import {
   listSlides,
   setSlideTags,
   slideIdsForFilter,
+  slideUsage,
   syncSlideMedia,
 } from './service.js';
 
@@ -136,9 +139,21 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
   app.delete('/api/slides/:id', editor, async (request, reply) => {
     const me = currentUser(request);
     const { id } = idParams.parse(request.params);
+    const { force } = z
+      .object({ force: z.enum(['true', 'false']).default('false') })
+      .parse(request.query);
     const row = getSlide(db, id);
-    // Da M3: controllo degli utilizzi in canali e composizioni (409 IN_USE, ?force=true).
-    db.delete(slides).where(eq(slides.id, id)).run();
+    const usage = slideUsage(db, [id]);
+    if (usage.length && force !== 'true') {
+      throw new AppError('IN_USE', 'La slide è usata in alcuni canali', {
+        usedBy: usage.map((u) => ({ kind: 'channel', id: u.id, name: u.name, count: u.count })),
+      });
+    }
+    db.transaction((tx) => {
+      tx.delete(channelSlides).where(eq(channelSlides.slideId, id)).run();
+      tx.delete(slides).where(eq(slides.id, id)).run();
+    });
+    if (usage.length) realtime.dataChanged('channels');
     audit(db, {
       userId: me.id,
       action: 'delete',
@@ -239,11 +254,62 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
         result.affected = duplicateSlides(ctx, targets, action.suffix, me.id).length;
         break;
 
-      case 'delete':
-        // Da M3: le slide usate in canali/composizioni vengono saltate (o tolte con force).
-        db.delete(slides).where(inArray(slides.id, targets)).run();
-        result.affected = targets.length;
+      case 'delete': {
+        const usage = slideUsage(db, targets);
+        const used = new Set(usage.map((u) => u.slideId));
+        let deletable = targets;
+        if (!action.force && used.size) {
+          deletable = targets.filter((id) => !used.has(id));
+          const names = new Map(
+            db
+              .select({ id: slides.id, name: slides.name })
+              .from(slides)
+              .where(inArray(slides.id, [...used]))
+              .all()
+              .map((r) => [r.id, r.name]),
+          );
+          for (const id of used) {
+            result.skipped.push({ id, reason: `"${names.get(id)}" è usata in almeno un canale` });
+          }
+        }
+        if (deletable.length) {
+          db.transaction((tx) => {
+            tx.delete(channelSlides).where(inArray(channelSlides.slideId, deletable)).run();
+            tx.delete(slides).where(inArray(slides.id, deletable)).run();
+          });
+        }
+        if (used.size) realtime.dataChanged('channels');
+        result.affected = deletable.length;
         break;
+      }
+
+      case 'addToChannel':
+        db.transaction((tx) => {
+          getChannel(tx, action.channelId);
+          addSlidesToChannel(tx, action.channelId, targets, action.position, action.durationMs);
+          tx.update(channels)
+            .set({ updatedAt: Date.now() })
+            .where(eq(channels.id, action.channelId))
+            .run();
+        });
+        result.affected = targets.length;
+        realtime.dataChanged('channels', [action.channelId]);
+        break;
+
+      case 'removeFromChannel':
+      case 'removeFromAllChannels': {
+        const where =
+          action.type === 'removeFromChannel'
+            ? and(
+                inArray(channelSlides.slideId, targets),
+                eq(channelSlides.channelId, action.channelId),
+              )
+            : inArray(channelSlides.slideId, targets);
+        const removed = db.delete(channelSlides).where(where).run().changes;
+        result.affected = removed;
+        realtime.dataChanged('channels');
+        break;
+      }
     }
 
     audit(db, {

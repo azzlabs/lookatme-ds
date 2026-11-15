@@ -16,7 +16,8 @@ import type { FastifyBaseLogger } from 'fastify';
 import sharp from 'sharp';
 import type { Config } from '../../config.js';
 import type { Db } from '../../db/index.js';
-import { imports, tags } from '../../db/schema.js';
+import { channels, imports, tags } from '../../db/schema.js';
+import { addSlidesToChannel, insertSlideAt } from '../channels/service.js';
 import { detectMediaType, removeQuietly } from '../../lib/files.js';
 import { getTimezone } from '../../lib/settings.js';
 import type { AdminHub } from '../../realtime/adminHub.js';
@@ -152,6 +153,7 @@ export class ImportRunner {
     realtime.dataChanged('media');
     realtime.dataChanged('tags');
     realtime.dataChanged('imports');
+    if (row.options.channelId) realtime.dataChanged('channels', [row.options.channelId]);
     const level =
       row.status === 'completed' ? 'success' : row.status === 'failed' ? 'danger' : 'warning';
     const detail =
@@ -206,8 +208,9 @@ export class ImportRunner {
         importId: row.id,
       });
       const o = row.options;
-      db.transaction((tx) =>
-        insertSlide(tx, {
+      const done = getImport(db, row.id).processedItems;
+      db.transaction((tx) => {
+        const slide = insertSlide(tx, {
           name: formatSlideName(o.slideNamePattern, {
             name: row.name,
             filename: stripExtension(originalName),
@@ -223,8 +226,16 @@ export class ImportRunner {
           tagIds: this.tagIds(row),
           userId: row.createdBy,
           importId: row.id,
-        }),
-      );
+        });
+        // Aggiunta al canale scelto (se esiste ancora), nell'ordine dell'importazione.
+        if (
+          o.channelId &&
+          tx.select({ id: channels.id }).from(channels).where(eq(channels.id, o.channelId)).get()
+        ) {
+          if (o.channelPosition === 'start') insertSlideAt(tx, o.channelId, slide.id, done);
+          else addSlidesToChannel(tx, o.channelId, [slide.id], 'end');
+        }
+      });
       const updated = getImport(db, row.id);
       this.emit(this.update(row.id, { processedItems: updated.processedItems + 1 }));
     } catch (err) {

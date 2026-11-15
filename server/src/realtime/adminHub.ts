@@ -13,6 +13,8 @@ interface Client {
  */
 export class AdminHub {
   private readonly clients = new Set<Client>();
+  /** Chiamata a ogni modifica dei dati (il server la usa per aggiornare i player). */
+  onDataChanged?: (entity: DataEntity) => void;
 
   add(socket: WebSocket, userId: number, sessionId: string): void {
     const client = { socket, userId, sessionId };
@@ -34,6 +36,7 @@ export class AdminHub {
 
   dataChanged(entity: DataEntity, ids?: number[]): void {
     this.broadcast({ type: 'data:changed', entity, ...(ids ? { ids } : {}) });
+    this.onDataChanged?.(entity);
   }
 
   /** Chiude le connessioni di un utente (es. disattivato o uscito). */

@@ -3,8 +3,12 @@ import type {
   ImportKind,
   ImportOptions,
   ImportStatus,
+  ChannelLayout,
   MediaKind,
+  Orientation,
+  PlayerInfo,
   Role,
+  SlideshowOptions,
   SlideContent,
   SlideType,
 } from '@lookatme/shared';
@@ -214,5 +218,75 @@ export const slideMedia = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.slideId, t.mediaId] }),
     index('slide_media_media_idx').on(t.mediaId),
+  ],
+);
+
+// ── M3: canali e schermi ─────────────────────────────────────────────────────
+
+export const channels = sqliteTable(
+  'channels',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    name: text('name').notNull(),
+    slug: text('slug').notNull().unique(),
+    description: text('description').notNull().default(''),
+    layout: text('layout').$type<ChannelLayout>().notNull(),
+    layoutOptions: text('layout_options', { mode: 'json' }).$type<SlideshowOptions>().notNull(),
+    background: text('background').notNull().default('#000000'),
+    searchText: text('search_text').notNull().default(''),
+    createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at').notNull().$defaultFn(now),
+    updatedAt: integer('updated_at').notNull().$defaultFn(now),
+  },
+  (t) => [index('channels_name_idx').on(t.name), index('channels_updated_idx').on(t.updatedAt)],
+);
+
+export const channelSlides = sqliteTable(
+  'channel_slides',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    channelId: integer('channel_id')
+      .notNull()
+      .references(() => channels.id, { onDelete: 'cascade' }),
+    slideId: integer('slide_id')
+      .notNull()
+      .references(() => slides.id, { onDelete: 'restrict' }),
+    position: integer('position').notNull(),
+    durationMs: integer('duration_ms'),
+    isEnabled: integer('is_enabled', { mode: 'boolean' }).notNull().default(true),
+    validFrom: integer('valid_from'),
+    validTo: integer('valid_to'),
+  },
+  (t) => [
+    index('channel_slides_channel_idx').on(t.channelId, t.position),
+    index('channel_slides_slide_idx').on(t.slideId),
+  ],
+);
+
+export const screens = sqliteTable(
+  'screens',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    name: text('name').notNull(),
+    slug: text('slug').notNull().unique(),
+    location: text('location').notNull().default(''),
+    publicKey: text('public_key').notNull().unique(),
+    width: integer('width').notNull().default(1920),
+    height: integer('height').notNull().default(1080),
+    orientation: text('orientation').$type<Orientation>().notNull().default('landscape'),
+    defaultChannelId: integer('default_channel_id').references(() => channels.id, {
+      onDelete: 'set null',
+    }),
+    lastSeenAt: integer('last_seen_at'),
+    lastIp: text('last_ip'),
+    playerInfo: text('player_info', { mode: 'json' }).$type<PlayerInfo>(),
+    searchText: text('search_text').notNull().default(''),
+    createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at').notNull().$defaultFn(now),
+    updatedAt: integer('updated_at').notNull().$defaultFn(now),
+  },
+  (t) => [
+    index('screens_name_idx').on(t.name),
+    index('screens_channel_idx').on(t.defaultChannelId),
   ],
 );

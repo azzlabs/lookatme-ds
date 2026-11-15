@@ -1,0 +1,100 @@
+import { activeChannelId, type Manifest, type ManifestItem } from '@lookatme/shared';
+import { useEffect, useState, type Ref } from 'react';
+import { ChannelRenderer, type ChannelControls } from './ChannelRenderer.js';
+
+/**
+ * Ciò che uno schermo mostra: il canale attivo del manifest, oppure una schermata
+ * neutra con nome e orologio se non c'è nulla da mostrare.
+ * Usato dal player e dall'anteprima degli schermi in dashboard.
+ */
+export function ScreenView({
+  manifest,
+  now = Date.now,
+  playing = true,
+  preview,
+  controlRef,
+  onSlideChange,
+  onError,
+}: {
+  manifest: Manifest;
+  now?: () => number;
+  playing?: boolean;
+  preview?: boolean;
+  controlRef?: Ref<ChannelControls>;
+  onSlideChange?: (channelId: number | null, item: ManifestItem | null) => void;
+  onError?: (err: Error, slideId: number) => void;
+}) {
+  const channelId = activeChannelId(manifest);
+  const channel = channelId !== null ? manifest.channels[channelId] : undefined;
+  const empty = !channel || channel.items.length === 0;
+
+  useEffect(() => {
+    if (empty) onSlideChange?.(channelId, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [empty, channelId]);
+
+  if (!channel || empty) {
+    return <IdleScreen name={manifest.screen.name} timezone={manifest.timezone} now={now} />;
+  }
+  return (
+    <ChannelRenderer
+      key={channel.id}
+      channel={channel}
+      slides={manifest.slides}
+      media={manifest.media}
+      now={now}
+      playing={playing}
+      preview={preview}
+      controlRef={controlRef}
+      onSlideChange={(item) => onSlideChange?.(channel.id, item)}
+      onError={onError}
+    />
+  );
+}
+
+/** Nessun contenuto programmato: nome dello schermo e orologio, discreti. */
+export function IdleScreen({
+  name,
+  timezone,
+  now,
+}: {
+  name: string;
+  timezone: string;
+  now: () => number;
+}) {
+  const [time, setTime] = useState(() => now());
+  useEffect(() => {
+    const t = setInterval(() => setTime(now()), 1000);
+    return () => clearInterval(t);
+  }, [now]);
+  const fmt = (opts: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('it-IT', { timeZone: timezone, ...opts }).format(time);
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background: '#111218',
+        color: 'rgba(255,255,255,0.75)',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontFamily: 'Nunito, system-ui, sans-serif',
+      }}
+    >
+      <div style={{ fontSize: 220, fontWeight: 200, lineHeight: 1 }}>
+        {fmt({ hour: '2-digit', minute: '2-digit' })}
+      </div>
+      <div style={{ fontSize: 56, marginTop: 24 }}>
+        {capitalize(fmt({ weekday: 'long', day: 'numeric', month: 'long' }))}
+      </div>
+      <div style={{ fontSize: 32, marginTop: 64, color: 'rgba(255,255,255,0.35)' }}>
+        {name} · Nessun contenuto programmato
+      </div>
+    </div>
+  );
+}
+
+/** Solo la prima lettera maiuscola: "domenica 15 novembre" → "Domenica 15 novembre". */
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

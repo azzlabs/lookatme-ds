@@ -18,6 +18,10 @@ import { MediaPage } from './pages/media/MediaPage.js';
 import { SlideEditorPage } from './pages/slides/SlideEditorPage.js';
 import { SlidesPage } from './pages/slides/SlidesPage.js';
 import { TagsPage } from './pages/tags/TagsPage.js';
+import { ChannelEditorPage } from './pages/channels/ChannelEditorPage.js';
+import { ChannelsPage } from './pages/channels/ChannelsPage.js';
+import { ScreenDetailPage } from './pages/screens/ScreenDetailPage.js';
+import { ScreensPage } from './pages/screens/ScreensPage.js';
 
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/admin" replace /> },
@@ -38,6 +42,10 @@ export const router = createBrowserRouter([
       { path: 'slides/new/:type', element: <SlideEditorPage /> },
       { path: 'slides/:id', element: <SlideEditorPage /> },
       { path: 'tags', element: <TagsPage /> },
+      { path: 'channels', element: <ChannelsPage /> },
+      { path: 'channels/:id', element: <ChannelEditorPage /> },
+      { path: 'screens', element: <ScreensPage /> },
+      { path: 'screens/:id', element: <ScreenDetailPage /> },
       { path: 'media', element: <MediaPage /> },
       { path: 'imports', element: <ImportsPage /> },
       { path: 'imports/:id', element: <ImportDetailPage /> },

@@ -2,6 +2,7 @@ import {
   slidesListQuerySchema,
   zonedDayStart,
   type RenderDataDto,
+  type RenderMediaDto,
   type SlideContent,
   type SlideDetailDto,
   type SlideDto,
@@ -9,7 +10,7 @@ import {
 } from '@lookatme/shared';
 import { and, count, eq, gte, inArray, lt, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../../db/index.js';
-import { media, slideMedia, slides, slideTags } from '../../db/schema.js';
+import { channels, channelSlides, media, slideMedia, slides, slideTags } from '../../db/schema.js';
 import { AppError } from '../../lib/errors.js';
 import { orderBy, pageOffset, searchCondition } from '../../lib/list.js';
 import { getTimezone } from '../../lib/settings.js';
@@ -18,7 +19,25 @@ import { refreshSlideSearchText, tagsForSlides, type Tx } from '../tags/service.
 
 export type SlideRow = typeof slides.$inferSelect;
 
-export function toSlideDto(row: SlideRow, tags: SlideDto['tags'] = []): SlideDto {
+/** Media principale di più slide in una sola query. */
+export function mediaForSlides(db: Tx, slideIds: number[]): Map<number, RenderMediaDto> {
+  if (!slideIds.length) return new Map();
+  return new Map(
+    db
+      .select({ slideId: slideMedia.slideId, m: media })
+      .from(slideMedia)
+      .innerJoin(media, eq(media.id, slideMedia.mediaId))
+      .where(inArray(slideMedia.slideId, slideIds))
+      .all()
+      .map((r) => [r.slideId, toRenderMedia(r.m)]),
+  );
+}
+
+export function toSlideDto(
+  row: SlideRow,
+  tags: SlideDto['tags'] = [],
+  slideMediaDto: RenderMediaDto | null = null,
+): SlideDto {
   return {
     id: row.id,
     name: row.name,
@@ -28,6 +47,7 @@ export function toSlideDto(row: SlideRow, tags: SlideDto['tags'] = []): SlideDto
     thumbUrl: thumbUrl(row.thumbPath),
     importId: row.importId,
     tags,
+    media: slideMediaDto,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -148,6 +168,14 @@ function whereFor(db: Db, q: SlidesListQuery): SQL | undefined {
       ? sql`NOT EXISTS (SELECT 1 FROM ${slideTags} WHERE ${slideTags.slideId} = ${slides.id})`
       : undefined,
     q.importId ? eq(slides.importId, q.importId) : undefined,
+    q.channelId
+      ? sql`EXISTS (SELECT 1 FROM ${channelSlides} WHERE ${channelSlides.slideId} = ${slides.id} AND ${channelSlides.channelId} = ${q.channelId})`
+      : undefined,
+    q.unused === undefined
+      ? undefined
+      : q.unused
+        ? sql`NOT EXISTS (SELECT 1 FROM ${channelSlides} WHERE ${channelSlides.slideId} = ${slides.id})`
+        : sql`EXISTS (SELECT 1 FROM ${channelSlides} WHERE ${channelSlides.slideId} = ${slides.id})`,
     q.createdBy ? eq(slides.createdBy, q.createdBy) : undefined,
     q.createdFrom ? gte(slides.createdAt, zonedDayStart(q.createdFrom, tz)) : undefined,
     q.createdTo ? lt(slides.createdAt, zonedDayStart(q.createdTo, tz, true)) : undefined,
@@ -165,11 +193,10 @@ export function listSlides(db: Db, q: SlidesListQuery) {
     .offset(pageOffset(q).offset)
     .all();
   const total = db.select({ n: count() }).from(slides).where(where).get()?.n ?? 0;
-  const tagMap = tagsForSlides(
-    db,
-    rows.map((r) => r.id),
-  );
-  return { items: rows.map((r) => toSlideDto(r, tagMap.get(r.id))), total };
+  const ids = rows.map((r) => r.id);
+  const tagMap = tagsForSlides(db, ids);
+  const mediaMap = mediaForSlides(db, ids);
+  return { items: rows.map((r) => toSlideDto(r, tagMap.get(r.id), mediaMap.get(r.id))), total };
 }
 
 /** Id delle slide che rispettano i filtri, nell'ordine della lista. */
@@ -201,13 +228,35 @@ function mediaForSlide(db: Tx, slideId: number) {
     .map((r) => toRenderMedia(r.m));
 }
 
+/** Canali che usano le slide indicate (da M6 anche le composizioni). */
+export function slideUsage(db: Tx, slideIds: number[]) {
+  if (!slideIds.length) return [];
+  return db
+    .select({
+      slideId: channelSlides.slideId,
+      id: channels.id,
+      name: channels.name,
+      count: sql<number>`count(*)`,
+    })
+    .from(channelSlides)
+    .innerJoin(channels, eq(channels.id, channelSlides.channelId))
+    .where(inArray(channelSlides.slideId, slideIds))
+    .groupBy(channelSlides.slideId, channels.id)
+    .orderBy(channels.name)
+    .all();
+}
+
 export function getSlideDetail(db: Db, id: number): SlideDetailDto {
   const row = getSlide(db, id);
   return {
     ...toSlideDto(row, tagsForSlides(db, [id]).get(id)),
     media: mediaForSlide(db, id),
-    // Canali e composizioni arrivano con M3 e M6.
-    usedBy: [],
+    usedBy: slideUsage(db, [id]).map((u) => ({
+      kind: 'channel' as const,
+      id: u.id,
+      name: u.name,
+      count: u.count,
+    })),
   };
 }
 

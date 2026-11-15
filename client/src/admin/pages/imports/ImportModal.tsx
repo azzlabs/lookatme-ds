@@ -45,6 +45,7 @@ import { Dropzone, ProgressBar, Tabs } from '../../../ui/Upload.js';
 import { msToSec, secToMs } from '../slides/slideMeta.js';
 import { ImportProgress } from './ImportProgress.js';
 import { countPdfPages } from './pdfInfo.js';
+import { useChannelOptions } from '../screens/screenMeta.js';
 
 const RESOLUTIONS = [
   { value: '1920x1080', label: 'Full HD orizzontale (1920 × 1080)' },
@@ -120,6 +121,9 @@ function ImportForm({
   const [pages, setPages] = useState('');
   const [resolution, setResolution] = useState('1920x1080');
   const [quality, setQuality] = useState<'standard' | 'high'>('standard');
+  const [channelId, setChannelId] = useState('');
+  const [channelPosition, setChannelPosition] = useState<'start' | 'end'>('end');
+  const channels = useChannelOptions();
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<'idle' | 'uploading'>('idle');
   const [uploaded, setUploaded] = useState(0);
@@ -191,6 +195,8 @@ function ImportForm({
             durationMs: secToMs(durationSec),
             fit,
             background,
+            channelId: channelId ? Number(channelId) : null,
+            channelPosition,
             ...(isPdf ? { pdf: { pages, targetWidth: w, targetHeight: h, quality } } : {}),
           },
         },
@@ -397,6 +403,37 @@ function ImportForm({
             </div>
           )}
         </Field>
+        <Field
+          label="Aggiungi al canale"
+          hint="Facoltativo: le slide create vengono aggiunte al canale, in ordine."
+        >
+          {(a) => (
+            <Select {...a} value={channelId} onChange={(e) => setChannelId(e.target.value)}>
+              <option value="">Non aggiungere</option>
+              {(channels.data?.items ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        {channelId ? (
+          <Field label="Posizione nel canale">
+            {(a) => (
+              <Select
+                {...a}
+                value={channelPosition}
+                onChange={(e) => setChannelPosition(e.target.value as 'start' | 'end')}
+              >
+                <option value="end">In fondo</option>
+                <option value="start">In cima</option>
+              </Select>
+            )}
+          </Field>
+        ) : (
+          <div className="hidden sm:block" />
+        )}
         {isPdf && (
           <>
             <Field label="Pagine" hint="Es. 1-5, 8. Vuoto = tutte.">

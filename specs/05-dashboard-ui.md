@@ -106,7 +106,7 @@ AMMINISTRAZIONE   (solo admin)
 
 - Bianca, altezza 4.375rem, `shadow-card`, margine inferiore 1.5rem.
 - A sinistra: bottone hamburger (solo mobile) e ricerca globale arrotondata con bottone `primary` (⏭ Fase 2 per la ricerca).
-- A destra: campanella notifiche (es. "Schermo X offline da 10 minuti") con badge `danger`, divisore verticale, nome utente (`text-gray-600 small`) e avatar tondo 2rem (iniziali su sfondo `primary`). Menu utente: Profilo, Impostazioni (admin), Registro attività (admin), divisore, Esci (apre una modale di conferma, come nel tema).
+- A destra: campanella notifiche (es. "Schermo X offline da 10 minuti", importazione completata) con badge `danger`; le notifiche arrivano via WebSocket e valgono per la sessione del browser (non vengono salvate), divisore verticale, nome utente (`text-gray-600 small`) e avatar tondo 2rem (iniziali su sfondo `primary`). Menu utente: Profilo, Impostazioni (admin), Registro attività (admin), divisore, Esci (apre una modale di conferma, come nel tema).
 
 ### Footer
 

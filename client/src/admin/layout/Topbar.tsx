@@ -1,8 +1,10 @@
-import { History, LogOut, Menu, Settings, User } from 'lucide-react';
+import { Bell, History, LogOut, Menu, Settings, User } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Can, useCurrentUser, useLogout } from '../../lib/auth.js';
-import { initials } from '../../lib/format.js';
+import { formatRelative, initials } from '../../lib/format.js';
+import { useNotifications } from '../../lib/notifications.js';
+import { cn } from '../../lib/cn.js';
 import { Button } from '../../ui/Button.js';
 import { Dropdown, DropdownDivider, DropdownItem } from '../../ui/Dropdown.js';
 import { Modal } from '../../ui/Modal.js';
@@ -25,6 +27,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
       </button>
 
       <div className="ml-auto flex h-full items-center">
+        <NotificationBell />
         <div className="mx-4 h-[calc(var(--spacing-topbar)-2rem)] border-r border-border" />
         <Dropdown
           trigger={(props) => (
@@ -112,5 +115,85 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
         Seleziona "Esci" se vuoi terminare la sessione corrente.
       </Modal>
     </header>
+  );
+}
+
+const LEVEL_DOT = {
+  success: 'bg-success',
+  info: 'bg-info',
+  warning: 'bg-warning',
+  danger: 'bg-danger',
+} as const;
+
+function NotificationBell() {
+  const { items, unread, markAllRead, clear } = useNotifications();
+  const navigate = useNavigate();
+  return (
+    <Dropdown
+      className="w-80"
+      trigger={(props) => (
+        <button
+          type="button"
+          {...props}
+          onClick={() => {
+            props.onClick();
+            if (unread) markAllRead();
+          }}
+          aria-label={unread ? `Notifiche (${unread} nuove)` : 'Notifiche'}
+          className="relative flex size-10 items-center justify-center rounded-full text-gray-400 hover:text-gray-600"
+        >
+          <Bell className="size-5" />
+          {unread > 0 && (
+            <span className="absolute top-1 right-0.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-white">
+              {unread > 9 ? '9+' : unread}
+            </span>
+          )}
+        </button>
+      )}
+    >
+      {(close) => (
+        <div className="-my-2">
+          <div className="rounded-t-default border-b border-primary bg-primary px-4 py-3 text-xs font-extrabold text-white uppercase">
+            Notifiche
+          </div>
+          {items.length === 0 ? (
+            <p className="px-4 py-4 text-sm text-gray-500">Nessuna notifica in questa sessione.</p>
+          ) : (
+            <ul className="max-h-80 overflow-y-auto">
+              {items.map((n) => (
+                <li key={n.id} className="border-b border-border last:border-0">
+                  <button
+                    type="button"
+                    disabled={!n.link}
+                    onClick={() => {
+                      close();
+                      if (n.link) void navigate(n.link);
+                    }}
+                    className="flex w-full gap-3 px-4 py-2 text-left hover:bg-gray-100 disabled:cursor-default"
+                  >
+                    <span
+                      className={cn('mt-1.5 size-2.5 shrink-0 rounded-full', LEVEL_DOT[n.level])}
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-xs text-gray-500">{formatRelative(n.at)}</span>
+                      <span className="block text-sm text-gray-800">{n.message}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={clear}
+              className="block w-full border-t border-border py-2 text-center text-xs text-gray-500 hover:bg-gray-100"
+            >
+              Svuota
+            </button>
+          )}
+        </div>
+      )}
+    </Dropdown>
   );
 }

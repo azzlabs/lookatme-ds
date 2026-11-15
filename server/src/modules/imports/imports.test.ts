@@ -199,3 +199,40 @@ describe('ripresa dopo un riavvio', () => {
     expect((await editor.get(`/api/imports/${imp.id}`)).json().status).toBe('completed');
   });
 });
+
+describe('aggiunta al canale', () => {
+  it("aggiunge le slide in cima al canale nell'ordine dell'importazione", async () => {
+    const [m] = (
+      await editor.upload('/api/media', [{ filename: 'x.png', content: await makePng(5, 5) }])
+    ).json();
+    const existing = (
+      await editor.post('/api/slides', {
+        name: 'Esistente',
+        type: 'image',
+        config: { mediaId: m.id },
+      })
+    ).json();
+    const channel = (
+      await editor.post('/api/channels', { name: 'Hall', slug: 'hall', layout: 'slideshow' })
+    ).json();
+    await editor.put(`/api/channels/${channel.id}/items`, { items: [{ slideId: existing.id }] });
+
+    const imp = await createImport('images', 'In cima', {
+      channelId: channel.id,
+      channelPosition: 'start',
+    });
+    await editor.upload(`/api/imports/${imp.id}/files`, [
+      { filename: 'b.png', content: await makePng(21, 21) },
+      { filename: 'a.png', content: await makePng(22, 22) },
+    ]);
+    await editor.post(`/api/imports/${imp.id}/start`);
+    await finish(imp.id);
+
+    const items = (await editor.get(`/api/channels/${channel.id}`)).json().items;
+    expect(items.map((i: { slide: { name: string } }) => i.slide.name)).toEqual([
+      'a',
+      'b',
+      'Esistente',
+    ]);
+  });
+});

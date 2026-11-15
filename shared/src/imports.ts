@@ -48,6 +48,9 @@ export const importOptionsSchema = z.object({
   durationMs: durationMsSchema.default(DEFAULT_DURATION_MS),
   fit: z.enum(FITS).default('cover'),
   background: colorSchema.default('#000000'),
+  /** Se indicato, le slide create vengono aggiunte al canale nell'ordine dell'importazione. */
+  channelId: z.number().int().positive().nullable().default(null),
+  channelPosition: z.enum(['start', 'end']).default('end'),
   pdf: z
     .object({
       /** Intervalli tipo "1-5, 8"; vuoto = tutte. */

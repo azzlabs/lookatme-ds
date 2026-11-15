@@ -202,31 +202,33 @@ L'avanzamento arriva alla dashboard via WebSocket (`import:progress`).
 
 ## Canali
 
-| Metodo | Path                                 | Ruolo | Note                                                                                                                                     |
-| ------ | ------------------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/channels`                      | V     | lista                                                                                                                                    |
-| POST   | `/api/channels`                      | E     |                                                                                                                                          |
-| GET    | `/api/channels/:id`                  | V     | include tutti gli elementi ordinati con la durata effettiva                                                                              |
-| PUT    | `/api/channels/:id`                  | E     | metadati e `layout_options`                                                                                                              |
-| PUT    | `/api/channels/:id/items`            | E     | sostituisce l'elenco intero `[{ id?, slideId, durationMs, isEnabled, validFrom, validTo }]` nell'ordine dato                             |
-| POST   | `/api/channels/:id/items/bulk`       | E     | `{ itemIds \| "all", action }` con `setDuration` (`durationMs`, `includeVideosUntilEnd`), `resetDuration`, `enable`, `disable`, `remove` |
-| POST   | `/api/channels/:id/duplicate`        | E     |                                                                                                                                          |
-| DELETE | `/api/channels/:id`                  | E     |                                                                                                                                          |
-| POST   | `/api/channels/bulk`                 | E     | azioni: `delete`, `duplicate`, `setLayout`                                                                                               |
-| GET    | `/api/channels/:id/preview-manifest` | V     | manifest di un canale da solo, per l'anteprima                                                                                           |
+| Metodo | Path                      | Ruolo | Note                                                                                                         |
+| ------ | ------------------------- | ----- | ------------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/channels`           | V     | lista                                                                                                        |
+| POST   | `/api/channels`           | E     |                                                                                                              |
+| GET    | `/api/channels/:id`       | V     | include tutti gli elementi ordinati con la durata effettiva                                                  |
+| PUT    | `/api/channels/:id`       | E     | metadati e `layout_options`                                                                                  |
+| PUT    | `/api/channels/:id/items` | E     | sostituisce l'elenco intero `[{ id?, slideId, durationMs, isEnabled, validFrom, validTo }]` nell'ordine dato |
+
+Le azioni sugli elementi (durata a tutte o alle selezionate, attiva/disattiva, rimuovi) avvengono nell'editor del canale sulla copia locale; il salvataggio invia l'elenco completo con `PUT /items`.
+| POST | `/api/channels/:id/duplicate` | E | |
+| DELETE | `/api/channels/:id` | E | |
+| POST | `/api/channels/bulk` | E | azioni: `delete`, `duplicate`, `setLayout` |
+| GET | `/api/channels/:id/preview-manifest` | V | manifest di un canale da solo, per l'anteprima |
 
 ## Schermi
 
-| Metodo | Path                              | Ruolo | Note                                                                              |
-| ------ | --------------------------------- | ----- | --------------------------------------------------------------------------------- |
-| GET    | `/api/screens`                    | V     | lista; include `status` (`online`/`offline`) e `currentChannel`                   |
-| POST   | `/api/screens`                    | E     | genera `public_key`                                                               |
-| GET    | `/api/screens/:id`                | V     |                                                                                   |
-| PUT    | `/api/screens/:id`                | E     |                                                                                   |
-| POST   | `/api/screens/:id/regenerate-key` | A     | il vecchio URL smette di funzionare; i player collegati ricevono `screen:revoked` |
-| POST   | `/api/screens/:id/commands`       | E     | `{ command: "reload" \| "identify" \| "next" \| "prev" }` inoltrato via WebSocket |
-| DELETE | `/api/screens/:id`                | E     |                                                                                   |
-| POST   | `/api/screens/bulk`               | E     | azioni: `setDefaultChannel`, `command`, `delete`                                  |
+| Metodo | Path                              | Ruolo | Note                                                                                     |
+| ------ | --------------------------------- | ----- | ---------------------------------------------------------------------------------------- |
+| GET    | `/api/screens`                    | V     | lista; include `status` (`online`/`offline`) e `currentChannel`                          |
+| POST   | `/api/screens`                    | E     | genera `public_key`                                                                      |
+| GET    | `/api/screens/:id`                | V     |                                                                                          |
+| PUT    | `/api/screens/:id`                | E     |                                                                                          |
+| GET    | `/api/screens/:id/manifest`       | V     | manifest dello schermo per l'anteprima in dashboard (non registra il player come online) |
+| POST   | `/api/screens/:id/regenerate-key` | A     | il vecchio URL smette di funzionare; i player collegati ricevono `screen:revoked`        |
+| POST   | `/api/screens/:id/commands`       | E     | `{ command: "reload" \| "identify" \| "next" \| "prev" }` inoltrato via WebSocket        |
+| DELETE | `/api/screens/:id`                | E     |                                                                                          |
+| POST   | `/api/screens/bulk`               | E     | azioni: `setDefaultChannel`, `command`, `delete`                                         |
 
 ## Programmazione
 

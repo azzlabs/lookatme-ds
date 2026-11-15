@@ -21,6 +21,7 @@ import {
   Plus,
   Tags as TagsIcon,
   Trash2,
+  Tv,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -52,6 +53,7 @@ import { SortableTH, Table, TD, TH, THead, TR } from '../../../ui/Table.js';
 import { TagList } from '../../../ui/Tags.js';
 import { useToast } from '../../../ui/Toast.js';
 import { ImportModal } from '../imports/ImportModal.js';
+import { useChannelOptions } from '../screens/screenMeta.js';
 import { SlideBulkModal, type BulkDialog } from './SlideBulkModals.js';
 import { SlideThumb, SlideTypeLabel } from './slideUi.js';
 import { SLIDE_TYPE_HINTS, SLIDE_TYPE_ICONS } from './slideMeta.js';
@@ -60,8 +62,12 @@ import { TagSidebar } from './TagSidebar.js';
 const DEFAULTS = {
   sort: 'updatedAt',
   order: 'desc',
-  filterKeys: ['type', 'tags', 'tagMode', 'untagged', 'importId'],
+  filterKeys: ['type', 'tags', 'tagMode', 'untagged', 'importId', 'channelId', 'unused'],
 } as const;
+const USE_OPTIONS: FilterOption[] = [
+  { value: 'true', label: 'In nessun canale' },
+  { value: 'false', label: 'In almeno un canale' },
+];
 
 const TYPE_OPTIONS: FilterOption[] = SLIDE_TYPES.map((t) => ({
   value: t,
@@ -103,13 +109,36 @@ export function SlidesPage() {
     label: t.name,
   }));
 
+  const channels = useChannelOptions();
+  const channelOptions: FilterOption[] = (channels.data?.items ?? []).map((c) => ({
+    value: String(c.id),
+    label: c.name,
+  }));
+
   const bulk = useMutation({
-    mutationFn: (action: SlidesBulkAction) =>
+    mutationFn: ({ action, ids }: { action: SlidesBulkAction; ids?: number[] }) =>
       apiFetch<BulkResult>('/api/slides/bulk', {
         method: 'POST',
-        body: { selection: selection.toBulk(), action },
+        body: { selection: ids ? { ids } : selection.toBulk(), action },
       }),
-    onSuccess: (res) => {
+    onSuccess: async (res, { action }) => {
+      // Slide non eliminate perché usate nei canali: si propone di toglierle ed eliminarle.
+      if (action.type === 'delete' && !action.force && res.skipped.length) {
+        const ok = await confirm({
+          title: 'Alcune slide sono usate nei canali',
+          message: `${res.affected} slide eliminate. ${res.skipped.length} sono usate in almeno un canale: vuoi toglierle dai canali ed eliminarle?`,
+          confirmLabel: 'Togli ed elimina',
+          cancelLabel: 'Lasciale',
+          variant: 'danger',
+        });
+        if (ok) {
+          bulk.mutate({
+            action: { type: 'delete', force: true },
+            ids: res.skipped.map((s) => s.id),
+          });
+          return;
+        }
+      }
       toast.success(
         <>
           {res.affected} slide aggiornate
@@ -139,6 +168,8 @@ export function SlidesPage() {
     tagMode: { name: 'Modalità tag', options: [{ value: 'all', label: 'tutti' }] },
     untagged: { name: 'Senza tag', options: [{ value: 'true', label: 'sì' }] },
     importId: { name: 'Importazione', options: [] },
+    channelId: { name: 'Canale', options: channelOptions },
+    unused: { name: 'Utilizzo', options: USE_OPTIONS },
   });
   const sortValue = `${list.state.sort}:${list.state.order}`;
 
@@ -210,6 +241,20 @@ export function SlidesPage() {
                 options={TYPE_OPTIONS}
                 values={list.state.filters.type ?? []}
                 onChange={(v) => list.setFilter('type', v)}
+              />
+              <FilterMenu
+                label="Canale"
+                single
+                options={channelOptions}
+                values={list.state.filters.channelId ?? []}
+                onChange={(v) => list.setFilter('channelId', v)}
+              />
+              <FilterMenu
+                label="Utilizzo"
+                single
+                options={USE_OPTIONS}
+                values={list.state.filters.unused ?? []}
+                onChange={(v) => list.setFilter('unused', v)}
               />
               <div className="lg:hidden">
                 <FilterMenu
@@ -297,6 +342,41 @@ export function SlidesPage() {
                     </>
                   )}
                 </Dropdown>
+                <Dropdown
+                  align="left"
+                  trigger={(p) => (
+                    <Button size="sm" variant="light" icon={Tv} {...p}>
+                      Canale <ChevronDown className="size-3.5" aria-hidden />
+                    </Button>
+                  )}
+                >
+                  {(close) => (
+                    <>
+                      <DropdownItem onClick={() => (close(), setDialog('addToChannel'))}>
+                        Aggiungi a un canale…
+                      </DropdownItem>
+                      <DropdownItem onClick={() => (close(), setDialog('removeFromChannel'))}>
+                        Togli da un canale…
+                      </DropdownItem>
+                      <DropdownItem
+                        onClick={async () => {
+                          close();
+                          if (
+                            await confirm({
+                              title: 'Togliere le slide da tutti i canali?',
+                              message: `${selection.count} slide verranno tolte da tutti i canali in cui compaiono. Le slide restano nella libreria.`,
+                              confirmLabel: 'Togli',
+                              variant: 'warning',
+                            })
+                          )
+                            bulk.mutate({ action: { type: 'removeFromAllChannels' } });
+                        }}
+                      >
+                        Togli da tutti i canali
+                      </DropdownItem>
+                    </>
+                  )}
+                </Dropdown>
                 <Button
                   size="sm"
                   variant="light"
@@ -317,7 +397,7 @@ export function SlidesPage() {
                   size="sm"
                   variant="light"
                   icon={Copy}
-                  loading={bulk.isPending && bulk.variables?.type === 'duplicate'}
+                  loading={bulk.isPending && bulk.variables?.action.type === 'duplicate'}
                   onClick={async () => {
                     if (
                       await confirm({
@@ -326,7 +406,7 @@ export function SlidesPage() {
                         confirmLabel: 'Duplica',
                       })
                     )
-                      bulk.mutate({ type: 'duplicate' });
+                      bulk.mutate({ action: { type: 'duplicate' } });
                   }}
                 >
                   Duplica
@@ -335,17 +415,17 @@ export function SlidesPage() {
                   size="sm"
                   variant="danger"
                   icon={Trash2}
-                  loading={bulk.isPending && bulk.variables?.type === 'delete'}
+                  loading={bulk.isPending && bulk.variables?.action.type === 'delete'}
                   onClick={async () => {
                     if (
                       await confirm({
                         title: 'Eliminare le slide selezionate?',
-                        message: `${selection.count} slide verranno eliminate definitivamente. I media restano nella libreria.`,
+                        message: `${selection.count} slide verranno eliminate definitivamente. Quelle usate nei canali verranno saltate (potrai decidere dopo). I media restano nella libreria.`,
                         confirmLabel: 'Elimina',
                         variant: 'danger',
                       })
                     )
-                      bulk.mutate({ type: 'delete' });
+                      bulk.mutate({ action: { type: 'delete' } });
                   }}
                 >
                   Elimina
@@ -503,7 +583,7 @@ export function SlidesPage() {
         count={selection.count}
         pending={bulk.isPending}
         onClose={() => setDialog(null)}
-        onSubmit={(action) => bulk.mutate(action)}
+        onSubmit={(action) => bulk.mutate({ action })}
       />
       <ImportModal open={importOpen} onClose={() => setImportOpen(false)} />
     </>

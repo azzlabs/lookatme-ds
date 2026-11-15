@@ -34,14 +34,14 @@ export const NAV: NavSection[] = [
   {
     heading: 'Gestione',
     items: [
-      { to: '/admin/screens', label: 'Schermi', icon: Monitor, comingIn: 'M3' },
+      { to: '/admin/screens', label: 'Schermi', icon: Monitor },
       { to: '/admin/schedules', label: 'Programmazione', icon: CalendarClock, comingIn: 'M4' },
     ],
   },
   {
     heading: 'Contenuti',
     items: [
-      { to: '/admin/channels', label: 'Canali', icon: Tv, comingIn: 'M3' },
+      { to: '/admin/channels', label: 'Canali', icon: Tv },
       { to: '/admin/slides', label: 'Slide', icon: Layers },
       { to: '/admin/tags', label: 'Tag', icon: Tags },
       { to: '/admin/media', label: 'Media', icon: Images },

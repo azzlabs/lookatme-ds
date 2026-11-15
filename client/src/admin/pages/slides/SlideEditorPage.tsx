@@ -20,8 +20,8 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Copy, Monitor, Save, Smartphone, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Navigate, useBlocker, useNavigate, useParams } from 'react-router';
-import { apiFetch } from '../../../lib/api.js';
+import { Link, Navigate, useBlocker, useNavigate, useParams } from 'react-router';
+import { ApiClientError, apiFetch } from '../../../lib/api.js';
 import { useCan } from '../../../lib/auth.js';
 import { cn } from '../../../lib/cn.js';
 import { errorMessage } from '../../../lib/forms.js';
@@ -129,6 +129,7 @@ export function SlideEditorPage() {
       slideId={slideId}
       initial={initial}
       initialMedia={Object.fromEntries((detail?.media ?? []).map((m) => [m.id, m]))}
+      usedBy={detail?.usedBy ?? []}
     />
   );
 }
@@ -137,10 +138,12 @@ function SlideEditor({
   slideId,
   initial,
   initialMedia,
+  usedBy,
 }: {
   slideId: number | null;
   initial: FormState;
   initialMedia: Record<number, RenderMediaDto>;
+  usedBy: SlideDetailDto['usedBy'];
 }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -195,14 +198,29 @@ function SlideEditor({
   });
 
   const remove = useMutation({
-    mutationFn: () => apiFetch<void>(`/api/slides/${slideId}`, { method: 'DELETE' }),
+    mutationFn: (force: boolean) =>
+      apiFetch<void>(`/api/slides/${slideId}${force ? '?force=true' : ''}`, { method: 'DELETE' }),
     onSuccess: () => {
       setLeaving(true);
       toast.success('Slide eliminata');
       void qc.invalidateQueries({ queryKey: ['slides'] });
+      void qc.invalidateQueries({ queryKey: ['channels'] });
       void navigate('/admin/slides', { replace: true });
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    onError: async (err) => {
+      if (err instanceof ApiClientError && err.code === 'IN_USE') {
+        const names = usedBy.map((u) => u.name).join(', ');
+        const ok = await confirm({
+          title: 'La slide è usata nei canali',
+          message: `È presente in: ${names}. Vuoi toglierla dai canali ed eliminarla?`,
+          confirmLabel: 'Togli ed elimina',
+          variant: 'danger',
+        });
+        if (ok) remove.mutate(true);
+        return;
+      }
+      toast.error(errorMessage(err));
+    },
   });
 
   const duplicate = useMutation({
@@ -290,7 +308,7 @@ function SlideEditor({
                         variant: 'danger',
                       })
                     )
-                      remove.mutate();
+                      remove.mutate(false);
                   }}
                 >
                   Elimina
@@ -603,6 +621,30 @@ function SlideEditor({
               </ScaledStage>
             </CardBody>
           </Card>
+          {slideId && (
+            <Card>
+              <CardHeader title="Usata in" />
+              <CardBody>
+                {usedBy.length === 0 ? (
+                  <p className="text-sm text-gray-500">Non è in nessun canale.</p>
+                ) : (
+                  <ul className="space-y-1 text-sm">
+                    {usedBy.map((u) => (
+                      <li key={`${u.kind}-${u.id}`}>
+                        <Link
+                          to={`/admin/channels/${u.id}`}
+                          className="text-primary hover:underline"
+                        >
+                          {u.name}
+                        </Link>
+                        {u.count > 1 && <span className="text-gray-500"> ({u.count} volte)</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardBody>
+            </Card>
+          )}
         </div>
       </div>
 

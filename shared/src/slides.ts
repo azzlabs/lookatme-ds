@@ -107,14 +107,16 @@ export interface SlideDto {
   thumbUrl: string | null;
   importId: number | null;
   tags: TagDto[];
+  /** Media principale (immagini e video), per anteprime e durate. */
+  media: RenderMediaDto | null;
   createdAt: number;
   updatedAt: number;
 }
 
-export interface SlideDetailDto extends SlideDto {
+export interface SlideDetailDto extends Omit<SlideDto, 'media'> {
   media: RenderMediaDto[];
-  /** Canali e composizioni che usano la slide (da M3). */
-  usedBy: { kind: 'channel' | 'composition'; id: number; name: string }[];
+  /** Canali (e da M6 composizioni) che usano la slide; `count` = volte nel canale. */
+  usedBy: { kind: 'channel' | 'composition'; id: number; name: string; count: number }[];
 }
 
 /** Slide con i riferimenti risolti, pronta per il renderer (stesso formato del manifest). */
@@ -151,6 +153,10 @@ export const slidesListQuerySchema = listQuerySchema(SLIDE_SORT_FIELDS, {
   tagMode: z.enum(['any', 'all']).default('any'),
   untagged: boolParam.optional(),
   importId: z.coerce.number().int().positive().optional(),
+  /** Slide presenti in un canale. */
+  channelId: z.coerce.number().int().positive().optional(),
+  /** Slide che non sono in nessun canale. */
+  unused: boolParam.optional(),
   createdBy: z.coerce.number().int().positive().optional(),
   createdFrom: dateParam.optional(),
   createdTo: dateParam.optional(),
@@ -169,7 +175,16 @@ export const slidesBulkActionSchema = z.discriminatedUnion('type', [
     position: positionSchema.optional(),
   }),
   z.object({ type: z.literal('duplicate'), suffix: z.string().max(40).default(' (copia)') }),
+  /** Senza `force` le slide usate nei canali vengono saltate; con `force` vengono prima tolte dai canali. */
   z.object({ type: z.literal('delete'), force: z.boolean().default(false) }),
+  z.object({
+    type: z.literal('addToChannel'),
+    channelId: z.number().int().positive(),
+    position: z.enum(['start', 'end']).default('end'),
+    durationMs: durationMsSchema.nullable().default(null),
+  }),
+  z.object({ type: z.literal('removeFromChannel'), channelId: z.number().int().positive() }),
+  z.object({ type: z.literal('removeFromAllChannels') }),
 ]);
 
 export const slidesBulkSchema = z.object({

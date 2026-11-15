@@ -18,6 +18,10 @@ import { slidesRoutes } from './modules/slides/routes.js';
 import { tagsRoutes } from './modules/tags/routes.js';
 import { usersRoutes } from './modules/users/routes.js';
 import { AdminHub } from './realtime/adminHub.js';
+import { PlayerHub, type PlayerHubOptions } from './realtime/playerHub.js';
+import { channelsRoutes } from './modules/channels/routes.js';
+import { playerRoutes } from './modules/player/routes.js';
+import { screensRoutes } from './modules/screens/routes.js';
 import { realtimeRoutes } from './realtime/routes.js';
 import { healthRoutes } from './routes/health.js';
 import { registerClient, registerMediaFiles } from './static.js';
@@ -30,6 +34,8 @@ const DEV_COOKIE_SECRET = 'lookatme-dev-secret-not-for-production-use';
 export interface AppDeps {
   config: Config;
   db: Db;
+  /** Tempi dell'hub dei player (i test li accorciano). */
+  playerHub?: PlayerHubOptions;
 }
 
 export interface BuiltApp {
@@ -37,7 +43,7 @@ export interface BuiltApp {
   ctx: AppContext;
 }
 
-export async function buildApp({ config, db }: AppDeps): Promise<BuiltApp> {
+export async function buildApp({ config, db, playerHub }: AppDeps): Promise<BuiltApp> {
   ensureDataDirs(config);
 
   const app = Fastify({
@@ -66,7 +72,14 @@ export async function buildApp({ config, db }: AppDeps): Promise<BuiltApp> {
     loginLimiter: new FailureLimiter(LOGIN_WINDOW_MS),
     realtime,
     importRunner: new ImportRunner({ db, config, realtime, log: app.log }),
+    players: new PlayerHub({ db, admin: realtime, log: app.log }, playerHub),
   };
+  // Le modifiche ai contenuti fanno ricalcolare i manifest degli schermi collegati.
+  const PLAYER_ENTITIES = new Set(['slides', 'media', 'channels', 'screens', 'settings']);
+  realtime.onDataChanged = (entity) => {
+    if (PLAYER_ENTITIES.has(entity)) ctx.players.scheduleRefresh();
+  };
+  ctx.players.start();
 
   registerErrorHandling(app);
   await app.register(fastifyCookie, { secret: config.sessionSecret ?? DEV_COOKIE_SECRET });
@@ -85,6 +98,9 @@ export async function buildApp({ config, db }: AppDeps): Promise<BuiltApp> {
   tagsRoutes(app, ctx);
   slidesRoutes(app, ctx);
   importsRoutes(app, ctx);
+  channelsRoutes(app, ctx);
+  screensRoutes(app, ctx);
+  playerRoutes(app, ctx);
   realtimeRoutes(app, ctx);
 
   await registerMediaFiles(app, config);
@@ -92,6 +108,7 @@ export async function buildApp({ config, db }: AppDeps): Promise<BuiltApp> {
 
   app.addHook('onClose', async () => {
     await ctx.importRunner.stop();
+    ctx.players.stop();
     realtime.closeAll();
   });
 

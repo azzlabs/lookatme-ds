@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import {
+  channelInputSchema,
+  effectiveDurationMs,
+  isItemValidAt,
+  playsUntilEnd,
+  slugify,
+} from './channels.js';
+
+const video = (playUntilEnd: boolean) => ({
+  type: 'video' as const,
+  config: {
+    mediaId: 1,
+    fit: 'cover' as const,
+    position: 'center',
+    background: '#000000',
+    muted: true,
+    loop: false,
+    playUntilEnd,
+  },
+  defaultDurationMs: 10_000,
+});
+
+describe('canali', () => {
+  it('crea slug leggibili', () => {
+    expect(slugify('  Menù Colazione! 2026 ')).toBe('menu-colazione-2026');
+    expect(slugify('---')).toBe('');
+  });
+
+  it('applica i default del layout slideshow', () => {
+    const c = channelInputSchema.parse({ name: 'Hall', slug: 'hall', layout: 'slideshow' });
+    expect(c).toMatchObject({
+      background: '#000000',
+      layoutOptions: { transition: 'fade', transitionMs: 800 },
+    });
+    expect(
+      channelInputSchema.safeParse({ name: 'X', slug: 'Non Valido', layout: 'slideshow' }).success,
+    ).toBe(false);
+  });
+
+  it('calcola la durata effettiva', () => {
+    expect(effectiveDurationMs({ durationMs: 5000 }, video(true), 30_000)).toBe(5000);
+    expect(effectiveDurationMs({ durationMs: null }, video(true), 30_000)).toBe(30_000);
+    expect(effectiveDurationMs({ durationMs: null }, video(true), null)).toBe(10_000);
+    expect(effectiveDurationMs({ durationMs: null }, video(false), 30_000)).toBe(10_000);
+    expect(playsUntilEnd({ durationMs: null }, video(true))).toBe(true);
+    expect(playsUntilEnd({ durationMs: 3000 }, video(true))).toBe(false);
+  });
+
+  it('valuta la finestra di validità (fine esclusa)', () => {
+    const item = { validFrom: 1000, validTo: 2000 };
+    expect(isItemValidAt(item, 999)).toBe(false);
+    expect(isItemValidAt(item, 1000)).toBe(true);
+    expect(isItemValidAt(item, 2000)).toBe(false);
+    expect(isItemValidAt({ validFrom: null, validTo: null }, 0)).toBe(true);
+  });
+});

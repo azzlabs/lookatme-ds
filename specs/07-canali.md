@@ -12,7 +12,7 @@ Ogni elemento (`channel_slides`) ha:
 - attivo/disattivo;
 - una **finestra di validità** opzionale (`validFrom`/`validTo`), per contenuti temporanei.
 
-Gli elementi di un canale **non sono paginati**, perché vanno riordinati trascinandoli: la lista è virtualizzata (fluida anche con centinaia di slide) e ha comunque un campo di **ricerca/filtro** (per nome, tipo e tag) che evidenzia o restringe gli elementi mostrati; con un filtro attivo il trascinamento è disattivato e si riordina con "sposta in cima / in fondo / alla posizione…".
+Gli elementi di un canale **non sono paginati**, perché vanno riordinati trascinandoli: ha comunque un campo di **ricerca/filtro** (per nome, tipo e tag) che evidenzia o restringe gli elementi mostrati; con un filtro attivo il trascinamento è disattivato e si riordina con "sposta in cima / in fondo". ⏭ M7: lista virtualizzata per canali con molte centinaia di slide.
 
 Selezione multipla degli elementi (stesse regole delle liste: casella, Shift+click, tutti) con azioni bulk: imposta durata, ripristina durata predefinita, attiva, disattiva, rimuovi dal canale.
 

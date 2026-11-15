@@ -25,8 +25,9 @@ export function ScaledStage({
     const el = outer.current;
     if (!el) return;
     const update = () => {
-      const { width: w, height: h } = el.getBoundingClientRect();
-      setScale(Math.min(w / width, h / height));
+      // Dimensioni di layout, non quelle visive: se un antenato è ruotato (schermi in
+      // verticale) getBoundingClientRect restituirebbe larghezza e altezza scambiate.
+      setScale(Math.min(el.clientWidth / width, el.clientHeight / height));
     };
     update();
     const ro = new ResizeObserver(update);
