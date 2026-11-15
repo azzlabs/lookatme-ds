@@ -1,0 +1,41 @@
+import type { WidgetProps, WordPressData, WordPressPost } from '@lookatme/shared';
+
+/** Dimensione del testo che entra nel riquadro: il minimo tra i limiti in altezza e in larghezza. */
+export function fitFont(
+  w: number,
+  h: number,
+  heightRatio: number,
+  chars: number,
+  scale = 1,
+): number {
+  if (!w || !h) return 0;
+  const byHeight = h * heightRatio;
+  const byWidth = w / Math.max(chars * 0.56, 1);
+  return Math.max(8, Math.min(byHeight, byWidth) * scale);
+}
+
+export const formatDateIt = (
+  ms: number,
+  tz: string,
+  kind: 'long' | 'medium' | 'short' | 'weekday',
+) => {
+  const opts: Intl.DateTimeFormatOptions =
+    kind === 'long'
+      ? { weekday: 'long', day: 'numeric', month: 'long' }
+      : kind === 'medium'
+        ? { day: 'numeric', month: 'short', year: 'numeric' }
+        : kind === 'short'
+          ? { day: '2-digit', month: '2-digit', year: 'numeric' }
+          : { weekday: 'long' };
+  const s = new Intl.DateTimeFormat('it-IT', { timeZone: tz, ...opts }).format(ms);
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+/** Articoli da mostrare in modalità "immagine" (senza immagine: saltati o mostrati come articolo). */
+export function wordpressPosts(
+  props: WidgetProps<'wordpress'>,
+  data: WordPressData,
+): WordPressPost[] {
+  const posts = data.posts.slice(0, props.count);
+  return props.mode === 'image' && props.fallback === 'skip' ? posts.filter((p) => p.image) : posts;
+}

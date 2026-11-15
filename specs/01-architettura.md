@@ -94,19 +94,20 @@ In sviluppo Vite gira sulla sua porta con proxy verso `/api` e `/media`.
 
 ## Configurazione (variabili d'ambiente)
 
-| Variabile              | Default                                                 | Descrizione                                                                                                             |
-| ---------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                 | `3000`                                                  | Porta HTTP                                                                                                              |
-| `HOST`                 | `0.0.0.0`                                               | Interfaccia di ascolto                                                                                                  |
-| `DATA_DIR`             | `./data`                                                | Cartella di database e media                                                                                            |
-| `SESSION_SECRET`       | — (obbligatoria in produzione)                          | Firma dei cookie                                                                                                        |
-| `PUBLIC_URL`           | —                                                       | URL pubblico, usato per generare i link degli schermi                                                                   |
-| `MAX_UPLOAD_MB`        | `500`                                                   | Dimensione massima di un upload                                                                                         |
-| `IMPORT_MAX_PDF_PAGES` | `300`                                                   | Pagine massime di un PDF importato                                                                                      |
-| `IMPORT_MAX_FILES`     | `500`                                                   | File massimi in un'importazione di immagini                                                                             |
-| `TRUST_PROXY`          | `false`                                                 | Da attivare dietro un reverse proxy                                                                                     |
-| `COOKIE_SECURE`        | `true` se `PUBLIC_URL` è `https://`, altrimenti `false` | Cookie di sessione con attributo `Secure`. In LAN via HTTP deve restare `false`, altrimenti il browser scarta il cookie |
-| `LOG_LEVEL`            | `info`                                                  |                                                                                                                         |
+| Variabile                | Default                                                 | Descrizione                                                                                                                |
+| ------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                   | `3000`                                                  | Porta HTTP                                                                                                                 |
+| `HOST`                   | `0.0.0.0`                                               | Interfaccia di ascolto                                                                                                     |
+| `DATA_DIR`               | `./data`                                                | Cartella di database e media                                                                                               |
+| `SESSION_SECRET`         | — (obbligatoria in produzione)                          | Firma dei cookie                                                                                                           |
+| `PUBLIC_URL`             | —                                                       | URL pubblico, usato per generare i link degli schermi                                                                      |
+| `MAX_UPLOAD_MB`          | `500`                                                   | Dimensione massima di un upload                                                                                            |
+| `IMPORT_MAX_PDF_PAGES`   | `300`                                                   | Pagine massime di un PDF importato                                                                                         |
+| `IMPORT_MAX_FILES`       | `500`                                                   | File massimi in un'importazione di immagini                                                                                |
+| `TRUST_PROXY`            | `false`                                                 | Da attivare dietro un reverse proxy                                                                                        |
+| `OUTBOUND_ALLOW_PRIVATE` | `false`                                                 | Permette ai widget di leggere da indirizzi della rete locale (es. un WordPress interno). Disattiva la protezione anti-SSRF |
+| `COOKIE_SECURE`          | `true` se `PUBLIC_URL` è `https://`, altrimenti `false` | Cookie di sessione con attributo `Secure`. In LAN via HTTP deve restare `false`, altrimenti il browser scarta il cookie    |
+| `LOG_LEVEL`              | `info`                                                  |                                                                                                                            |
 
 ## Deploy
 

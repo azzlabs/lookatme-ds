@@ -23,6 +23,9 @@ import { channelsRoutes } from './modules/channels/routes.js';
 import { playerRoutes } from './modules/player/routes.js';
 import { screensRoutes } from './modules/screens/routes.js';
 import { schedulesRoutes } from './modules/schedules/routes.js';
+import { widgetsRoutes } from './modules/widgets/routes.js';
+import { DataSourceManager } from './modules/widgets/sources.js';
+import { createFetcher, type Fetcher } from './lib/outbound.js';
 import { realtimeRoutes } from './realtime/routes.js';
 import { healthRoutes } from './routes/health.js';
 import { registerClient, registerMediaFiles } from './static.js';
@@ -35,6 +38,8 @@ const DEV_COOKIE_SECRET = 'lookatme-dev-secret-not-for-production-use';
 export interface AppDeps {
   config: Config;
   db: Db;
+  /** Richieste esterne (i test le sostituiscono con risposte finte). */
+  fetcher?: Fetcher;
   /** Tempi dell'hub dei player (i test li accorciano). */
   playerHub?: PlayerHubOptions;
 }
@@ -44,7 +49,12 @@ export interface BuiltApp {
   ctx: AppContext;
 }
 
-export async function buildApp({ config, db, playerHub }: AppDeps): Promise<BuiltApp> {
+export async function buildApp({
+  config,
+  db,
+  playerHub,
+  fetcher: customFetcher,
+}: AppDeps): Promise<BuiltApp> {
   ensureDataDirs(config);
 
   const app = Fastify({
@@ -66,6 +76,8 @@ export async function buildApp({ config, db, playerHub }: AppDeps): Promise<Buil
   });
 
   const realtime = new AdminHub();
+  const fetcher = customFetcher ?? createFetcher({ allowPrivate: config.outboundAllowPrivate });
+  const sources = new DataSourceManager({ fetcher, log: app.log });
   const ctx: AppContext = {
     config,
     db,
@@ -73,7 +85,9 @@ export async function buildApp({ config, db, playerHub }: AppDeps): Promise<Buil
     loginLimiter: new FailureLimiter(LOGIN_WINDOW_MS),
     realtime,
     importRunner: new ImportRunner({ db, config, realtime, log: app.log }),
-    players: new PlayerHub({ db, admin: realtime, log: app.log }, playerHub),
+    players: new PlayerHub({ db, admin: realtime, log: app.log, sources }, playerHub),
+    sources,
+    fetcher,
   };
   // Le modifiche ai contenuti fanno ricalcolare i manifest degli schermi collegati.
   const PLAYER_ENTITIES = new Set([
@@ -88,6 +102,7 @@ export async function buildApp({ config, db, playerHub }: AppDeps): Promise<Buil
     if (PLAYER_ENTITIES.has(entity)) ctx.players.scheduleRefresh();
   };
   ctx.players.start();
+  sources.start();
 
   registerErrorHandling(app);
   await app.register(fastifyCookie, { secret: config.sessionSecret ?? DEV_COOKIE_SECRET });
@@ -109,6 +124,7 @@ export async function buildApp({ config, db, playerHub }: AppDeps): Promise<Buil
   channelsRoutes(app, ctx);
   screensRoutes(app, ctx);
   schedulesRoutes(app, ctx);
+  widgetsRoutes(app, ctx);
   playerRoutes(app, ctx);
   realtimeRoutes(app, ctx);
 
@@ -118,6 +134,7 @@ export async function buildApp({ config, db, playerHub }: AppDeps): Promise<Buil
   app.addHook('onClose', async () => {
     await ctx.importRunner.stop();
     ctx.players.stop();
+    sources.stop();
     realtime.closeAll();
   });
 

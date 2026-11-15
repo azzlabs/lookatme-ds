@@ -8,6 +8,10 @@ import {
   SLIDE_TYPES,
   slideInputSchema,
   videoConfigSchema,
+  defaultWidgetConfig,
+  WIDGET_IDS,
+  WIDGET_LABELS,
+  type WidgetId,
   type FrameConfig,
   type ImageConfig,
   type MediaDto,
@@ -18,15 +22,26 @@ import {
   type VideoConfig,
 } from '@lookatme/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Copy, Monitor, Save, Smartphone, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import {
+  ArrowLeft,
+  CircleCheck,
+  Copy,
+  Monitor,
+  Save,
+  ShieldAlert,
+  Smartphone,
+  Trash2,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link, Navigate, useBlocker, useNavigate, useParams } from 'react-router';
 import { ApiClientError, apiFetch } from '../../../lib/api.js';
-import { useCan } from '../../../lib/auth.js';
+import { useCan, useTimezone } from '../../../lib/auth.js';
 import { cn } from '../../../lib/cn.js';
 import { errorMessage } from '../../../lib/forms.js';
 import { ScaledStage } from '../../../render/ScaledStage.js';
 import { SlideRenderer } from '../../../render/SlideRenderer.js';
+import { RenderEnvProvider } from '../../../render/widgets/context.js';
+import { WIDGETS } from '../../../render/widgets/registry.js';
 import { Button, ButtonLink } from '../../../ui/Button.js';
 import { Card, CardBody, CardHeader } from '../../../ui/Card.js';
 import { useConfirm } from '../../../ui/Confirm.js';
@@ -38,6 +53,7 @@ import { TagInput, toTagRefs, type TagChoice } from '../../../ui/Tags.js';
 import { useToast } from '../../../ui/Toast.js';
 import { MediaPicker } from '../media/MediaPicker.js';
 import { msToSec, secToMs } from './slideMeta.js';
+import { WidgetPropsForm } from './WidgetPropsForm.js';
 
 const POSITIONS = [
   ['center', 'Centro'],
@@ -51,7 +67,10 @@ const POSITIONS = [
   ['bottom right', 'Basso a destra'],
 ] as const;
 
-type AnyConfig = Partial<ImageConfig & VideoConfig & FrameConfig>;
+type AnyConfig = Partial<ImageConfig & VideoConfig & FrameConfig> & {
+  widget?: WidgetId;
+  props?: Record<string, unknown>;
+};
 
 interface FormState {
   name: string;
@@ -69,6 +88,8 @@ function defaultConfig(type: SlideType): AnyConfig {
       return videoConfigSchema.partial({ mediaId: true }).parse({});
     case 'frame':
       return { ...frameConfigSchema.partial({ url: true }).parse({}), url: '' };
+    case 'widget':
+      return defaultWidgetConfig('clock') as AnyConfig;
   }
 }
 
@@ -158,6 +179,8 @@ function SlideEditor({
   const [portrait, setPortrait] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const timezone = useTimezone();
+  const env = useMemo(() => ({ now: Date.now, timezone }), [timezone]);
 
   const update = (patch: Partial<FormState>) => {
     setForm((f) => ({ ...f, ...patch }));
@@ -274,7 +297,18 @@ function SlideEditor({
   const c = form.config;
   const selectedMedia = c.mediaId ? media[c.mediaId] : undefined;
   const previewReady =
-    form.type === 'frame' ? frameConfigSchema.safeParse(c).success : !!selectedMedia;
+    form.type === 'widget' ||
+    (form.type === 'frame' ? frameConfigSchema.safeParse(c).success : !!selectedMedia);
+
+  /** Cambio di widget: proprietà predefinite (e nome, se era quello automatico). */
+  const pickWidget = (w: WidgetId) => {
+    if (w === c.widget) return;
+    const auto = !form.name.trim() || (c.widget && form.name === WIDGET_LABELS[c.widget].name);
+    update({
+      config: defaultWidgetConfig(w) as AnyConfig,
+      ...(auto ? { name: WIDGET_LABELS[w].name } : {}),
+    });
+  };
 
   return (
     <>
@@ -473,13 +507,16 @@ function SlideEditor({
                       hint="Alcuni siti impediscono di essere mostrati dentro altre pagine: in quel caso l'anteprima resta bianca."
                     >
                       {(a) => (
-                        <Input
-                          {...a}
-                          type="url"
-                          placeholder="https://…"
-                          value={c.url ?? ''}
-                          onChange={(e) => setConfig({ url: e.target.value.trim() })}
-                        />
+                        <div className="flex gap-2">
+                          <Input
+                            {...a}
+                            type="url"
+                            placeholder="https://…"
+                            value={c.url ?? ''}
+                            onChange={(e) => setConfig({ url: e.target.value.trim() })}
+                          />
+                          <FrameCheckButton url={c.url ?? ''} />
+                        </div>
                       )}
                     </Field>
                     <div className="grid gap-x-4 sm:grid-cols-2">
@@ -532,6 +569,50 @@ function SlideEditor({
                         onChange={(v) => setConfig({ allowScripts: v })}
                       />
                     </div>
+                  </>
+                )}
+
+                {form.type === 'widget' && c.widget && (
+                  <>
+                    <Field label="Widget" error={errors['config.widget']}>
+                      {() => (
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup">
+                          {WIDGET_IDS.map((w) => {
+                            const Icon = WIDGETS[w].icon;
+                            const selected = c.widget === w;
+                            return (
+                              <button
+                                key={w}
+                                type="button"
+                                role="radio"
+                                aria-checked={selected}
+                                title={WIDGET_LABELS[w].description}
+                                onClick={() => pickWidget(w)}
+                                className={cn(
+                                  'flex flex-col items-center gap-1 rounded-default border px-2 py-2.5 text-sm',
+                                  selected
+                                    ? 'border-primary bg-primary/10 font-bold text-primary'
+                                    : 'border-border text-gray-600 hover:bg-gray-100',
+                                )}
+                              >
+                                <Icon className="size-5" aria-hidden />
+                                {WIDGET_LABELS[w].name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </Field>
+                    <p className="-mt-2 mb-4 text-sm text-gray-500">
+                      {WIDGET_LABELS[c.widget].description}
+                    </p>
+                    <WidgetPropsForm
+                      key={c.widget}
+                      widget={c.widget}
+                      value={c.props ?? {}}
+                      onChange={(props) => setConfig({ props })}
+                      errors={errors}
+                    />
                   </>
                 )}
 
@@ -606,13 +687,15 @@ function SlideEditor({
                 )}
               >
                 {previewReady ? (
-                  <SlideRenderer
-                    key={`${form.type}-${c.mediaId ?? c.url}`}
-                    slide={{ id: 0, type: form.type, config: form.config as ImageConfig }}
-                    media={media}
-                    active
-                    preview
-                  />
+                  <RenderEnvProvider value={env}>
+                    <SlideRenderer
+                      key={`${form.type}-${c.mediaId ?? c.url ?? c.widget}`}
+                      slide={{ id: 0, type: form.type, config: form.config as ImageConfig }}
+                      media={media}
+                      active
+                      preview
+                    />
+                  </RenderEnvProvider>
                 ) : (
                   <div className="flex h-full items-center justify-center text-5xl text-gray-500">
                     {form.type === 'frame' ? 'Inserisci un indirizzo' : 'Scegli un file'}
@@ -675,6 +758,52 @@ function SlideEditor({
       >
         Hai modifiche non salvate a questa slide. Vuoi uscire comunque?
       </Modal>
+    </>
+  );
+}
+
+/** Verifica se la pagina si lascia mostrare dentro una slide (X-Frame-Options / CSP). */
+function FrameCheckButton({ url }: { url: string }) {
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const valid = /^https?:\/\/.+/i.test(url);
+  const check = async () => {
+    setLoading(true);
+    try {
+      const r = await apiFetch<{ reachable: boolean; embeddable: boolean; reason: string }>(
+        `/api/widgets/check-frame?url=${encodeURIComponent(url)}`,
+      );
+      setResult({
+        ok: r.reachable && r.embeddable,
+        text: r.reachable && r.embeddable ? 'La pagina può essere mostrata.' : r.reason,
+      });
+    } catch (err) {
+      setResult({ ok: false, text: errorMessage(err) });
+    } finally {
+      setLoading(false);
+    }
+  };
+  const Icon = result?.ok ? CircleCheck : ShieldAlert;
+  return (
+    <>
+      <Button
+        variant="light"
+        loading={loading}
+        disabled={!valid}
+        onClick={() => void check()}
+        title={result?.text}
+      >
+        Verifica
+      </Button>
+      {result && (
+        <span
+          role="status"
+          title={result.text}
+          className={cn('flex items-center', result.ok ? 'text-success' : 'text-warning')}
+        >
+          <Icon className="size-5" aria-label={result.text} />
+        </span>
+      )}
     </>
   );
 }

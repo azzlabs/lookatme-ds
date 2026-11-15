@@ -9,6 +9,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type Ref,
@@ -16,6 +17,8 @@ import {
 import { SlideRenderer } from './SlideRenderer.js';
 import { playableItems, Sequencer } from './sequence.js';
 import { runTransition } from './transitions.js';
+import { useWidgetDataSource } from './widgets/state.js';
+import { dataSourcesFor, expandItems } from './widgets/expand.js';
 
 export interface ChannelControls {
   next: () => void;
@@ -67,8 +70,8 @@ function preload(slide: RenderSlideDto | undefined, media: Record<number, Render
  * due slot sovrapposti, la slide successiva viene caricata prima della transizione.
  */
 export function ChannelRenderer({
-  channel,
-  slides,
+  channel: baseChannel,
+  slides: baseSlides,
   media,
   now = Date.now,
   playing = true,
@@ -78,6 +81,22 @@ export function ChannelRenderer({
   onError,
   fallback,
 }: ChannelRendererProps) {
+  // Widget che diventano più slide (es. un articolo per slide): elementi virtuali.
+  const dataSource = useWidgetDataSource();
+  const { channel, slides } = useMemo(() => {
+    const e = expandItems(baseChannel.items, baseSlides, dataSource.get);
+    return {
+      channel: e.items === baseChannel.items ? baseChannel : { ...baseChannel, items: e.items },
+      slides: e.slides,
+    };
+  }, [baseChannel, baseSlides, dataSource]);
+  // In dashboard i dati vanno chiesti (sul player arrivano da soli).
+  const { request } = dataSource;
+  useEffect(() => {
+    const used = baseChannel.items.map((i) => baseSlides[i.slideId]).filter((s) => !!s);
+    for (const ref of dataSourcesFor(used)) request(ref);
+  }, [baseChannel, baseSlides, request]);
+
   const [slots, setSlots] = useState<Slot[]>([]);
   // Tutte le slide falliscono di fila: si mostra il fallback finché una non riesce.
   const [stalled, setStalled] = useState(false);

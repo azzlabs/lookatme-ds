@@ -3,6 +3,7 @@ import type { RenderMediaDto } from './media.js';
 import type { Orientation, ScreenCommand } from './screens.js';
 import { resolveChannel, type Resolution, type ScheduleRule } from './schedule.js';
 import type { RenderSlideDto } from './slides.js';
+import type { DataSourceRef } from './widgets.js';
 
 /** Elemento di un canale nel manifest: durata già risolta. */
 export interface ManifestItem {
@@ -46,7 +47,8 @@ export interface Manifest {
   channels: Record<number, ManifestChannel>;
   slides: Record<number, RenderSlideDto>;
   media: Record<number, RenderMediaDto>;
-  dataSources: Record<string, unknown>;
+  /** Sorgenti di dati dei widget: i dati arrivano via WebSocket (`widget:data`). */
+  dataSources: Record<string, DataSourceRef>;
 }
 
 /**
@@ -69,6 +71,7 @@ export type PlayerServerMessage =
   | { type: 'manifest:updated'; version: string }
   | { type: 'command'; command: ScreenCommand }
   | { type: 'time:sync'; serverTime: number }
+  | { type: 'widget:data'; key: string; data: unknown; fetchedAt: number; error: string | null }
   | { type: 'screen:revoked' };
 
 /** Messaggi player → server. */

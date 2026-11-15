@@ -1,4 +1,11 @@
-import { SLIDE_TYPE_LABELS, type SlideDto, type SlideType } from '@lookatme/shared';
+import {
+  SLIDE_TYPE_LABELS,
+  WIDGET_LABELS,
+  type SlideDto,
+  type SlideType,
+  type WidgetConfig,
+} from '@lookatme/shared';
+import { WIDGETS } from '../../../render/widgets/registry.js';
 import { SLIDE_TYPE_ICONS } from './slideMeta.js';
 
 import { cn } from '../../../lib/cn.js';
@@ -11,6 +18,8 @@ export function SlideThumb({
   slide: Pick<SlideDto, 'type' | 'thumbUrl' | 'config'>;
   className?: string;
 }) {
+  if (slide.type === 'widget')
+    return <WidgetThumb config={slide.config as WidgetConfig} className={className} />;
   const Icon = SLIDE_TYPE_ICONS[slide.type];
   const bg = 'background' in slide.config ? slide.config.background : '#f8f9fc';
   const fit = 'fit' in slide.config ? slide.config.fit : 'cover';
@@ -38,6 +47,28 @@ export function SlideThumb({
           <Icon className="size-3.5" aria-hidden />
         </span>
       )}
+    </div>
+  );
+}
+
+/** Miniatura di un widget: icona e nome sui colori del widget. */
+function WidgetThumb({ config, className }: { config: WidgetConfig; className?: string }) {
+  const Icon = WIDGETS[config.widget]?.icon ?? SLIDE_TYPE_ICONS.widget;
+  const { background, color } = config.props as { background: string; color: string };
+  return (
+    <div
+      className={cn(
+        'flex aspect-video flex-col items-center justify-center gap-1 overflow-hidden',
+        className,
+      )}
+      style={{
+        background:
+          background === 'transparent' ? 'linear-gradient(135deg,#4e73df,#224abe)' : background,
+        color: background === 'transparent' ? '#fff' : color,
+      }}
+    >
+      <Icon className="size-8 opacity-90" aria-hidden />
+      <span className="text-xs font-semibold opacity-90">{WIDGET_LABELS[config.widget]?.name}</span>
     </div>
   );
 }

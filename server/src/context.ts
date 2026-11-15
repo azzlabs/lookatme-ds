@@ -5,6 +5,8 @@ import type { FailureLimiter } from './lib/rateLimit.js';
 import type { ImportRunner } from './modules/imports/runner.js';
 import type { AdminHub } from './realtime/adminHub.js';
 import type { PlayerHub } from './realtime/playerHub.js';
+import type { Fetcher } from './lib/outbound.js';
+import type { DataSourceManager } from './modules/widgets/sources.js';
 
 /** Dipendenze condivise passate ai moduli delle rotte. */
 export interface AppContext {
@@ -15,4 +17,6 @@ export interface AppContext {
   realtime: AdminHub;
   importRunner: ImportRunner;
   players: PlayerHub;
+  sources: DataSourceManager;
+  fetcher: Fetcher;
 }

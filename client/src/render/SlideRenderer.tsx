@@ -4,8 +4,11 @@ import type {
   RenderMediaDto,
   RenderSlideDto,
   VideoConfig,
+  WidgetConfig,
 } from '@lookatme/shared';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react';
+import type { WidgetComponentProps } from './widgets/basic.js';
+import { WIDGETS } from './widgets/registry.js';
 
 /**
  * Disegna una slide a tutta area (vedi specs/08-slide.md#renderer).
@@ -34,6 +37,8 @@ export function SlideRenderer(props: SlideRendererProps) {
       return <VideoSlide {...props} config={slide.config as VideoConfig} />;
     case 'frame':
       return <FrameSlide {...props} config={slide.config as FrameConfig} />;
+    case 'widget':
+      return <WidgetSlide {...props} config={slide.config as WidgetConfig} />;
   }
 }
 
@@ -172,4 +177,16 @@ function FrameSlide({
       />
     </div>
   );
+}
+
+function WidgetSlide({ config, active, onReady }: SlideRendererProps & { config: WidgetConfig }) {
+  // I widget si disegnano subito (i dati possono arrivare dopo): pronti al montaggio.
+  useEffect(() => {
+    onReady?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const def = WIDGETS[config.widget];
+  if (!def) return null;
+  const Component = def.Component as ComponentType<WidgetComponentProps<unknown>>;
+  return <Component props={config.props} active={active} />;
 }

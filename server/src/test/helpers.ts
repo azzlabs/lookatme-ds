@@ -5,6 +5,7 @@ import type { Role } from '@lookatme/shared';
 import type { FastifyInstance, InjectOptions } from 'fastify';
 import { buildApp } from '../app.js';
 import type { PlayerHubOptions } from '../realtime/playerHub.js';
+import type { Fetcher } from '../lib/outbound.js';
 import { loadConfig } from '../config.js';
 import type { AppContext } from '../context.js';
 import { openDatabase, runMigrations, type Db } from '../db/index.js';
@@ -23,13 +24,14 @@ export interface TestApp {
 export async function createTestApp(
   clientDistDir = '/nonexistent',
   playerHub?: PlayerHubOptions,
+  fetcher?: Fetcher,
 ): Promise<TestApp> {
   const dataDir = mkdtempSync(path.join(tmpdir(), 'lam-test-'));
   const config = { ...loadConfig({ NODE_ENV: 'test', DATA_DIR: dataDir }), clientDistDir };
   const db = openDatabase(':memory:');
   runMigrations(db);
   seed(db);
-  const { app, ctx } = await buildApp({ config, db, playerHub });
+  const { app, ctx } = await buildApp({ config, db, playerHub, fetcher });
   return {
     app,
     db,

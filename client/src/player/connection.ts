@@ -4,6 +4,7 @@ import {
   type PlayerClientMessage,
   type PlayerServerMessage,
   type ScreenCommand,
+  type WidgetDataEnvelope,
 } from '@lookatme/shared';
 
 export interface ConnectionHandlers {
@@ -12,6 +13,8 @@ export interface ConnectionHandlers {
   onCommand: (command: ScreenCommand) => void;
   /** Scarto stimato tra orologio del server e del dispositivo (ms). */
   onClockOffset: (offsetMs: number) => void;
+  /** Dati aggiornati di una sorgente dei widget. */
+  onWidgetData: (key: string, envelope: WidgetDataEnvelope) => void;
   onRevoked: () => void;
   onConnectionChange: (connected: boolean) => void;
   /** Versione del manifest in uso (inviata nel `hello`). */
@@ -95,6 +98,13 @@ export class PlayerConnection {
           break;
         case 'command':
           this.h.onCommand(msg.command);
+          break;
+        case 'widget:data':
+          this.h.onWidgetData(msg.key, {
+            data: msg.data,
+            fetchedAt: msg.fetchedAt,
+            error: msg.error,
+          });
           break;
         case 'screen:revoked':
           this.h.onRevoked();

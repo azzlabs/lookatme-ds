@@ -17,7 +17,7 @@ import { audit } from '../../lib/audit.js';
 import { currentUser, requireRole } from '../../lib/auth.js';
 import { listResponse, resolveSelection } from '../../lib/list.js';
 import { getTimezone } from '../../lib/settings.js';
-import { loadChannelBundle, manifestVersion } from '../player/manifest.js';
+import { dataSourcesOf, loadChannelBundle, manifestVersion } from '../player/manifest.js';
 import {
   channelIdsForFilter,
   channelSearchText,
@@ -72,7 +72,7 @@ export function channelsRoutes(app: FastifyInstance, ctx: AppContext): void {
       defaultChannelId: id,
       schedules: [],
       ...bundle,
-      dataSources: {},
+      dataSources: dataSourcesOf(bundle.slides),
     };
     return { version: manifestVersion(content), generatedAt: Date.now(), ...content };
   });

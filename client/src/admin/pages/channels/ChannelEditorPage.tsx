@@ -30,7 +30,8 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { apiFetch } from '../../../lib/api.js';
-import { useCan } from '../../../lib/auth.js';
+import { useCan, useTimezone } from '../../../lib/auth.js';
+import { RenderEnvProvider } from '../../../render/widgets/context.js';
 import { cn } from '../../../lib/cn.js';
 import { errorMessage } from '../../../lib/forms.js';
 import { ChannelRenderer, type ChannelControls } from '../../../render/ChannelRenderer.js';
@@ -118,6 +119,8 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
   const [playing, setPlaying] = useState(true);
   const [portrait, setPortrait] = useState(false);
   const controls = useRef<ChannelControls>(null);
+  const timezone = useTimezone();
+  const renderEnv = useMemo(() => ({ now: Date.now, timezone }), [timezone]);
 
   const blocker = useBlocker(dirty && !leaving);
 
@@ -478,15 +481,17 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                 )}
               >
                 {preview.channel.items.length ? (
-                  <ChannelRenderer
-                    key={`${preview.channel.layoutOptions.order}`}
-                    channel={preview.channel}
-                    slides={preview.slides}
-                    media={preview.media}
-                    playing={playing}
-                    preview
-                    controlRef={controls}
-                  />
+                  <RenderEnvProvider value={renderEnv}>
+                    <ChannelRenderer
+                      key={`${preview.channel.layoutOptions.order}`}
+                      channel={preview.channel}
+                      slides={preview.slides}
+                      media={preview.media}
+                      playing={playing}
+                      preview
+                      controlRef={controls}
+                    />
+                  </RenderEnvProvider>
                 ) : (
                   <div className="flex h-full items-center justify-center text-5xl text-gray-500">
                     Nessuna slide attiva

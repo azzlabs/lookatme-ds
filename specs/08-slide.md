@@ -58,7 +58,7 @@ Pagina web esterna in un `<iframe>`.
 }
 ```
 
-Limiti da mostrare nella UI: molti siti impediscono l'inclusione in iframe (`X-Frame-Options`, `frame-ancestors`); in quel caso la pagina resta bianca. Il form ha un bottone "Verifica" che chiede al server se l'URL lo permette (controllo degli header). ⏭ Arriva in M5 insieme alle richieste in uscita del server (stesse protezioni anti-SSRF del proxy dei widget); fino ad allora lo dice l'anteprima.
+Limiti da mostrare nella UI: molti siti impediscono l'inclusione in iframe (`X-Frame-Options`, `frame-ancestors`); in quel caso la pagina resta bianca. Il form ha un bottone "Verifica" che chiede al server se l'URL lo permette (`/api/widgets/check-frame`: controllo di `X-Frame-Options` e `frame-ancestors`, con le stesse protezioni anti-SSRF delle sorgenti dei widget).
 
 Sandbox: `sandbox="allow-scripts allow-same-origin allow-forms"` configurabile; mai `allow-top-navigation`.
 
@@ -178,7 +178,8 @@ Le azioni distruttive chiedono conferma indicando il numero di elementi. Al term
 ## Thumbnail
 
 - `image`/`video`: la thumbnail del media.
-- `widget`/`frame`/`composition`: generata dal client al salvataggio, catturando l'anteprima (⏭ Fase 2; in MVP icona del tipo + nome).
+- `widget`: icona e nome del widget sui suoi colori di sfondo e testo.
+- `frame`/`composition`: icona del tipo. ⏭ Fase 2: thumbnail generata dal client al salvataggio, catturando l'anteprima (anche per i widget).
 
 ## Renderer
 

@@ -259,14 +259,23 @@ I widget che usano dati esterni (meteo, RSS, WordPress) non chiamano mai i servi
 - **Player**: riceve i dati via WebSocket (`widget:data`), senza fare richieste. Vedi sotto.
 - **Dashboard** (anteprime, editor): `GET /api/widgets/data/:source?<parametri>` (ruolo V), stessa risposta e stessa cache.
 
-| `source`    | Parametri                                          | Origine                               | Aggiornamento di default |
-| ----------- | -------------------------------------------------- | ------------------------------------- | ------------------------ |
-| `weather`   | `lat`, `lon`, `units`                              | Open-Meteo                            | 15 min                   |
-| `geocode`   | `q`                                                | Open-Meteo geocoding (solo dashboard) | —                        |
-| `feed`      | `url`, `maxItems`                                  | RSS/Atom                              | 10 min                   |
-| `wordpress` | `site`, `count`, `categories?`, `tags?`, `search?` | WordPress REST API                    | 10 min                   |
+| `source`    | Parametri                                          | Origine            | Aggiornamento di default |
+| ----------- | -------------------------------------------------- | ------------------ | ------------------------ |
+| `weather`   | `lat`, `lon`, `units`                              | Open-Meteo         | 15 min                   |
+| `feed`      | `url`, `maxItems`                                  | RSS/Atom           | 10 min                   |
+| `wordpress` | `site`, `count`, `categories?`, `tags?`, `search?` | WordPress REST API | 10 min                   |
 
-Il server fa le richieste in uscita solo verso `http(s)`, blocca gli indirizzi IP privati e locali (anti-SSRF), con timeout di 10 s e risposta massima di 5 MB.
+Altri endpoint per l'editor (ruolo E):
+
+| Metodo | Path                                      | Note                                                                                                                                   |
+| ------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/widgets/geocode?q=`                 | Ricerca di località (Open-Meteo geocoding) → `[{ name, lat, lon }]`                                                                    |
+| GET    | `/api/widgets/wordpress/categories?site=` | Categorie del sito → `[{ id, name, count }]`                                                                                           |
+| GET    | `/api/widgets/check-frame?url=`           | La pagina può stare in una slide "pagina web"? → `{ reachable, status, embeddable, reason }` (X-Frame-Options e CSP `frame-ancestors`) |
+
+**Cache delle sorgenti.** Una sorgente è identificata da tipo + parametri (`dataSourceKey`, in `shared/`). Il server la scarica alla prima richiesta (più richieste contemporanee ne fanno una sola) e la tiene in cache per il suo intervallo; la riscarica solo se qualche player connesso la usa, e invia `widget:data` solo se i dati sono cambiati. In caso di errore tiene i dati precedenti e riprova dopo 2 minuti. Le sorgenti non più usate escono dalla cache.
+
+**Richieste in uscita.** Solo `http(s)`; l'IP risolto dal DNS viene controllato a ogni connessione e i redirect (massimo 5) si seguono a mano, ricontrollando ogni destinazione: sono bloccati gli indirizzi privati, locali e riservati (anti-SSRF, anche contro il DNS rebinding). Timeout di 10 s e risposta massima di 5 MB. Per i test con servizi in rete locale si può impostare `OUTBOUND_ALLOW_PRIVATE=true` (vedi [01](01-architettura.md)).
 
 ## API REST del player
 

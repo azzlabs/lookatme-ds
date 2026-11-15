@@ -1,0 +1,164 @@
+import dns from 'node:dns';
+import { BlockList, isIP } from 'node:net';
+import { Agent, fetch as undiciFetch, type Response } from 'undici';
+import { AppError } from './errors.js';
+
+/**
+ * Richieste verso servizi esterni (meteo, feed, WordPress, verifica delle pagine web).
+ * Protezione anti-SSRF: solo http/https, nessun indirizzo privato, locale o riservato
+ * (controllato sull'IP effettivamente risolto a ogni connessione e a ogni redirect),
+ * tempo massimo e dimensione massima della risposta.
+ */
+
+const blocked = new BlockList();
+for (const [net, prefix] of [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['224.0.0.0', 4],
+  ['240.0.0.0', 4],
+] as const) {
+  blocked.addSubnet(net, prefix, 'ipv4');
+}
+for (const [net, prefix] of [
+  ['::', 128],
+  ['::1', 128],
+  ['fc00::', 7],
+  ['fe80::', 10],
+  ['ff00::', 8],
+] as const) {
+  blocked.addSubnet(net, prefix, 'ipv6');
+}
+
+/** True se l'indirizzo è privato, locale o riservato. */
+export function isPrivateAddress(address: string): boolean {
+  const family = isIP(address);
+  if (family === 4) return blocked.check(address, 'ipv4');
+  if (family === 6) {
+    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
+    if (mapped) return blocked.check(mapped[1]!, 'ipv4');
+    return blocked.check(address, 'ipv6');
+  }
+  return true;
+}
+
+export interface OutboundOptions {
+  allowPrivate: boolean;
+  timeoutMs?: number;
+  maxBytes?: number;
+  accept?: string;
+}
+
+export interface OutboundResponse {
+  status: number;
+  url: string;
+  headers: Headers;
+  body: string;
+}
+
+export type Fetcher = (
+  url: string,
+  opts?: { accept?: string; maxBytes?: number },
+) => Promise<OutboundResponse>;
+
+const MAX_REDIRECTS = 5;
+
+function checkUrl(raw: string, allowPrivate: boolean): URL {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new AppError('VALIDATION_ERROR', 'Indirizzo non valido');
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new AppError('VALIDATION_ERROR', 'Sono ammessi solo indirizzi http e https');
+  }
+  if (url.username || url.password) throw new AppError('VALIDATION_ERROR', 'Indirizzo non valido');
+  // Gli IP scritti nell'indirizzo non passano dalla risoluzione DNS: si controllano qui.
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  if (!allowPrivate && isIP(host) && isPrivateAddress(host)) {
+    throw new AppError('VALIDATION_ERROR', 'Indirizzo non consentito (rete privata o locale)');
+  }
+  return url;
+}
+
+function createAgent(allowPrivate: boolean): Agent {
+  return new Agent({
+    connect: {
+      // Ogni connessione verifica l'IP risolto: impedisce anche il DNS rebinding.
+      lookup: (hostname, options, callback) => {
+        dns.lookup(hostname, { all: true }, (err, addresses) => {
+          if (err) return callback(err, '', 0);
+          const list = addresses as dns.LookupAddress[];
+          if (!allowPrivate && list.some((a) => isPrivateAddress(a.address))) {
+            return callback(new Error('Indirizzo non consentito (rete privata o locale)'), '', 0);
+          }
+          if ((options as { all?: boolean }).all)
+            return (callback as unknown as (e: null, a: dns.LookupAddress[]) => void)(null, list);
+          callback(null, list[0]!.address, list[0]!.family);
+        });
+      },
+    },
+  });
+}
+
+async function readLimited(res: Response, maxBytes: number): Promise<string> {
+  const declared = Number(res.headers.get('content-length'));
+  if (declared && declared > maxBytes) throw new Error('Risposta troppo grande');
+  if (!res.body) return '';
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for await (const chunk of res.body) {
+    total += chunk.byteLength;
+    if (total > maxBytes) throw new Error('Risposta troppo grande');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+/** Crea la funzione per le richieste esterne con le protezioni indicate. */
+export function createFetcher(options: OutboundOptions): Fetcher {
+  const agent = createAgent(options.allowPrivate);
+  return async (raw, opts = {}) => {
+    let url = checkUrl(raw, options.allowPrivate);
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      let res: Response;
+      try {
+        res = await undiciFetch(url, {
+          dispatcher: agent,
+          redirect: 'manual',
+          signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
+          headers: {
+            accept: opts.accept ?? options.accept ?? '*/*',
+            'user-agent': 'LookAtMe-DS/1.0 (+digital signage)',
+          },
+        });
+      } catch (err) {
+        const cause = (err as { cause?: Error }).cause;
+        throw new AppError(
+          'VALIDATION_ERROR',
+          `Impossibile contattare ${url.host}: ${cause?.message ?? (err as Error).message}`,
+        );
+      }
+      if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+        await res.body?.cancel();
+        url = checkUrl(new URL(res.headers.get('location')!, url).toString(), options.allowPrivate);
+        continue;
+      }
+      const body = await readLimited(res, opts.maxBytes ?? options.maxBytes ?? 5 * 1024 * 1024);
+      return {
+        status: res.status,
+        url: url.toString(),
+        headers: res.headers as unknown as Headers,
+        body,
+      };
+    }
+    throw new AppError('VALIDATION_ERROR', 'Troppi redirect');
+  };
+}

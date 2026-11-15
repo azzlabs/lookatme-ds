@@ -2,18 +2,19 @@ import { z } from 'zod';
 import { boolParam, bulkSelectionSchema, csvParam, dateParam, listQuerySchema } from './api.js';
 import type { RenderMediaDto } from './media.js';
 import { colorSchema, tagRefsSchema, type TagDto } from './tags.js';
+import { widgetConfigSchema } from './widgets.js';
 
 /**
- * Tipi di slide (vedi specs/08-slide.md). `widget` e `composition`
- * arrivano con le milestone M5 e M6.
+ * Tipi di slide (vedi specs/08-slide.md). `composition` arriva con la milestone M6.
  */
-export const SLIDE_TYPES = ['image', 'video', 'frame'] as const;
+export const SLIDE_TYPES = ['image', 'video', 'frame', 'widget'] as const;
 export type SlideType = (typeof SLIDE_TYPES)[number];
 
 export const SLIDE_TYPE_LABELS: Record<SlideType, string> = {
   image: 'Immagine',
   video: 'Video',
   frame: 'Pagina web',
+  widget: 'Widget',
 };
 
 export const FITS = ['cover', 'contain', 'fill', 'none'] as const;
@@ -79,6 +80,7 @@ export const slideContentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('image'), config: imageConfigSchema }),
   z.object({ type: z.literal('video'), config: videoConfigSchema }),
   z.object({ type: z.literal('frame'), config: frameConfigSchema }),
+  z.object({ type: z.literal('widget'), config: widgetConfigSchema }),
 ]);
 export type SlideContent = z.output<typeof slideContentSchema>;
 export type SlideContentInput = z.input<typeof slideContentSchema>;

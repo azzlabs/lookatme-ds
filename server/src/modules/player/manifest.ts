@@ -1,5 +1,9 @@
 import { createHash } from 'node:crypto';
 import {
+  dataSourceKey,
+  widgetDataSource,
+  type DataSourceRef,
+  type WidgetConfig,
   effectiveDurationMs,
   playsUntilEnd,
   type Manifest,
@@ -100,6 +104,19 @@ export function loadChannelBundle(db: Db, channelIds: number[], now = Date.now()
   return out;
 }
 
+/** Sorgenti di dati usate dai widget delle slide. */
+export function dataSourcesOf(
+  slidesById: Record<number, RenderSlideDto>,
+): Record<string, DataSourceRef> {
+  const out: Record<string, DataSourceRef> = {};
+  for (const s of Object.values(slidesById)) {
+    if (s.type !== 'widget') continue;
+    const ref = widgetDataSource(s.config as WidgetConfig);
+    if (ref) out[dataSourceKey(ref)] = ref;
+  }
+  return out;
+}
+
 export function manifestVersion(content: Omit<Manifest, 'version' | 'generatedAt'>): string {
   return createHash('sha1').update(JSON.stringify(content)).digest('hex').slice(0, 16);
 }
@@ -126,7 +143,7 @@ export function buildManifest(db: Db, screen: ScreenRow): Manifest {
     defaultChannelId: screen.defaultChannelId,
     schedules: rules,
     ...bundle,
-    dataSources: {},
+    dataSources: dataSourcesOf(bundle.slides),
   };
   return { version: manifestVersion(content), generatedAt: Date.now(), ...content };
 }

@@ -1,4 +1,6 @@
 import {
+  type Manifest,
+  type WidgetDataEnvelope,
   PLAYER_VERSION,
   WS_CLOSE,
   type PlayerClientMessage,
@@ -12,6 +14,7 @@ import type { Db } from '../db/index.js';
 import { screens } from '../db/schema.js';
 import { buildManifest } from '../modules/player/manifest.js';
 import type { AdminHub } from './adminHub.js';
+import type { DataSourceManager } from '../modules/widgets/sources.js';
 
 interface Conn {
   socket: WebSocket;
@@ -48,9 +51,20 @@ export class PlayerHub {
   private readonly opts: Required<PlayerHubOptions>;
 
   constructor(
-    private readonly deps: { db: Db; admin: AdminHub; log: FastifyBaseLogger },
+    private readonly deps: {
+      db: Db;
+      admin: AdminHub;
+      log: FastifyBaseLogger;
+      sources: DataSourceManager;
+    },
     opts: PlayerHubOptions = {},
   ) {
+    // Dati di una sorgente cambiati: vanno ai soli player che la usano.
+    deps.sources.onUpdate = (key, envelope) => {
+      for (const c of this.conns) {
+        if (deps.sources.isSubscribed(c, key)) this.sendData(c, key, envelope);
+      }
+    };
     this.opts = {
       pingIntervalMs: 30_000,
       timeSyncIntervalMs: 6 * 3600_000,
@@ -102,6 +116,7 @@ export class PlayerHub {
     });
     const drop = () => {
       if (!this.conns.delete(conn)) return;
+      this.deps.sources.unsubscribe(conn);
       if (!this.isOnline(screenId)) this.onOffline(screenId);
     };
     socket.on('close', drop);
@@ -126,14 +141,15 @@ export class PlayerHub {
           })
           .where(eq(screens.id, conn.screenId))
           .run();
-        const version = this.currentVersion(conn.screenId);
-        conn.lastVersion = version;
+        const manifest = this.currentManifest(conn.screenId);
+        conn.lastVersion = manifest?.version ?? null;
         conn.greeted = true;
         this.send(conn, {
           type: 'welcome',
           serverTime: Date.now(),
-          manifestVersion: version ?? '',
+          manifestVersion: manifest?.version ?? '',
         });
+        if (manifest) this.syncSources(conn, manifest);
         this.deps.admin.dataChanged('screens', [conn.screenId]);
         break;
       }
@@ -268,9 +284,34 @@ export class PlayerHub {
     }
   }
 
-  private currentVersion(screenId: number): string | null {
+  private currentManifest(screenId: number): Manifest | null {
     const row = this.deps.db.select().from(screens).where(eq(screens.id, screenId)).get();
-    return row ? buildManifest(this.deps.db, row).version : null;
+    return row ? buildManifest(this.deps.db, row) : null;
+  }
+
+  private sendData(conn: Conn, key: string, env: WidgetDataEnvelope): void {
+    this.send(conn, {
+      type: 'widget:data',
+      key,
+      data: env.data,
+      fetchedAt: env.fetchedAt,
+      error: env.error,
+    });
+  }
+
+  /** Iscrive il player alle sorgenti dei suoi widget e gli manda subito i dati disponibili. */
+  private syncSources(conn: Conn, manifest: Manifest): void {
+    const refs = Object.values(manifest.dataSources);
+    const keys = this.deps.sources.subscribe(conn, refs);
+    refs.forEach((ref, i) => {
+      this.deps.sources
+        .get(ref)
+        .then((env) => {
+          if (this.conns.has(conn) && this.deps.sources.isSubscribed(conn, keys[i]!))
+            this.sendData(conn, keys[i]!, env);
+        })
+        .catch(() => undefined);
+    });
   }
 
   /** Contenuti cambiati: ricalcola i manifest (raggruppando le modifiche ravvicinate). */
@@ -285,13 +326,15 @@ export class PlayerHub {
     const ids = this.onlineIds();
     if (!ids.length) return;
     const rows = this.deps.db.select().from(screens).where(inArray(screens.id, ids)).all();
-    const versions = new Map(rows.map((r) => [r.id, buildManifest(this.deps.db, r).version]));
+    const manifests = new Map(rows.map((r) => [r.id, buildManifest(this.deps.db, r)]));
     for (const c of this.conns) {
-      const version = versions.get(c.screenId);
+      const manifest = manifests.get(c.screenId);
+      const version = manifest?.version;
       // Prima di `hello` il player non conosce ancora la versione: la riceverà nel `welcome`.
-      if (!c.greeted || !version || version === c.lastVersion) continue;
-      c.lastVersion = version;
-      this.send(c, { type: 'manifest:updated', version });
+      if (!c.greeted || !manifest || version === c.lastVersion) continue;
+      c.lastVersion = version!;
+      this.send(c, { type: 'manifest:updated', version: version! });
+      this.syncSources(c, manifest);
     }
   }
 }

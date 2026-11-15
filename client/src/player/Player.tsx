@@ -1,9 +1,10 @@
-import type { Manifest, ManifestItem, ScreenCommand } from '@lookatme/shared';
+import type { Manifest, ManifestItem, ScreenCommand, WidgetDataEnvelope } from '@lookatme/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChannelControls } from '../render/ChannelRenderer.js';
 import { OrientedViewport } from '../render/OrientedViewport.js';
 import { ScaledStage } from '../render/ScaledStage.js';
 import { ScreenView } from '../render/ScreenView.js';
+import { StaticWidgetDataProvider } from '../render/widgets/context.js';
 import { PlayerConnection } from './connection.js';
 import { PlayerChrome } from './PlayerChrome.js';
 import { prefetchMedia } from './prefetch.js';
@@ -34,6 +35,8 @@ export function Player() {
   const [state, setState] = useState<State>(key ? { kind: 'loading' } : { kind: 'unconfigured' });
   const [connected, setConnected] = useState(false);
   const [identify, setIdentify] = useState(false);
+  // Dati dei widget ricevuti via WebSocket (restano in memoria anche senza rete).
+  const [widgetData, setWidgetData] = useState<Record<string, WidgetDataEnvelope>>({});
   const offset = useRef(0);
   const version = useRef<string | null>(null);
   const conn = useRef<PlayerConnection | null>(null);
@@ -102,6 +105,12 @@ export function Player() {
         version.current = null;
         setState({ kind: 'unconfigured' });
       },
+      onWidgetData: (k, env) =>
+        setWidgetData((d) => ({
+          ...d,
+          // In caso di errore si tengono i dati precedenti.
+          [k]: env.data == null && d[k]?.data != null ? { ...d[k]!, error: env.error } : env,
+        })),
       onConnectionChange: setConnected,
       currentVersion: () => version.current,
     });
@@ -147,13 +156,15 @@ export function Player() {
           height={manifest.screen.height}
           className="h-full w-full"
         >
-          <ScreenView
-            manifest={manifest}
-            now={now}
-            controlRef={controls}
-            onSlideChange={onSlideChange}
-            onError={onError}
-          />
+          <StaticWidgetDataProvider data={widgetData}>
+            <ScreenView
+              manifest={manifest}
+              now={now}
+              controlRef={controls}
+              onSlideChange={onSlideChange}
+              onError={onError}
+            />
+          </StaticWidgetDataProvider>
           {identify && <IdentifyOverlay manifest={manifest} connected={connected} />}
         </ScaledStage>
       </OrientedViewport>

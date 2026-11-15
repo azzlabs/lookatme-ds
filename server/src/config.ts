@@ -19,6 +19,7 @@ const envSchema = z.object({
   IMPORT_MAX_FILES: z.coerce.number().int().positive().default(500),
   TRUST_PROXY: booleanFromEnv.default(false),
   COOKIE_SECURE: booleanFromEnv.optional(),
+  OUTBOUND_ALLOW_PRIVATE: booleanFromEnv.default(false),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   CLIENT_DIST_DIR: z.string().optional(),
 });
@@ -42,6 +43,8 @@ export interface Config {
   trustProxy: boolean;
   /** Cookie di sessione con attributo Secure (solo HTTPS). */
   cookieSecure: boolean;
+  /** Permette ai widget e alla verifica dei frame di contattare indirizzi di rete privati. */
+  outboundAllowPrivate: boolean;
   logLevel: string;
   clientDistDir: string;
 }
@@ -80,6 +83,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     // Default: Secure solo se l'installazione è servita in HTTPS. In LAN via HTTP
     // un cookie Secure verrebbe scartato dal browser e il login non funzionerebbe.
     cookieSecure: e.COOKIE_SECURE ?? e.PUBLIC_URL?.startsWith('https://') ?? false,
+    outboundAllowPrivate: e.OUTBOUND_ALLOW_PRIVATE,
     logLevel: e.LOG_LEVEL,
     clientDistDir: e.CLIENT_DIST_DIR
       ? path.resolve(SERVER_ROOT, e.CLIENT_DIST_DIR)

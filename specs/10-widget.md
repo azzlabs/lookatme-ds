@@ -4,41 +4,62 @@ Un widget è un componente React che disegna contenuto dinamico (orologio, meteo
 
 ## Registro dei widget
 
-Ogni widget è definito in `client/src/render/widgets/<id>/` e registrato in un registro centrale:
+La definizione di un widget è divisa tra `shared/` (ciò che serve anche al server) e il client (ciò che disegna):
 
 ```ts
-interface WidgetDefinition<P> {
-  id: string; // "clock"
-  name: string; // "Orologio"
-  description: string;
-  icon: LucideIcon; // da lucide-react
-  propsSchema: ZodType<P>; // in shared/, validato anche dal server
-  defaultProps: P;
-  minSize?: { w: number; h: number }; // px sulla tela di riferimento
-  dataSource?: (props: P) => DataSourceRef | null; // { source: "weather" | "feed" | "wordpress", params }
-  expand?: (props: P, data: unknown) => P[] | null; // se il widget si espande in più slide nello slideshow
-  Component: React.FC<WidgetProps<P>>;
-  // ⏭ Fase 2: PropsEditor personalizzato se il form generato non basta
-}
+// shared/src/widgets.ts — validato dal server, usato per generare il form
+WIDGET_SCHEMAS: Record<WidgetId, ZodObject>; // props con default e metadati `.meta()`
+WIDGET_LABELS: Record<WidgetId, { name: string; description: string }>;
+widgetConfigSchema; // { widget: WidgetId, props } — unione discriminata su `widget`
+widgetDataSource(config): DataSourceRef | null; // { source: "weather" | "feed" | "wordpress", params }
 
-interface WidgetProps<P> {
-  props: P;
-  width: number;
-  height: number; // dimensioni del riquadro
-  active: boolean; // false = la slide non è visibile, il widget può sospendersi
-  timezone: string; // fuso orario globale, dal manifest
-  data?: unknown; // ultimi dati della sorgente, se il widget ne usa una
-  onReady(): void;
-  onError(err: Error): void;
+// client/src/render/widgets/registry.ts
+interface WidgetDefinition<W extends WidgetId> {
+  icon: LucideIcon;
+  Component: React.ComponentType<{ props: WidgetProps<W>; active: boolean }>;
+  expand?: (props: WidgetProps<W>, data: unknown) => WidgetProps<W>[] | null; // più slide nello slideshow
 }
 ```
 
-- Lo **schema zod** serve a: validare la config sul server, generare automaticamente il form delle proprietà nella dashboard (testo, numero, select, colore, switch, posizione geografica), applicare i default.
-- I widget devono adattarsi alla dimensione del riquadro: testi in unità relative (es. `font-size` calcolata da `height`) e layout con container queries.
+Il resto arriva al widget dal contesto, non dalle props:
+
+- `useRenderEnv()` → `{ now, timezone }`: ora (sul player quella del server) e fuso globale;
+- `useWidgetData(ref)` → ultimi dati della sorgente (`{ data, fetchedAt, error }`), `undefined` finché non arrivano;
+- `useBoxSize()` → dimensioni del riquadro in px della tela di riferimento (le scale CSS non contano);
+- `useTicker(ms, active)` → ora aggiornata a intervalli allineati (orologi, conti alla rovescia).
+
+Regole:
+
+- I widget si adattano al riquadro: la dimensione del testo si calcola da larghezza e altezza (`fitFont`), moltiplicata per la prop `scale`. Nei riquadri verticali l'articolo WordPress con immagine laterale la sposta in alto.
+- `active = false`: la slide non è visibile, il widget sospende timer e animazioni (es. il ticker si ferma).
+- Un widget è "pronto" appena montato (i dati possono arrivare dopo): mostra un messaggio discreto ("Caricamento…", "Meteo non disponibile") finché non ci sono.
 - Nessun widget fa chiamate dirette a servizi esterni né richieste periodiche: i dati li scarica il server (vedi [03](03-api-server.md#dati-dei-widget)).
-  - Sul **player** i dati arrivano via WebSocket (`widget:data`) e vengono passati al widget nella prop `data`; quando cambiano il widget si aggiorna da solo.
-  - In **dashboard** (anteprima, editor) un hook `useWidgetData` li chiede via REST a `/api/widgets/data/:source`.
-- **Espansione**: se un widget definisce `expand`, in un canale slideshow il player chiama `expand(props, data)` e sostituisce l'elemento con una slide per ogni risultato (es. un articolo per slide). Quando arrivano nuovi dati la sequenza viene ricalcolata al giro successivo. Vedi [07](07-canali.md#slide-che-si-espandono).
+  - Sul **player** i dati arrivano via WebSocket (`widget:data`) e restano in memoria anche senza rete; un errore non cancella i dati precedenti.
+  - In **dashboard** (anteprime, editor) li scarica `RestWidgetDataProvider` da `/api/widgets/data/:source`, al massimo una volta ogni 5 minuti per sorgente.
+- **Espansione**: se un widget definisce `expand`, il renderer dello slideshow sostituisce l'elemento con una slide per ogni risultato (es. un articolo per slide), con la durata dell'elemento originale. Gli elementi espansi hanno id virtuali negativi (`-(id*1000 + i + 1)`); verso l'esterno (stato dello schermo, errori) si riportano gli id reali. Quando arrivano nuovi dati la sequenza si ricalcola. Vedi [07](07-canali.md#slide-che-si-espandono).
+
+### Form delle proprietà
+
+Il form della dashboard è generato da `z.toJSONSchema(WIDGET_SCHEMAS[id], { io: "input" })`, che conserva i metadati:
+
+| Metadato             | Effetto                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| `title`              | etichetta del campo                                                                     |
+| `description`        | suggerimento sotto il campo                                                             |
+| `options`            | etichette dei valori di un'enum (select) o di un array di enum (checkbox)               |
+| `group: "Stile"`     | il campo va nella sezione richiudibile "Stile"                                          |
+| `showIf`             | il campo si vede solo se un altro campo ha uno dei valori indicati                      |
+| `ui: "color"`        | selettore colore; `colorOrTransparent` aggiunge "Trasparente"                           |
+| `ui: "textarea"`     | testo su più righe                                                                      |
+| `ui: "timezone"`     | elenco dei fusi, vuoto = fuso globale                                                   |
+| `ui: "datetime"`     | data e ora nel fuso globale, salvata come istante ISO                                   |
+| `ui: "location"`     | ricerca della località (`/api/widgets/geocode`), salva nome e coordinate                |
+| `ui: "wpCategories"` | categorie del sito WordPress indicato (`/api/widgets/wordpress/categories`), a checkbox |
+| `ui: "url"`          | campo indirizzo                                                                         |
+| `ui: "scale"`        | cursore in percentuale                                                                  |
+| `ui: "hidden"`       | non mostrato (es. `postIndex`, usato dall'espansione)                                   |
+
+Gli altri tipi diventano: booleano → interruttore, numero → campo numerico con min/max, stringa → campo di testo. Gli errori del server (`config.props.<campo>`) appaiono sul campo.
 
 ## Proprietà di stile comuni
 
@@ -70,7 +91,7 @@ Solo la data, con formato configurabile; utile in composizioni.
 
 ### Testo (`text`)
 
-Testo formattato (stesso editor dei livelli testo) con opzione **ticker**: scorrimento orizzontale continuo a velocità configurabile.
+Testo semplice su più righe (grassetto, posizione verticale) con opzione **ticker**: scorrimento orizzontale continuo a velocità configurabile (px/s). La dimensione si adatta al riquadro in modo che tutto il testo sia visibile. ⏭ Il testo formattato, con lo stesso editor dei livelli testo, arriva in M6.
 
 ### Meteo (`weather`)
 

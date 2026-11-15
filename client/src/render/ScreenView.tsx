@@ -1,6 +1,8 @@
 import { activeChannel, type Manifest, type ManifestItem } from '@lookatme/shared';
-import { useEffect, useState, type Ref } from 'react';
+import { useEffect, useMemo, useState, type Ref } from 'react';
 import { ChannelRenderer, type ChannelControls } from './ChannelRenderer.js';
+import { RenderEnvProvider } from './widgets/context.js';
+import { realId } from './widgets/expand.js';
 
 /** Ricontrollo della programmazione almeno ogni minuto (rete di sicurezza). */
 const MAX_CHECK_MS = 60_000;
@@ -44,6 +46,7 @@ export function ScreenView({
     return () => clearTimeout(t);
   }, [until, time, now]);
 
+  const env = useMemo(() => ({ now, timezone: manifest.timezone }), [now, manifest.timezone]);
   const channel = channelId !== null ? manifest.channels[channelId] : undefined;
   const empty = !channel || channel.items.length === 0;
 
@@ -56,19 +59,27 @@ export function ScreenView({
     return <IdleScreen name={manifest.screen.name} timezone={manifest.timezone} now={now} />;
   }
   return (
-    <ChannelRenderer
-      key={channel.id}
-      channel={channel}
-      slides={manifest.slides}
-      media={manifest.media}
-      now={now}
-      playing={playing}
-      preview={preview}
-      controlRef={controlRef}
-      onSlideChange={(item) => onSlideChange?.(channel.id, item)}
-      onError={onError}
-      fallback={<IdleScreen name={manifest.screen.name} timezone={manifest.timezone} now={now} />}
-    />
+    <RenderEnvProvider value={env}>
+      <ChannelRenderer
+        key={channel.id}
+        channel={channel}
+        slides={manifest.slides}
+        media={manifest.media}
+        now={now}
+        playing={playing}
+        preview={preview}
+        controlRef={controlRef}
+        // Gli elementi espansi dei widget hanno id virtuali: fuori si usano quelli reali.
+        onSlideChange={(item) =>
+          onSlideChange?.(
+            channel.id,
+            item && { ...item, itemId: realId(item.itemId), slideId: realId(item.slideId) },
+          )
+        }
+        onError={(err, slideId) => onError?.(err, realId(slideId))}
+        fallback={<IdleScreen name={manifest.screen.name} timezone={manifest.timezone} now={now} />}
+      />
+    </RenderEnvProvider>
   );
 }
 

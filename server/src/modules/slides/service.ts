@@ -60,6 +60,7 @@ export function mediaIdsOf(content: SlideContent): number[] {
     case 'video':
       return [content.config.mediaId];
     case 'frame':
+    case 'widget':
       return [];
   }
 }
