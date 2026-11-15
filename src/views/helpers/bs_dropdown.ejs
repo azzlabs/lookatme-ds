@@ -1,8 +1,0 @@
-<select <% if (typeof select_attrs !== 'undefined') for (const key in select_attrs) { %> <%- key %>="<%- select_attrs[key] %>" <% } %>>
-
-    <% if (typeof select_values !== 'undefined') 
-        for (const key in select_values) { %> 
-            <option value="<%- key %>"><%- select_values[key] %></option>
-    <% } %>
-
-</select>
