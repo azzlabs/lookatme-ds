@@ -4,18 +4,19 @@ Ogni schermo ha un **canale predefinito** e zero o più **regole di programmazio
 
 ## Regola
 
-| Campo | Significato |
-|-------|-------------|
-| `channelId` | canale da mostrare |
-| `daysOfWeek` | giorni della settimana in cui vale (bitmask: lun=1, mar=2, mer=4, gio=8, ven=16, sab=32, dom=64) |
-| `startTime`, `endTime` | fascia oraria `HH:MM` (inizio incluso, fine esclusa); vuoti = tutto il giorno |
-| `startDate`, `endDate` | periodo di validità (estremi inclusi); vuoti = sempre |
-| `priority` | intero; in caso di sovrapposizione vince il valore più alto |
-| `isEnabled` | regola attiva o sospesa |
+| Campo                  | Significato                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `channelId`            | canale da mostrare                                                                               |
+| `daysOfWeek`           | giorni della settimana in cui vale (bitmask: lun=1, mar=2, mer=4, gio=8, ven=16, sab=32, dom=64) |
+| `startTime`, `endTime` | fascia oraria `HH:MM` (inizio incluso, fine esclusa); vuoti = tutto il giorno                    |
+| `startDate`, `endDate` | periodo di validità (estremi inclusi); vuoti = sempre                                            |
+| `priority`             | intero; in caso di sovrapposizione vince il valore più alto                                      |
+| `isEnabled`            | regola attiva o sospesa                                                                          |
 
 Orari e date si interpretano nel **fuso orario globale** dell'installazione (`settings.timezone`), uguale per tutti gli schermi e indipendente dall'orologio del dispositivo. Come istante corrente il player usa l'ora del server (ora del dispositivo corretta con lo scarto calcolato via WebSocket, vedi [06](06-schermi-player.md#orologio)), quindi anche un dispositivo con l'orologio sbagliato cambia canale all'orario giusto.
 
 Esempi:
+
 - "Menu colazione" lun–ven 07:00–11:00, priorità 10.
 - "Promo Black Friday" dal 28/11 al 01/12, tutto il giorno, priorità 50 (copre anche il menu).
 - "Notte" tutti i giorni 22:00–06:00 (attraversa la mezzanotte), priorità 5.
@@ -55,6 +56,7 @@ Passaggi all'ora legale/solare: si gestiscono con una libreria che supporta i fu
 - Avviso quando una regola è sempre coperta da un'altra con priorità più alta (non andrebbe mai in onda).
 
 ## ⏭ Fase 2
+
 - Regole su **gruppi di schermi**.
 - **Override immediato** ("Manda in onda ora per 30 minuti" dalla pagina dello schermo): regola temporanea con priorità massima.
 - Programmazione a livello di elemento del canale per fasce orarie (oggi c'è solo la finestra di validità con date).

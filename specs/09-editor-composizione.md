@@ -46,12 +46,13 @@ Editor visuale a pagina intera per creare e modificare slide di tipo `compositio
 **Comuni a tutti i livelli**: nome, X, Y, larghezza, altezza (in px della tela di riferimento; salvati come percentuale), rotazione, opacità, raggio degli angoli, ombra, bloccato, nascosto.
 
 **Specifiche per contenuto**:
-- *Immagine/Video*: scelta dalla libreria media (modale con upload), fit, posizione; per i video muto/loop.
-- *Widget*: scelta del widget e form delle sue props generato dallo schema (vedi [10](10-widget.md)).
-- *Frame*: URL, zoom, trasparente, intervallo di ricarica, bottone "Verifica".
-- *Testo*: editor di testo con grassetto/corsivo/sottolineato/link/elenchi, font, dimensione, colore, allineamento orizzontale e verticale, padding, sfondo.
-- *Forma*: tipo, riempimento, bordo.
-- *Slide*: scelta di una slide esistente (escludendo quelle che creerebbero un ciclo), con link "Apri slide".
+
+- _Immagine/Video_: scelta dalla libreria media (modale con upload), fit, posizione; per i video muto/loop.
+- _Widget_: scelta del widget e form delle sue props generato dallo schema (vedi [10](10-widget.md)).
+- _Frame_: URL, zoom, trasparente, intervallo di ricarica, bottone "Verifica".
+- _Testo_: editor di testo con grassetto/corsivo/sottolineato/link/elenchi, font, dimensione, colore, allineamento orizzontale e verticale, padding, sfondo.
+- _Forma_: tipo, riempimento, bordo.
+- _Slide_: scelta di una slide esistente (escludendo quelle che creerebbero un ciclo), con link "Apri slide".
 
 ## Strumento griglia
 
@@ -65,17 +66,17 @@ Taglia, copia, incolla, duplica, elimina; porta in primo piano / avanti / indiet
 
 ## Scorciatoie da tastiera
 
-| Tasti | Azione |
-|-------|--------|
-| Ctrl/⌘+Z, Ctrl/⌘+Shift+Z | annulla, ripeti |
-| Ctrl/⌘+C, X, V, D | copia, taglia, incolla, duplica |
-| Canc / Backspace | elimina |
-| Ctrl/⌘+S | salva |
-| Ctrl/⌘+A | seleziona tutto |
-| Ctrl/⌘+] / [ | avanti / indietro di un livello |
-| Esc | deseleziona |
-| Ctrl/⌘ + rotella, Ctrl/⌘+0 | zoom, adatta |
-| Spazio + trascina | sposta la vista |
+| Tasti                      | Azione                          |
+| -------------------------- | ------------------------------- |
+| Ctrl/⌘+Z, Ctrl/⌘+Shift+Z   | annulla, ripeti                 |
+| Ctrl/⌘+C, X, V, D          | copia, taglia, incolla, duplica |
+| Canc / Backspace           | elimina                         |
+| Ctrl/⌘+S                   | salva                           |
+| Ctrl/⌘+A                   | seleziona tutto                 |
+| Ctrl/⌘+] / [               | avanti / indietro di un livello |
+| Esc                        | deseleziona                     |
+| Ctrl/⌘ + rotella, Ctrl/⌘+0 | zoom, adatta                    |
+| Spazio + trascina          | sposta la vista                 |
 
 ## Stato e salvataggio
 

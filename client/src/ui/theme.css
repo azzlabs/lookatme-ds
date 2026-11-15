@@ -1,0 +1,69 @@
+/* Design system ispirato a SB Admin 2 (vedi specs/05-dashboard-ui.md). */
+@import 'tailwindcss';
+
+@theme {
+  --font-sans:
+    'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+
+  /* Colori di tema */
+  --color-primary: #4e73df;
+  --color-primary-dark: #224abe;
+  --color-secondary: #858796;
+  --color-success: #1cc88a;
+  --color-info: #36b9cc;
+  --color-warning: #f6c23e;
+  --color-danger: #e74a3b;
+  --color-light: #f8f9fc;
+  --color-dark: #5a5c69;
+  --color-border: #e3e6f0;
+  --color-focus: #bac8f3;
+
+  /* Scala dei grigi del tema (sostituisce quella di Tailwind) */
+  --color-gray-100: #f8f9fc;
+  --color-gray-200: #eaecf4;
+  --color-gray-300: #dddfeb;
+  --color-gray-400: #d1d3e2;
+  --color-gray-500: #b7b9cc;
+  --color-gray-600: #858796;
+  --color-gray-700: #6e707e;
+  --color-gray-800: #5a5c69;
+  --color-gray-900: #3a3b45;
+
+  /* Tipografia */
+  --text-xs: 0.7rem;
+
+  /* Forme e ombre */
+  --radius-default: 0.35rem;
+  --shadow-card: 0 0.15rem 1.75rem 0 rgb(58 59 69 / 0.15);
+  --shadow-sm: 0 0.125rem 0.25rem 0 rgb(58 59 69 / 0.2);
+
+  /* Misure del layout */
+  --spacing-sidebar: 14rem;
+  --spacing-sidebar-collapsed: 6.5rem;
+  --spacing-topbar: 4.375rem;
+}
+
+@utility bg-gradient-primary {
+  background-color: var(--color-primary);
+  background-image: linear-gradient(
+    180deg,
+    var(--color-primary) 10%,
+    var(--color-primary-dark) 100%
+  );
+  background-size: cover;
+}
+
+@layer base {
+  body {
+    @apply bg-gray-100 font-sans text-gray-600 antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply text-gray-800;
+  }
+}

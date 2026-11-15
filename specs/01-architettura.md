@@ -9,27 +9,27 @@
 
 ## Stack
 
-| Area | Scelta | Note |
-|------|--------|------|
-| Runtime | Node.js LTS (24.x) | |
-| Linguaggio | TypeScript | server, client e `shared/` |
-| HTTP | Fastify | Plugin ufficiali per cookie, multipart, static, websocket, rate limit |
-| Database | SQLite via `better-sqlite3` | Modalità WAL, foreign keys attive |
-| Query/migrazioni | Drizzle ORM + drizzle-kit | Schema tipizzato e migrazioni SQL versionate |
-| Validazione | zod | Schemi condivisi con il client |
-| Hash password | argon2id (`@node-rs/argon2`) | |
-| Immagini | `sharp` | Thumbnail e metadati |
-| Video | `ffprobe`/`ffmpeg` se presente nel sistema | Durata, dimensioni e thumbnail; senza ffmpeg si usano valori di default |
-| PDF | `pdfjs-dist` + `@napi-rs/canvas` | Conversione delle pagine in immagini, in un worker thread; nessuna dipendenza di sistema |
-| WebSocket | `@fastify/websocket` | Canale realtime per player e dashboard |
-| Client build | Vite | Due entry: `index.html` (dashboard) e `play.html` (player) |
-| UI | React 19 + Tailwind CSS v4 | Tema SB Admin 2 come token `@theme` (vedi [05](05-dashboard-ui.md)) |
-| Icone | Lucide (`lucide-react`) | |
-| Routing | React Router | |
-| Dati remoti | TanStack Query | Cache, invalidazione, stati di caricamento |
-| Form | React Hook Form + zod resolver | |
-| Drag & drop | dnd-kit | Ordinamento slide nei canali, livelli nell'editor |
-| Grafici dashboard | Recharts | Solo per statistiche semplici |
+| Area              | Scelta                                     | Note                                                                                     |
+| ----------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Runtime           | Node.js LTS (24.x)                         |                                                                                          |
+| Linguaggio        | TypeScript                                 | server, client e `shared/`                                                               |
+| HTTP              | Fastify                                    | Plugin ufficiali per cookie, multipart, static, websocket, rate limit                    |
+| Database          | SQLite via `better-sqlite3`                | Modalità WAL, foreign keys attive                                                        |
+| Query/migrazioni  | Drizzle ORM + drizzle-kit                  | Schema tipizzato e migrazioni SQL versionate                                             |
+| Validazione       | zod                                        | Schemi condivisi con il client                                                           |
+| Hash password     | argon2id (`@node-rs/argon2`)               |                                                                                          |
+| Immagini          | `sharp`                                    | Thumbnail e metadati                                                                     |
+| Video             | `ffprobe`/`ffmpeg` se presente nel sistema | Durata, dimensioni e thumbnail; senza ffmpeg si usano valori di default                  |
+| PDF               | `pdfjs-dist` + `@napi-rs/canvas`           | Conversione delle pagine in immagini, in un worker thread; nessuna dipendenza di sistema |
+| WebSocket         | `@fastify/websocket`                       | Canale realtime per player e dashboard                                                   |
+| Client build      | Vite                                       | Due entry: `index.html` (dashboard) e `play.html` (player)                               |
+| UI                | React 19 + Tailwind CSS v4                 | Tema SB Admin 2 come token `@theme` (vedi [05](05-dashboard-ui.md))                      |
+| Icone             | Lucide (`lucide-react`)                    |                                                                                          |
+| Routing           | React Router                               |                                                                                          |
+| Dati remoti       | TanStack Query                             | Cache, invalidazione, stati di caricamento                                               |
+| Form              | React Hook Form + zod resolver             |                                                                                          |
+| Drag & drop       | dnd-kit                                    | Ordinamento slide nei canali, livelli nell'editor                                        |
+| Grafici dashboard | Recharts                                   | Solo per statistiche semplici                                                            |
 
 ## Struttura del repository
 
@@ -78,8 +78,8 @@ lookatme-ds/
 
 1. **Modifica contenuti**: un editor salva una slide → il server ricalcola quali schermi ne sono interessati (slide → canali → schermi, anche tramite composizioni e programmazioni) → invia `manifest:updated` sul WebSocket di quegli schermi → il player riscarica il manifest e lo applica alla fine della slide corrente.
 2. **Avvio player**: il dispositivo apre `/play/<screenKey>` → scarica il manifest → precarica i media → inizia la riproduzione → apre il WebSocket. Da quel momento ogni comunicazione in tempo reale passa dal WebSocket (aggiornamenti, comandi, dati dei widget, presenza): il player non fa mai polling.
-4. **Importazione**: la dashboard carica un PDF o un gruppo di immagini → il server le elabora in background (worker thread), crea media e slide con il tag dell'importazione → l'avanzamento arriva alla dashboard via WebSocket. Vedi [13](13-importazioni.md).
-3. **Cambio canale programmato**: il player valuta la programmazione **in locale** ogni minuto (le regole sono nel manifest), così il cambio avviene all'orario giusto anche offline. Vedi [11](11-programmazione.md).
+3. **Importazione**: la dashboard carica un PDF o un gruppo di immagini → il server le elabora in background (worker thread), crea media e slide con il tag dell'importazione → l'avanzamento arriva alla dashboard via WebSocket. Vedi [13](13-importazioni.md).
+4. **Cambio canale programmato**: il player valuta la programmazione **in locale** ogni minuto (le regole sono nel manifest), così il cambio avviene all'orario giusto anche offline. Vedi [11](11-programmazione.md).
 
 ## Servire il client
 
@@ -94,18 +94,18 @@ In sviluppo Vite gira sulla sua porta con proxy verso `/api` e `/media`.
 
 ## Configurazione (variabili d'ambiente)
 
-| Variabile | Default | Descrizione |
-|-----------|---------|-------------|
-| `PORT` | `3000` | Porta HTTP |
-| `HOST` | `0.0.0.0` | Interfaccia di ascolto |
-| `DATA_DIR` | `./data` | Cartella di database e media |
-| `SESSION_SECRET` | — (obbligatoria in produzione) | Firma dei cookie |
-| `PUBLIC_URL` | — | URL pubblico, usato per generare i link degli schermi |
-| `MAX_UPLOAD_MB` | `500` | Dimensione massima di un upload |
-| `IMPORT_MAX_PDF_PAGES` | `300` | Pagine massime di un PDF importato |
-| `IMPORT_MAX_FILES` | `500` | File massimi in un'importazione di immagini |
-| `TRUST_PROXY` | `false` | Da attivare dietro un reverse proxy |
-| `LOG_LEVEL` | `info` | |
+| Variabile              | Default                        | Descrizione                                           |
+| ---------------------- | ------------------------------ | ----------------------------------------------------- |
+| `PORT`                 | `3000`                         | Porta HTTP                                            |
+| `HOST`                 | `0.0.0.0`                      | Interfaccia di ascolto                                |
+| `DATA_DIR`             | `./data`                       | Cartella di database e media                          |
+| `SESSION_SECRET`       | — (obbligatoria in produzione) | Firma dei cookie                                      |
+| `PUBLIC_URL`           | —                              | URL pubblico, usato per generare i link degli schermi |
+| `MAX_UPLOAD_MB`        | `500`                          | Dimensione massima di un upload                       |
+| `IMPORT_MAX_PDF_PAGES` | `300`                          | Pagine massime di un PDF importato                    |
+| `IMPORT_MAX_FILES`     | `500`                          | File massimi in un'importazione di immagini           |
+| `TRUST_PROXY`          | `false`                        | Da attivare dietro un reverse proxy                   |
+| `LOG_LEVEL`            | `info`                         |                                                       |
 
 ## Deploy
 

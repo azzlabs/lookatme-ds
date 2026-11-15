@@ -1,0 +1,79 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { z } from 'zod';
+import { DEFAULT_CLIENT_DIST_DIR, SERVER_ROOT } from './lib/paths.js';
+
+const booleanFromEnv = z
+  .enum(['true', 'false', '1', '0'])
+  .transform((v) => v === 'true' || v === '1');
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  HOST: z.string().default('0.0.0.0'),
+  DATA_DIR: z.string().default('./data'),
+  SESSION_SECRET: z.string().min(32).optional(),
+  PUBLIC_URL: z.url().optional(),
+  MAX_UPLOAD_MB: z.coerce.number().int().positive().default(500),
+  IMPORT_MAX_PDF_PAGES: z.coerce.number().int().positive().default(300),
+  IMPORT_MAX_FILES: z.coerce.number().int().positive().default(500),
+  TRUST_PROXY: booleanFromEnv.default(false),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  CLIENT_DIST_DIR: z.string().optional(),
+});
+
+export interface Config {
+  env: 'development' | 'production' | 'test';
+  port: number;
+  host: string;
+  dataDir: string;
+  databasePath: string;
+  sessionSecret: string | undefined;
+  publicUrl: string | undefined;
+  maxUploadBytes: number;
+  importMaxPdfPages: number;
+  importMaxFiles: number;
+  trustProxy: boolean;
+  logLevel: string;
+  clientDistDir: string;
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = envSchema.safeParse(env);
+  if (!parsed.success) {
+    const problems = parsed.error.issues
+      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
+    throw new Error(`Configurazione non valida:\n${problems}`);
+  }
+  const e = parsed.data;
+
+  if (e.NODE_ENV === 'production' && !e.SESSION_SECRET) {
+    throw new Error('SESSION_SECRET è obbligatoria in produzione (almeno 32 caratteri).');
+  }
+
+  const dataDir = path.resolve(SERVER_ROOT, e.DATA_DIR);
+  return {
+    env: e.NODE_ENV,
+    port: e.PORT,
+    host: e.HOST,
+    dataDir,
+    databasePath: path.join(dataDir, 'database.sqlite'),
+    sessionSecret: e.SESSION_SECRET,
+    publicUrl: e.PUBLIC_URL,
+    maxUploadBytes: e.MAX_UPLOAD_MB * 1024 * 1024,
+    importMaxPdfPages: e.IMPORT_MAX_PDF_PAGES,
+    importMaxFiles: e.IMPORT_MAX_FILES,
+    trustProxy: e.TRUST_PROXY,
+    logLevel: e.LOG_LEVEL,
+    clientDistDir: e.CLIENT_DIST_DIR
+      ? path.resolve(SERVER_ROOT, e.CLIENT_DIST_DIR)
+      : DEFAULT_CLIENT_DIST_DIR,
+  };
+}
+
+/** Carica `server/.env` se presente (senza dipendenze esterne). */
+export function loadEnvFile(): void {
+  const file = path.join(SERVER_ROOT, '.env');
+  if (existsSync(file)) process.loadEnvFile(file);
+}

@@ -40,14 +40,14 @@ Il campo `layout` sceglie la modalità; `layoutOptions` contiene le opzioni spec
 
 Una slide alla volta, a schermo intero, con transizione tra una e l'altra.
 
-| Opzione | Tipo | Default | Note |
-|---------|------|---------|------|
-| `transition` | enum | `fade` | `none`, `fade`, `slide-left`, `slide-right`, `slide-up`, `slide-down`, `zoom-in`, `zoom-out`, `push-left`, `push-up`, `flip` |
-| `transitionMs` | number | `800` | 0–3000 |
-| `easing` | enum | `ease-in-out` | `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out` |
-| `order` | enum | `sequential` | `sequential`, `shuffle` (rimescola a ogni giro, senza ripetere la stessa slide due volte di fila) |
-| `kenBurns` | boolean | `false` | zoom/pan lento sulle slide immagine |
-| `showProgress` | boolean | `false` | barra di avanzamento sottile in basso |
+| Opzione        | Tipo    | Default       | Note                                                                                                                         |
+| -------------- | ------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `transition`   | enum    | `fade`        | `none`, `fade`, `slide-left`, `slide-right`, `slide-up`, `slide-down`, `zoom-in`, `zoom-out`, `push-left`, `push-up`, `flip` |
+| `transitionMs` | number  | `800`         | 0–3000                                                                                                                       |
+| `easing`       | enum    | `ease-in-out` | `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`                                                                       |
+| `order`        | enum    | `sequential`  | `sequential`, `shuffle` (rimescola a ogni giro, senza ripetere la stessa slide due volte di fila)                            |
+| `kenBurns`     | boolean | `false`       | zoom/pan lento sulle slide immagine                                                                                          |
+| `showProgress` | boolean | `false`       | barra di avanzamento sottile in basso                                                                                        |
 
 La durata di ogni slide è quella dell'elemento del canale (vedi [Durate](#durate)).
 
@@ -61,14 +61,14 @@ Implementazione: due "slot" sovrapposti (corrente e successivo); la successiva v
 
 Le slide sono messe una dopo l'altra in una striscia che scorre in continuo (tipo ticker o tabellone).
 
-| Opzione | Tipo | Default | Note |
-|---------|------|---------|------|
-| `direction` | enum | `up` | `up`, `down`, `left`, `right` |
-| `speed` | number | `60` | pixel al secondo (sulla risoluzione di riferimento) |
-| `gap` | number | `0` | spazio in pixel tra le slide |
-| `itemSize` | enum | `fit` | `fit`: ogni slide occupa tutta la larghezza (scroll verticale) o altezza (orizzontale) mantenendo le proporzioni; `fixed`: dimensione fissa in `itemSizePx` |
-| `itemSizePx` | number | — | con `itemSize: fixed` |
-| `pauseOnEachMs` | number | `0` | se > 0 lo scorrimento si ferma quando una slide è perfettamente inquadrata, per quel tempo |
+| Opzione         | Tipo   | Default | Note                                                                                                                                                        |
+| --------------- | ------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `direction`     | enum   | `up`    | `up`, `down`, `left`, `right`                                                                                                                               |
+| `speed`         | number | `60`    | pixel al secondo (sulla risoluzione di riferimento)                                                                                                         |
+| `gap`           | number | `0`     | spazio in pixel tra le slide                                                                                                                                |
+| `itemSize`      | enum   | `fit`   | `fit`: ogni slide occupa tutta la larghezza (scroll verticale) o altezza (orizzontale) mantenendo le proporzioni; `fixed`: dimensione fissa in `itemSizePx` |
+| `itemSizePx`    | number | —       | con `itemSize: fixed`                                                                                                                                       |
+| `pauseOnEachMs` | number | `0`     | se > 0 lo scorrimento si ferma quando una slide è perfettamente inquadrata, per quel tempo                                                                  |
 
 - Ciclo continuo senza salti: la striscia viene duplicata e riparte da capo quando la prima copia è uscita.
 - La durata degli elementi è ignorata (conta la velocità), tranne con `pauseOnEachMs`.
@@ -79,22 +79,23 @@ Le slide sono messe una dopo l'altra in una striscia che scorre in continuo (tip
 
 Più slide visibili contemporaneamente, disposte in una griglia.
 
-| Opzione | Tipo | Default | Note |
-|---------|------|---------|------|
-| `columns` | number | `2` | 1–6 |
-| `rows` | number | `2` | 1–6 |
-| `gap` | number | `16` | px |
-| `padding` | number | `16` | px |
-| `cellBackground` | string | `transparent` | colore delle celle |
-| `cellRadius` | number | `0` | px |
-| `fit` | enum | `cover` | come le slide si adattano alla cella: `cover`, `contain` |
-| `overflow` | enum | `paginate` | cosa fare se ci sono più slide che celle |
-| `pageDurationMs` | number | `15000` | con `paginate` |
-| `transition` | enum | `fade` | transizione tra pagine o nelle celle |
+| Opzione          | Tipo   | Default       | Note                                                     |
+| ---------------- | ------ | ------------- | -------------------------------------------------------- |
+| `columns`        | number | `2`           | 1–6                                                      |
+| `rows`           | number | `2`           | 1–6                                                      |
+| `gap`            | number | `16`          | px                                                       |
+| `padding`        | number | `16`          | px                                                       |
+| `cellBackground` | string | `transparent` | colore delle celle                                       |
+| `cellRadius`     | number | `0`           | px                                                       |
+| `fit`            | enum   | `cover`       | come le slide si adattano alla cella: `cover`, `contain` |
+| `overflow`       | enum   | `paginate`    | cosa fare se ci sono più slide che celle                 |
+| `pageDurationMs` | number | `15000`       | con `paginate`                                           |
+| `transition`     | enum   | `fade`        | transizione tra pagine o nelle celle                     |
 
 Valori di `overflow`:
+
 - **`paginate`**: le slide si dividono in pagine da `columns × rows`; le pagine si alternano con la transizione scelta ogni `pageDurationMs`.
-- **`rotate-cells`**: ogni cella ruota in modo indipendente tra le slide che le spettano (assegnate a giro: slide *i* → cella *i mod celle*), ciascuna con la propria durata; i cambi delle celle sono sfalsati.
+- **`rotate-cells`**: ogni cella ruota in modo indipendente tra le slide che le spettano (assegnate a giro: slide _i_ → cella _i mod celle_), ciascuna con la propria durata; i cambi delle celle sono sfalsati.
 
 Se le slide sono meno delle celle, le celle vuote restano con `cellBackground`.
 
@@ -102,10 +103,10 @@ Se le slide sono meno delle celle, le celle vuote restano con `cellBackground`.
 
 ## Opzioni comuni
 
-| Opzione | Default | Note |
-|---------|---------|------|
-| `background` | `#000000` | colore dietro le slide |
-| `overlay` | `null` | id di una slide (di solito una composizione o un widget) sempre visibile sopra il canale, es. logo + orologio in un angolo (⏭ Fase 2) |
+| Opzione      | Default   | Note                                                                                                                                  |
+| ------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `background` | `#000000` | colore dietro le slide                                                                                                                |
+| `overlay`    | `null`    | id di una slide (di solito una composizione o un widget) sempre visibile sopra il canale, es. logo + orologio in un angolo (⏭ Fase 2) |
 
 ## Anteprima
 

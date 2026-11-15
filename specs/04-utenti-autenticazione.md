@@ -2,11 +2,11 @@
 
 ## Ruoli
 
-| Ruolo | Può |
-|-------|-----|
-| **viewer** | Vedere dashboard, schermi, canali, slide, media, programmazioni e anteprime. Non modifica nulla. |
+| Ruolo      | Può                                                                                                                                          |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **viewer** | Vedere dashboard, schermi, canali, slide, media, programmazioni e anteprime. Non modifica nulla.                                             |
 | **editor** | Tutto quello che fa il viewer, più creare/modificare/eliminare media, slide, canali, schermi e programmazioni; inviare comandi agli schermi. |
-| **admin** | Tutto quello che fa l'editor, più gestire utenti, impostazioni, rigenerare le chiavi degli schermi, leggere il registro attività. |
+| **admin**  | Tutto quello che fa l'editor, più gestire utenti, impostazioni, rigenerare le chiavi degli schermi, leggere il registro attività.            |
 
 I permessi si controllano **sul server** (decoratore/hook Fastify `requireRole('editor')`). Il client nasconde o disabilita i comandi non permessi, ma solo per comodità.
 
