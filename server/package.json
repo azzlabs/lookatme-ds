@@ -14,8 +14,10 @@
     "db:seed": "tsx src/db/cli.ts seed"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
     "@fastify/static": "^10.1.11",
     "@lookatme/shared": "*",
+    "@node-rs/argon2": "^2.2.2",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",

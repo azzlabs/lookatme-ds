@@ -10,12 +10,21 @@ const db = openDatabase(config.databasePath);
 runMigrations(db);
 seed(db);
 
-const app = await buildApp({ config, db });
+const { app, ctx } = await buildApp({ config, db });
+
+// Pulizia periodica di sessioni scadute e contatori dei tentativi di login.
+const housekeeping = setInterval(() => {
+  ctx.sessions.purgeExpired();
+  ctx.loginLimiter.prune();
+}, 3600_000);
+housekeeping.unref();
+ctx.sessions.purgeExpired();
 
 let closing = false;
 async function shutdown(signal: string) {
   if (closing) return;
   closing = true;
+  clearInterval(housekeeping);
   app.log.info({ signal }, 'Arresto in corso');
   try {
     await app.close();

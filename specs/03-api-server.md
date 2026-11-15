@@ -89,28 +89,30 @@ Limite: 5000 elementi per richiesta. Ogni azione bulk produce una sola riga nel 
 
 ## Autenticazione e profilo
 
-| Metodo | Path                        | Ruolo                    | Descrizione                                                 |
-| ------ | --------------------------- | ------------------------ | ----------------------------------------------------------- |
-| GET    | `/api/setup`                | pubblico                 | `{ needsSetup: boolean }`: true se non esiste nessun utente |
-| POST   | `/api/setup`                | pubblico, una sola volta | crea il primo admin; poi risponde `409`                     |
-| POST   | `/api/auth/login`           | pubblico                 | `{ email, password, remember }` → imposta il cookie         |
-| POST   | `/api/auth/logout`          | V                        |                                                             |
-| GET    | `/api/auth/me`              | V                        | utente corrente                                             |
-| PATCH  | `/api/auth/me`              | V                        | modifica nome ed email                                      |
-| POST   | `/api/auth/me/password`     | V                        | `{ currentPassword, newPassword }`                          |
-| GET    | `/api/auth/me/sessions`     | V                        | sessioni attive dell'utente                                 |
-| DELETE | `/api/auth/me/sessions/:id` | V                        | chiude una sessione                                         |
+| Metodo | Path                                  | Ruolo                    | Descrizione                                                 |
+| ------ | ------------------------------------- | ------------------------ | ----------------------------------------------------------- |
+| GET    | `/api/setup`                          | pubblico                 | `{ needsSetup: boolean }`: true se non esiste nessun utente |
+| POST   | `/api/setup`                          | pubblico, una sola volta | crea il primo admin; poi risponde `409`                     |
+| POST   | `/api/auth/login`                     | pubblico                 | `{ email, password, remember }` → imposta il cookie         |
+| POST   | `/api/auth/logout`                    | V                        |                                                             |
+| GET    | `/api/auth/me`                        | V                        | utente corrente                                             |
+| PATCH  | `/api/auth/me`                        | V                        | modifica nome ed email                                      |
+| POST   | `/api/auth/me/password`               | V                        | `{ currentPassword, newPassword }`                          |
+| GET    | `/api/auth/me/sessions`               | V                        | sessioni attive dell'utente                                 |
+| DELETE | `/api/auth/me/sessions/:id`           | V                        | chiude una sessione                                         |
+| POST   | `/api/auth/me/sessions/revoke-others` | V                        | chiude tutte le sessioni tranne quella corrente             |
 
 ## Utenti
 
-| Metodo | Path                            | Ruolo                                                               |
-| ------ | ------------------------------- | ------------------------------------------------------------------- |
-| GET    | `/api/users`                    | A                                                                   |
-| POST   | `/api/users`                    | A                                                                   |
-| GET    | `/api/users/:id`                | A                                                                   |
-| PATCH  | `/api/users/:id`                | A                                                                   |
-| POST   | `/api/users/:id/reset-password` | A — genera una password temporanea e imposta `must_change_password` |
-| DELETE | `/api/users/:id`                | A — non si può eliminare sé stessi né l'ultimo admin                |
+| Metodo | Path                            | Ruolo                                                                                     |
+| ------ | ------------------------------- | ----------------------------------------------------------------------------------------- |
+| GET    | `/api/users`                    | A                                                                                         |
+| POST   | `/api/users`                    | A                                                                                         |
+| GET    | `/api/users/:id`                | A                                                                                         |
+| PATCH  | `/api/users/:id`                | A                                                                                         |
+| POST   | `/api/users/:id/reset-password` | A — genera una password temporanea e imposta `must_change_password`                       |
+| DELETE | `/api/users/:id`                | A — non si può eliminare sé stessi né l'ultimo admin                                      |
+| POST   | `/api/users/bulk`               | A — azioni `activate`, `deactivate` (saltando il proprio account e l'ultimo admin attivo) |
 
 ## Media
 

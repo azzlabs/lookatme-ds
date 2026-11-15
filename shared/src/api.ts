@@ -36,7 +36,10 @@ export const DEFAULT_PAGE_SIZE = 25;
  */
 export function listQuerySchema<const T extends readonly [string, ...string[]]>(
   sortFields: T,
-  defaultSort: T[number] = sortFields[0],
+  {
+    defaultSort = sortFields[0],
+    defaultOrder = 'asc',
+  }: { defaultSort?: T[number]; defaultOrder?: 'asc' | 'desc' } = {},
 ) {
   return z.object({
     page: z.coerce.number().int().min(1).default(1),
@@ -49,8 +52,38 @@ export function listQuerySchema<const T extends readonly [string, ...string[]]>(
       .default(DEFAULT_PAGE_SIZE),
     q: z.string().trim().max(200).optional(),
     sort: z.enum(sortFields).default(defaultSort),
-    order: z.enum(['asc', 'desc']).default('asc'),
+    order: z.enum(['asc', 'desc']).default(defaultOrder),
   });
+}
+
+/** Parametro booleano in query string: `active=true`. */
+export const boolParam = z.enum(['true', 'false']).transform((v) => v === 'true');
+
+/** Data `YYYY-MM-DD`. */
+export const dateParam = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data non valida (AAAA-MM-GG)');
+
+export const MAX_BULK_ITEMS = 5000;
+
+const idsSchema = z.array(z.number().int().positive());
+
+/**
+ * Selezione per le azioni bulk (vedi specs/03-api-server.md#azioni-bulk):
+ * id espliciti, oppure "tutti i risultati" dei filtri della lista (stessi parametri
+ * della query string) meno alcuni id esclusi.
+ */
+export const bulkSelectionSchema = z.union([
+  z.object({ ids: idsSchema.min(1).max(MAX_BULK_ITEMS) }),
+  z.object({
+    filter: z.record(z.string(), z.string()),
+    excludeIds: idsSchema.max(MAX_BULK_ITEMS).default([]),
+  }),
+]);
+
+export type BulkSelection = z.input<typeof bulkSelectionSchema>;
+
+export interface BulkResult {
+  affected: number;
+  skipped: { id: number; reason: string }[];
 }
 
 /** Valori multipli separati da virgola in query string: `type=image,video`. */

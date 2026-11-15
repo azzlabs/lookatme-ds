@@ -18,6 +18,7 @@ const envSchema = z.object({
   IMPORT_MAX_PDF_PAGES: z.coerce.number().int().positive().default(300),
   IMPORT_MAX_FILES: z.coerce.number().int().positive().default(500),
   TRUST_PROXY: booleanFromEnv.default(false),
+  COOKIE_SECURE: booleanFromEnv.optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   CLIENT_DIST_DIR: z.string().optional(),
 });
@@ -34,6 +35,8 @@ export interface Config {
   importMaxPdfPages: number;
   importMaxFiles: number;
   trustProxy: boolean;
+  /** Cookie di sessione con attributo Secure (solo HTTPS). */
+  cookieSecure: boolean;
   logLevel: string;
   clientDistDir: string;
 }
@@ -65,6 +68,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     importMaxPdfPages: e.IMPORT_MAX_PDF_PAGES,
     importMaxFiles: e.IMPORT_MAX_FILES,
     trustProxy: e.TRUST_PROXY,
+    // Default: Secure solo se l'installazione è servita in HTTPS. In LAN via HTTP
+    // un cookie Secure verrebbe scartato dal browser e il login non funzionerebbe.
+    cookieSecure: e.COOKIE_SECURE ?? e.PUBLIC_URL?.startsWith('https://') ?? false,
     logLevel: e.LOG_LEVEL,
     clientDistDir: e.CLIENT_DIST_DIR
       ? path.resolve(SERVER_ROOT, e.CLIENT_DIST_DIR)

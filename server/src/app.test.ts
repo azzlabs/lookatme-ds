@@ -24,8 +24,9 @@ beforeAll(async () => {
   db = openDatabase(':memory:');
   runMigrations(db);
   seed(db);
-  app = await buildApp({ config, db });
+  ({ app } = await buildApp({ config, db }));
 
+  app.post('/api/test/echo', () => ({ ok: true }));
   app.get('/api/test/app-error', () => {
     throw new AppError('IN_USE', 'Slide in uso', { usedBy: [1] });
   });
@@ -55,6 +56,23 @@ describe('GET /api/health', () => {
     const res = await app.inject({ method: 'GET', url: '/api/health' });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ status: 'ok', database: 'ok' });
+  });
+});
+
+describe('protezione CSRF', () => {
+  it("rifiuta le richieste di modifica senza l'header X-Requested-With", async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/test/echo', payload: {} });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it("accetta le richieste con l'header", async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/test/echo',
+      payload: {},
+      headers: { 'x-requested-with': 'lookatme' },
+    });
+    expect(res.statusCode).toBe(200);
   });
 });
 

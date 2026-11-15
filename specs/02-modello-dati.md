@@ -48,14 +48,16 @@ slides ─┬─< channel_slides >── channels ─┬─< schedules >── s
 
 ### `sessions`
 
-| Campo      | Tipo                                 | Note                                  |
-| ---------- | ------------------------------------ | ------------------------------------- |
-| id         | TEXT PK                              | 32 byte casuali, codificati base64url |
-| user_id    | INTEGER FK → users ON DELETE CASCADE |                                       |
-| expires_at | INTEGER NOT NULL                     |                                       |
-| ip         | TEXT                                 |                                       |
-| user_agent | TEXT                                 |                                       |
-| created_at | INTEGER                              |                                       |
+| Campo        | Tipo                                 | Note                                                                                                 |
+| ------------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| id           | TEXT PK                              | sha256 (hex) del token del cookie: il token in chiaro (32 byte casuali, base64url) non viene salvato |
+| remember     | INTEGER NOT NULL DEFAULT 0           | "Ricordami": durata 30 giorni invece di 12 ore                                                       |
+| last_used_at | INTEGER NOT NULL                     | aggiornato al massimo una volta al minuto                                                            |
+| user_id      | INTEGER FK → users ON DELETE CASCADE |                                                                                                      |
+| expires_at   | INTEGER NOT NULL                     |                                                                                                      |
+| ip           | TEXT                                 |                                                                                                      |
+| user_agent   | TEXT                                 |                                                                                                      |
+| created_at   | INTEGER                              |                                                                                                      |
 
 ### `media`
 
