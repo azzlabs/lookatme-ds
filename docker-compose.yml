@@ -1,0 +1,86 @@
+# LookAtMe-DS — avvio rapido con Docker Compose.
+#
+#   cp .env.example .env        # poi imposta almeno SESSION_SECRET
+#   docker compose up -d --build
+#
+# Dashboard: http://<host>:3000  (al primo accesso si crea l'amministratore)
+#
+# Con HTTPS automatico (Let's Encrypt) tramite Caddy, impostare DOMAIN in .env e:
+#   docker compose --profile https up -d --build
+#
+# Tutte le variabili sono documentate in .env.example e in specs/01-architettura.md.
+
+name: lookatme
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        WITH_FFMPEG: ${WITH_FFMPEG:-true}
+    image: lookatme-ds:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    # Processo init minimale: inoltra i segnali e raccoglie i processi figli (ffmpeg).
+    init: true
+    ports:
+      - '${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-3000}:3000'
+    environment:
+      # ── Obbligatorie ────────────────────────────────────────────────────────
+      # Firma dei cookie di sessione: almeno 32 caratteri casuali (openssl rand -hex 32).
+      SESSION_SECRET: ${SESSION_SECRET:?Imposta SESSION_SECRET nel file .env (almeno 32 caratteri)}
+
+      # ── Indirizzo pubblico e rete ─────────────────────────────────────────
+      # URL con cui dashboard e schermi raggiungono il server (link degli schermi, QR).
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      # true se davanti c'è un reverse proxy (Caddy, nginx, Traefik…).
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      # Cookie solo su HTTPS. Vuoto = automatico (true se PUBLIC_URL inizia con https://).
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+
+      # ── Limiti ────────────────────────────────────────────────────────────
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-500}
+      IMPORT_MAX_PDF_PAGES: ${IMPORT_MAX_PDF_PAGES:-300}
+      IMPORT_MAX_FILES: ${IMPORT_MAX_FILES:-500}
+
+      # ── Widget ────────────────────────────────────────────────────────────
+      # true = i widget possono leggere da indirizzi della rete locale (es. WordPress interno).
+      # Disattiva la protezione anti-SSRF: abilitare solo se serve.
+      OUTBOUND_ALLOW_PRIVATE: ${OUTBOUND_ALLOW_PRIVATE:-false}
+
+      # ── Varie ─────────────────────────────────────────────────────────────
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Fuso del container (log). Il fuso degli schermi si imposta dalla dashboard.
+      TZ: ${TZ:-Europe/Rome}
+    volumes:
+      - lookatme-data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'
+
+  # Reverse proxy facoltativo con certificati HTTPS automatici.
+  # caddy:
+  #   image: caddy:2.10-alpine
+  #   profiles: [https]
+  #   restart: unless-stopped
+  #   depends_on:
+  #     app:
+  #       condition: service_healthy
+  #   ports:
+  #     - '80:80'
+  #     - '443:443'
+  #     - '443:443/udp'
+  #   environment:
+  #     # Dominio pubblico (in .env). Senza, Caddy usa localhost con un certificato interno.
+  #     DOMAIN: ${DOMAIN:-localhost}
+  #     MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-500}
+  #   volumes:
+  #     - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+  #     - caddy-data:/data
+  #     - caddy-config:/config
+
+volumes:
+  lookatme-data:
+  # caddy-data:
+  # caddy-config:

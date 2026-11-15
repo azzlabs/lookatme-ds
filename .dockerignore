@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/.DS_Store
+**/*.log
+**/.env
+**/.env.*
+!**/.env.example
+server/data
+.git
+.vscode
+specs
+coverage
+Dockerfile
+docker-compose*.yml
+compose*.yml

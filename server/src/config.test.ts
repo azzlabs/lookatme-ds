@@ -14,4 +14,14 @@ describe('config', () => {
   it('in produzione richiede SESSION_SECRET', () => {
     expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/SESSION_SECRET/);
   });
+
+  it('le variabili vuote valgono come non impostate (docker-compose)', () => {
+    const c = loadConfig({ PUBLIC_URL: '', COOKIE_SECURE: '', MAX_UPLOAD_MB: '' });
+    expect(c.publicUrl).toBeUndefined();
+    expect(c.cookieSecure).toBe(false);
+    expect(c.maxUploadBytes).toBe(500 * 1024 * 1024);
+    expect(() => loadConfig({ NODE_ENV: 'production', SESSION_SECRET: '' })).toThrow(
+      /SESSION_SECRET/,
+    );
+  });
 });

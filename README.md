@@ -16,6 +16,42 @@ Le specifiche sono in [`specs/`](specs/README.md).
 
 Node.js 24 o superiore.
 
+## Avvio con Docker (produzione)
+
+Serve solo Docker con il plugin Compose. Un unico container serve API, WebSocket, media, dashboard e player.
+
+```sh
+cp .env.example .env
+# in .env imposta almeno SESSION_SECRET (openssl rand -hex 32) e PUBLIC_URL
+docker compose up -d --build
+```
+
+- Dashboard: `http://<indirizzo>:3000/` — al primo accesso si crea l'amministratore.
+- Dati (database, media, importazioni) nel volume `lookatme-data`.
+- Tutte le variabili sono nel blocco `environment` di [`docker-compose.yml`](docker-compose.yml), con i valori presi da `.env` (vedi [`.env.example`](.env.example)).
+
+**HTTPS automatico** con Caddy e Let's Encrypt: dominio che punta alla macchina, porte 80 e 443 libere. In `.env`:
+`DOMAIN=signage.example.com`, `PUBLIC_URL=https://signage.example.com`, `TRUST_PROXY=true` (e, se vuoi, `BIND_ADDRESS=127.0.0.1` per non esporre la porta 3000). Poi:
+
+```sh
+docker compose --profile https up -d --build
+```
+
+**Aggiornamento**: `git pull && docker compose up -d --build` (le migrazioni del database partono da sole all'avvio).
+
+**Backup**: a container fermo, si archivia il volume:
+
+```sh
+docker compose stop app
+docker run --rm -v lookatme_lookatme-data:/data:ro -v "$PWD":/backup alpine \
+  tar czf /backup/lookatme-$(date +%F).tgz -C /data .
+docker compose start app
+```
+
+Per il ripristino si estrae l'archivio nel volume vuoto con lo stesso comando (`tar xzf`, senza `:ro`).
+
+**Immagine più leggera**: `WITH_FFMPEG=false` in `.env` toglie ffmpeg (circa metà dell'immagine), ma i video non avranno più durata e miniatura automatiche.
+
 ## Sviluppo
 
 ```sh

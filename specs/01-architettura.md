@@ -111,9 +111,11 @@ In sviluppo Vite gira sulla sua porta con proxy verso `/api` e `/media`.
 
 ## Deploy
 
-- Comando `npm run build` → build di client e server; `npm start` → avvio.
-- Dockerfile ufficiale con volume su `DATA_DIR` (⏭ Fase 2).
-- Backup: copia di `DATA_DIR` (il database va copiato con l'API di backup di SQLite, esposta come comando `npm run backup`).
+- Senza Docker: `npm run build` → build di client e server; `npm start` → avvio.
+- **Docker** (consigliato): `Dockerfile` multi-stage (build → dipendenze di produzione del solo server → runtime `node:24-bookworm-slim`), processo unico che serve anche il client. Utente non root, `DATA_DIR=/data` su volume, healthcheck su `/api/health`, ffmpeg incluso (disattivabile con l'argomento di build `WITH_FFMPEG=false`).
+- `docker-compose.yml`: servizio `app` con tutte le variabili d'ambiente esposte (valori da `.env`, modello in `.env.example`); profilo facoltativo `https` con Caddy come reverse proxy e certificati automatici (`docker/Caddyfile`).
+- Una variabile vuota vale come non impostata (così il compose può passarle tutte).
+- Backup: a server fermo, archivio di `DATA_DIR` (nel compose, il volume `lookatme-data`). ⏭ Fase 2: comando `npm run backup` con l'API di backup di SQLite, utilizzabile a caldo.
 
 ## Requisiti non funzionali
 
