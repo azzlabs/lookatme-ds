@@ -275,26 +275,38 @@ export function BulkActionBar({
   selection,
   total,
   noun,
+  feminine,
   children,
 }: {
   selection: Selection;
   total: number;
   /** Es. ["utente", "utenti"]. */
   noun: [string, string];
+  /** Nome femminile (slide): "selezionate", "tutte le". */
+  feminine?: boolean;
   children: ReactNode;
 }) {
   if (selection.count === 0) return null;
   const n = (count: number) => `${formatNumber(count)} ${count === 1 ? noun[0] : noun[1]}`;
+  const sel = (count: number) =>
+    feminine
+      ? count === 1
+        ? 'selezionata'
+        : 'selezionate'
+      : count === 1
+        ? 'selezionato'
+        : 'selezionati';
+  const all = feminine ? 'Tutte le' : 'Tutti i';
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-primary/20 bg-primary/10 px-5 py-2 text-sm text-gray-800">
       <span className="font-bold">
         {selection.isAll
-          ? `Tutti i ${n(selection.count)} selezionati`
-          : `${n(selection.count)} selezionati`}
+          ? `${all} ${n(selection.count)} ${sel(selection.count)}`
+          : `${n(selection.count)} ${sel(selection.count)}`}
       </span>
       {selection.canSelectAll && (
         <Button variant="link" size="sm" className="px-0" onClick={selection.selectAll}>
-          Seleziona tutti i {n(total)}
+          Seleziona {all.toLowerCase()} {n(total)}
         </Button>
       )}
       <div className="flex flex-wrap items-center gap-2">{children}</div>

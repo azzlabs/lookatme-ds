@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { cn } from '../../lib/cn.js';
 import { storage } from '../../lib/storage.js';
+import { useAdminSocket } from '../../lib/useAdminSocket.js';
 import { Sidebar } from './Sidebar.js';
 import { Topbar } from './Topbar.js';
 
@@ -10,6 +11,7 @@ const SIDEBAR_KEY = 'lam:sidebarCollapsed';
 
 /** Struttura delle pagine della dashboard: sidebar, topbar, contenuto, footer. */
 export function AppLayout() {
+  useAdminSocket();
   const [collapsed, setCollapsed] = useState(() => storage.get(SIDEBAR_KEY) === '1');
   const toggle = () =>
     setCollapsed((c) => {

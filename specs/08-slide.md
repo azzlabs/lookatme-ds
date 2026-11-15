@@ -58,7 +58,7 @@ Pagina web esterna in un `<iframe>`.
 }
 ```
 
-Limiti da mostrare nella UI: molti siti impediscono l'inclusione in iframe (`X-Frame-Options`, `frame-ancestors`); in quel caso la pagina resta bianca. Il form ha un bottone "Verifica" che chiede al server se l'URL lo permette (controllo degli header).
+Limiti da mostrare nella UI: molti siti impediscono l'inclusione in iframe (`X-Frame-Options`, `frame-ancestors`); in quel caso la pagina resta bianca. Il form ha un bottone "Verifica" che chiede al server se l'URL lo permette (controllo degli header). ⏭ Arriva in M5 insieme alle richieste in uscita del server (stesse protezioni anti-SSRF del proxy dei widget); fino ad allora lo dice l'anteprima.
 
 Sandbox: `sandbox="allow-scripts allow-same-origin allow-forms"` configurabile; mai `allow-top-navigation`.
 

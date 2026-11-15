@@ -42,10 +42,10 @@ export const NAV: NavSection[] = [
     heading: 'Contenuti',
     items: [
       { to: '/admin/channels', label: 'Canali', icon: Tv, comingIn: 'M3' },
-      { to: '/admin/slides', label: 'Slide', icon: Layers, comingIn: 'M2' },
-      { to: '/admin/tags', label: 'Tag', icon: Tags, comingIn: 'M2' },
-      { to: '/admin/media', label: 'Media', icon: Images, comingIn: 'M2' },
-      { to: '/admin/imports', label: 'Importazioni', icon: FileUp, comingIn: 'M2' },
+      { to: '/admin/slides', label: 'Slide', icon: Layers },
+      { to: '/admin/tags', label: 'Tag', icon: Tags },
+      { to: '/admin/media', label: 'Media', icon: Images },
+      { to: '/admin/imports', label: 'Importazioni', icon: FileUp },
     ],
   },
   {

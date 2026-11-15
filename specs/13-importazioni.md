@@ -38,8 +38,8 @@ Comuni a PDF e immagini:
 | `durationMs`       | `10000`                                                                       | durata predefinita delle slide create                                                                               |
 | `fit`              | PDF: `contain`. Immagini: `cover`                                             |                                                                                                                     |
 | `background`       | PDF: `#ffffff`. Immagini: `#000000`                                           | visibile con `contain`                                                                                              |
-| `channelId`        | —                                                                             | se impostato, le slide vengono aggiunte al canale nell'ordine dell'importazione                                     |
-| `channelPosition`  | `end`                                                                         | `start` \| `end`                                                                                                    |
+| `channelId`        | —                                                                             | ⏭ M3 (con i canali). Se impostato, le slide vengono aggiunte al canale nell'ordine dell'importazione                |
+| `channelPosition`  | `end`                                                                         | ⏭ M3. `start` \| `end`                                                                                              |
 
 Solo PDF:
 
@@ -82,6 +82,7 @@ Nella libreria slide il bottone **"Importa"** (accanto a "Nuova slide") apre una
 1. **File**: area di trascinamento. Per il PDF mostra nome, dimensione e numero di pagine (letto nel browser con pdf.js); per le immagini una griglia di anteprime riordinabile, con possibilità di togliere singoli file.
 2. **Opzioni**: tag (precompilato), tag aggiuntivi, nome delle slide con anteprima del risultato ("Listino — p. 1"), durata, adattamento e sfondo, aggiungi a canale; per il PDF anche pagine e risoluzione.
 3. **Avanzamento**: prima la barra di caricamento per file, poi quella di elaborazione ("Pagina 12 di 40"). Bottoni "Annulla" e "Continua in background".
+   I file vengono caricati uno per richiesta (3 in parallelo) con avanzamento per file; un file rifiutato (es. non è un'immagine) non blocca gli altri.
 4. **Riepilogo**: "Create 40 slide con il tag _Listino_", eventuali errori, e i bottoni **"Vedi slide"** (apre la libreria filtrata per quel tag) e **"Apri canale"** (se scelto).
 
 ### Storico

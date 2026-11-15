@@ -12,6 +12,12 @@ import { ProfilePage } from './pages/ProfilePage.js';
 import { SettingsPage } from './pages/SettingsPage.js';
 import { SetupPage } from './pages/SetupPage.js';
 import { UsersPage } from './pages/users/UsersPage.js';
+import { ImportDetailPage } from './pages/imports/ImportDetailPage.js';
+import { ImportsPage } from './pages/imports/ImportsPage.js';
+import { MediaPage } from './pages/media/MediaPage.js';
+import { SlideEditorPage } from './pages/slides/SlideEditorPage.js';
+import { SlidesPage } from './pages/slides/SlidesPage.js';
+import { TagsPage } from './pages/tags/TagsPage.js';
 
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/admin" replace /> },
@@ -28,6 +34,13 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <DashboardPage /> },
       { path: 'profile', element: <ProfilePage /> },
+      { path: 'slides', element: <SlidesPage /> },
+      { path: 'slides/new/:type', element: <SlideEditorPage /> },
+      { path: 'slides/:id', element: <SlideEditorPage /> },
+      { path: 'tags', element: <TagsPage /> },
+      { path: 'media', element: <MediaPage /> },
+      { path: 'imports', element: <ImportsPage /> },
+      { path: 'imports/:id', element: <ImportDetailPage /> },
       {
         path: 'users',
         element: (

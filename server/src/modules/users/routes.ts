@@ -29,7 +29,7 @@ import {
 
 const idParams = z.object({ id: z.coerce.number().int().positive() });
 
-export function usersRoutes(app: FastifyInstance, { db, sessions }: AppContext): void {
+export function usersRoutes(app: FastifyInstance, { db, sessions, realtime }: AppContext): void {
   const admin = { preHandler: requireRole('admin') };
 
   app.get('/api/users', admin, async (request) => {
@@ -106,7 +106,10 @@ export function usersRoutes(app: FastifyInstance, { db, sessions }: AppContext):
         .returning()
         .get(),
     );
-    if (input.isActive === false) sessions.destroyAllForUser(id);
+    if (input.isActive === false) {
+      sessions.destroyAllForUser(id);
+      realtime.disconnectUser(id);
+    }
 
     audit(db, { userId: me.id, action: 'update', entity: 'user', entityId: id, details: input });
     return toUserDto(updated!);
@@ -143,6 +146,7 @@ export function usersRoutes(app: FastifyInstance, { db, sessions }: AppContext):
       throw new AppError('CONFLICT', 'Deve esistere almeno un amministratore attivo');
     }
     db.delete(users).where(eq(users.id, id)).run();
+    realtime.disconnectUser(id);
     audit(db, {
       userId: me.id,
       action: 'delete',
@@ -190,7 +194,12 @@ export function usersRoutes(app: FastifyInstance, { db, sessions }: AppContext):
           .run();
       }
     });
-    if (!activate) for (const id of toChange) sessions.destroyAllForUser(id);
+    if (!activate) {
+      for (const id of toChange) {
+        sessions.destroyAllForUser(id);
+        realtime.disconnectUser(id);
+      }
+    }
 
     audit(db, {
       userId: me.id,

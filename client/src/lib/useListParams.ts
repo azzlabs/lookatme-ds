@@ -55,6 +55,7 @@ export function useListParams(listKey: string, defaults: ListDefaults) {
       update({ pageSize });
     },
     toggleSort: (column: string) => update(nextSort(state, column, d), { resetPage: false }),
+    setSort: (sort: string, order: 'asc' | 'desc') => update({ sort, order }, { resetPage: false }),
   };
 }
 

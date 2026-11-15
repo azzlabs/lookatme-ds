@@ -123,6 +123,7 @@ Un'operazione di importazione massiva (PDF o immagini) che crea media e slide. V
 | status                  | TEXT NOT NULL                        | `uploading` \| `queued` \| `processing` \| `completed` \| `completed_with_errors` \| `failed` \| `cancelled` |
 | tag_id                  | INTEGER FK → tags ON DELETE SET NULL | tag assegnato a tutte le slide create                                                                        |
 | options                 | TEXT JSON NOT NULL                   | opzioni scelte (durata, adattamento, canale, pagine, risoluzione, ...)                                       |
+| file_order              | TEXT JSON                            | solo importazioni di immagini: ordine dei file scelto dall'utente (nomi salvati su disco)                    |
 | total_items             | INTEGER NOT NULL DEFAULT 0           | pagine o file da elaborare                                                                                   |
 | processed_items         | INTEGER NOT NULL DEFAULT 0           |                                                                                                              |
 | failed_items            | INTEGER NOT NULL DEFAULT 0           |                                                                                                              |

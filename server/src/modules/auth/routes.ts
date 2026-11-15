@@ -32,7 +32,7 @@ const toMe = (u: AuthUser | ReturnType<typeof toUserDto>): MeDto => ({
 const INVALID_CREDENTIALS = 'Email o password non corretti';
 
 export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
-  const { db, sessions, loginLimiter } = ctx;
+  const { db, sessions, loginLimiter, realtime } = ctx;
   const userCount = () => db.select({ n: count() }).from(users).get()?.n ?? 0;
 
   // ── Configurazione iniziale ──────────────────────────────────────────────
@@ -110,6 +110,7 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.post('/api/auth/logout', { preHandler: requireAuth }, async (request, reply) => {
     const me = currentUser(request);
+    if (request.session) realtime.disconnectSession(request.session.id);
     sessions.destroyCurrent(request, reply);
     audit(db, { userId: me.id, action: 'logout' });
     return reply.status(204).send();

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { DEFAULT_CLIENT_DIST_DIR, SERVER_ROOT } from './lib/paths.js';
@@ -29,6 +29,11 @@ export interface Config {
   host: string;
   dataDir: string;
   databasePath: string;
+  /** Sottocartelle di dataDir. */
+  mediaDir: string;
+  thumbsDir: string;
+  importsDir: string;
+  tmpDir: string;
   sessionSecret: string | undefined;
   publicUrl: string | undefined;
   maxUploadBytes: number;
@@ -62,6 +67,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     host: e.HOST,
     dataDir,
     databasePath: path.join(dataDir, 'database.sqlite'),
+    mediaDir: path.join(dataDir, 'media'),
+    thumbsDir: path.join(dataDir, 'thumbs'),
+    importsDir: path.join(dataDir, 'imports'),
+    tmpDir: path.join(dataDir, 'tmp'),
     sessionSecret: e.SESSION_SECRET,
     publicUrl: e.PUBLIC_URL,
     maxUploadBytes: e.MAX_UPLOAD_MB * 1024 * 1024,
@@ -82,4 +91,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 export function loadEnvFile(): void {
   const file = path.join(SERVER_ROOT, '.env');
   if (existsSync(file)) process.loadEnvFile(file);
+}
+
+/** Crea le cartelle dei dati se mancano. */
+export function ensureDataDirs(config: Config): void {
+  for (const dir of [
+    config.dataDir,
+    config.mediaDir,
+    config.thumbsDir,
+    config.importsDir,
+    config.tmpDir,
+  ]) {
+    mkdirSync(dir, { recursive: true });
+  }
 }

@@ -1,0 +1,220 @@
+import {
+  slidesListQuerySchema,
+  zonedDayStart,
+  type RenderDataDto,
+  type SlideContent,
+  type SlideDetailDto,
+  type SlideDto,
+  type SlidesListQuery,
+} from '@lookatme/shared';
+import { and, count, eq, gte, inArray, lt, sql, type SQL } from 'drizzle-orm';
+import type { Db } from '../../db/index.js';
+import { media, slideMedia, slides, slideTags } from '../../db/schema.js';
+import { AppError } from '../../lib/errors.js';
+import { orderBy, pageOffset, searchCondition } from '../../lib/list.js';
+import { getTimezone } from '../../lib/settings.js';
+import { thumbUrl, toRenderMedia } from '../media/service.js';
+import { refreshSlideSearchText, tagsForSlides, type Tx } from '../tags/service.js';
+
+export type SlideRow = typeof slides.$inferSelect;
+
+export function toSlideDto(row: SlideRow, tags: SlideDto['tags'] = []): SlideDto {
+  return {
+    id: row.id,
+    name: row.name,
+    type: row.type,
+    config: row.config,
+    defaultDurationMs: row.defaultDurationMs,
+    thumbUrl: thumbUrl(row.thumbPath),
+    importId: row.importId,
+    tags,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+/** Media usati dal contenuto di una slide. */
+export function mediaIdsOf(content: SlideContent): number[] {
+  switch (content.type) {
+    case 'image':
+    case 'video':
+      return [content.config.mediaId];
+    case 'frame':
+      return [];
+  }
+}
+
+/**
+ * Verifica che i media referenziati esistano e siano del tipo giusto;
+ * restituisce la thumbnail da usare per la slide.
+ */
+export function checkContentMedia(db: Tx, content: SlideContent): { thumbPath: string | null } {
+  const ids = mediaIdsOf(content);
+  if (!ids.length) return { thumbPath: null };
+  const row = db.select().from(media).where(eq(media.id, ids[0]!)).get();
+  if (!row) {
+    throw new AppError('VALIDATION_ERROR', 'Il media scelto non esiste più', {
+      'config.mediaId': ['Media non trovato'],
+    });
+  }
+  if (row.kind !== content.type) {
+    const expected = content.type === 'image' ? "un'immagine" : 'un video';
+    throw new AppError('VALIDATION_ERROR', `Il media scelto non è ${expected}`, {
+      'config.mediaId': [`Scegli ${expected}`],
+    });
+  }
+  return { thumbPath: row.thumbPath };
+}
+
+/** Riallinea l'indice slide → media. */
+export function syncSlideMedia(db: Tx, slideId: number, content: SlideContent): void {
+  db.delete(slideMedia).where(eq(slideMedia.slideId, slideId)).run();
+  const ids = mediaIdsOf(content);
+  if (ids.length) {
+    db.insert(slideMedia)
+      .values(ids.map((mediaId) => ({ slideId, mediaId })))
+      .onConflictDoNothing()
+      .run();
+  }
+}
+
+export function setSlideTags(db: Tx, slideId: number, tagIds: number[]): void {
+  db.delete(slideTags).where(eq(slideTags.slideId, slideId)).run();
+  if (tagIds.length) {
+    db.insert(slideTags)
+      .values(tagIds.map((tagId) => ({ slideId, tagId })))
+      .run();
+  }
+}
+
+export interface NewSlide {
+  name: string;
+  content: SlideContent;
+  defaultDurationMs: number;
+  tagIds: number[];
+  userId: number | null;
+  importId?: number | null;
+}
+
+/** Crea una slide con tag e indice dei media (da usare dentro una transazione). */
+export function insertSlide(db: Tx, s: NewSlide): SlideRow {
+  const { thumbPath } = checkContentMedia(db, s.content);
+  const row = db
+    .insert(slides)
+    .values({
+      name: s.name,
+      type: s.content.type,
+      config: s.content.config,
+      defaultDurationMs: s.defaultDurationMs,
+      thumbPath,
+      importId: s.importId ?? null,
+      createdBy: s.userId,
+    })
+    .returning()
+    .get();
+  syncSlideMedia(db, row.id, s.content);
+  setSlideTags(db, row.id, s.tagIds);
+  refreshSlideSearchText(db, [row.id]);
+  return row;
+}
+
+const SORT_COLUMNS = {
+  updatedAt: slides.updatedAt,
+  name: sql`lower(${slides.name})`,
+  type: slides.type,
+  createdAt: slides.createdAt,
+  defaultDurationMs: slides.defaultDurationMs,
+};
+
+function whereFor(db: Db, q: SlidesListQuery): SQL | undefined {
+  const tz = q.createdFrom || q.createdTo ? getTimezone(db) : 'UTC';
+  const tagIds = q.tags ?? [];
+  let tagCondition: SQL | undefined;
+  if (tagIds.length) {
+    const list = sql.join(
+      tagIds.map((id) => sql`${id}`),
+      sql`, `,
+    );
+    tagCondition =
+      q.tagMode === 'all'
+        ? sql`(SELECT count(DISTINCT ${slideTags.tagId}) FROM ${slideTags} WHERE ${slideTags.slideId} = ${slides.id} AND ${slideTags.tagId} IN (${list})) = ${new Set(tagIds).size}`
+        : sql`EXISTS (SELECT 1 FROM ${slideTags} WHERE ${slideTags.slideId} = ${slides.id} AND ${slideTags.tagId} IN (${list}))`;
+  }
+  return and(
+    searchCondition(slides.searchText, q.q),
+    q.type?.length ? inArray(slides.type, q.type) : undefined,
+    tagCondition,
+    q.untagged
+      ? sql`NOT EXISTS (SELECT 1 FROM ${slideTags} WHERE ${slideTags.slideId} = ${slides.id})`
+      : undefined,
+    q.importId ? eq(slides.importId, q.importId) : undefined,
+    q.createdBy ? eq(slides.createdBy, q.createdBy) : undefined,
+    q.createdFrom ? gte(slides.createdAt, zonedDayStart(q.createdFrom, tz)) : undefined,
+    q.createdTo ? lt(slides.createdAt, zonedDayStart(q.createdTo, tz, true)) : undefined,
+  );
+}
+
+export function listSlides(db: Db, q: SlidesListQuery) {
+  const where = whereFor(db, q);
+  const rows = db
+    .select()
+    .from(slides)
+    .where(where)
+    .orderBy(...orderBy(SORT_COLUMNS, q.sort, q.order, slides.id))
+    .limit(pageOffset(q).limit)
+    .offset(pageOffset(q).offset)
+    .all();
+  const total = db.select({ n: count() }).from(slides).where(where).get()?.n ?? 0;
+  const tagMap = tagsForSlides(
+    db,
+    rows.map((r) => r.id),
+  );
+  return { items: rows.map((r) => toSlideDto(r, tagMap.get(r.id))), total };
+}
+
+/** Id delle slide che rispettano i filtri, nell'ordine della lista. */
+export function slideIdsForFilter(db: Db, filter: Record<string, string>, limit: number): number[] {
+  const q = slidesListQuerySchema.parse(filter);
+  return db
+    .select({ id: slides.id })
+    .from(slides)
+    .where(whereFor(db, q))
+    .orderBy(...orderBy(SORT_COLUMNS, q.sort, q.order, slides.id))
+    .limit(limit)
+    .all()
+    .map((r) => r.id);
+}
+
+export function getSlide(db: Tx, id: number): SlideRow {
+  const row = db.select().from(slides).where(eq(slides.id, id)).get();
+  if (!row) throw new AppError('NOT_FOUND', 'Slide non trovata');
+  return row;
+}
+
+function mediaForSlide(db: Tx, slideId: number) {
+  return db
+    .select({ m: media })
+    .from(slideMedia)
+    .innerJoin(media, eq(media.id, slideMedia.mediaId))
+    .where(eq(slideMedia.slideId, slideId))
+    .all()
+    .map((r) => toRenderMedia(r.m));
+}
+
+export function getSlideDetail(db: Db, id: number): SlideDetailDto {
+  const row = getSlide(db, id);
+  return {
+    ...toSlideDto(row, tagsForSlides(db, [id]).get(id)),
+    media: mediaForSlide(db, id),
+    // Canali e composizioni arrivano con M3 e M6.
+    usedBy: [],
+  };
+}
+
+export function getRenderData(db: Db, id: number): RenderDataDto {
+  const row = getSlide(db, id);
+  return {
+    slide: { id: row.id, type: row.type, config: row.config },
+    media: Object.fromEntries(mediaForSlide(db, id).map((m) => [m.id, m])),
+  };
+}

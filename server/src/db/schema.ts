@@ -1,5 +1,23 @@
-import type { Role } from '@lookatme/shared';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import type {
+  ImportErrorItem,
+  ImportKind,
+  ImportOptions,
+  ImportStatus,
+  MediaKind,
+  Role,
+  SlideContent,
+  SlideType,
+} from '@lookatme/shared';
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+  type AnySQLiteColumn,
+} from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
 
 /**
  * Schema del database (vedi specs/02-modello-dati.md).
@@ -72,5 +90,129 @@ export const auditLog = sqliteTable(
     index('audit_created_idx').on(t.createdAt),
     index('audit_user_idx').on(t.userId),
     index('audit_action_idx').on(t.action),
+  ],
+);
+
+// ── M2: media, tag, slide, importazioni ──────────────────────────────────────
+
+export const imports = sqliteTable(
+  'imports',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    kind: text('kind').$type<ImportKind>().notNull(),
+    name: text('name').notNull(),
+    status: text('status').$type<ImportStatus>().notNull(),
+    tagId: integer('tag_id').references((): AnySQLiteColumn => tags.id, { onDelete: 'set null' }),
+    options: text('options', { mode: 'json' }).$type<ImportOptions>().notNull(),
+    /** Ordine dei file scelto dall'utente (nomi salvati su disco). */
+    fileOrder: text('file_order', { mode: 'json' }).$type<string[]>(),
+    totalItems: integer('total_items').notNull().default(0),
+    processedItems: integer('processed_items').notNull().default(0),
+    failedItems: integer('failed_items').notNull().default(0),
+    errors: text('errors', { mode: 'json' }).$type<ImportErrorItem[]>().notNull().default([]),
+    searchText: text('search_text').notNull().default(''),
+    createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at').notNull().$defaultFn(now),
+    startedAt: integer('started_at'),
+    finishedAt: integer('finished_at'),
+  },
+  (t) => [index('imports_created_idx').on(t.createdAt), index('imports_status_idx').on(t.status)],
+);
+
+export const media = sqliteTable(
+  'media',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    uid: text('uid').notNull().unique(),
+    kind: text('kind').$type<MediaKind>().notNull(),
+    originalName: text('original_name').notNull(),
+    mime: text('mime').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    width: integer('width'),
+    height: integer('height'),
+    durationMs: integer('duration_ms'),
+    checksum: text('checksum').notNull(),
+    filePath: text('file_path').notNull(),
+    thumbPath: text('thumb_path'),
+    importId: integer('import_id').references(() => imports.id, { onDelete: 'set null' }),
+    searchText: text('search_text').notNull().default(''),
+    createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at').notNull().$defaultFn(now),
+    updatedAt: integer('updated_at').notNull().$defaultFn(now),
+  },
+  (t) => [
+    index('media_checksum_idx').on(t.checksum),
+    index('media_created_idx').on(t.createdAt),
+    index('media_kind_idx').on(t.kind),
+    index('media_import_idx').on(t.importId),
+  ],
+);
+
+export const tags = sqliteTable(
+  'tags',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    name: text('name').notNull(),
+    color: text('color'),
+    createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at').notNull().$defaultFn(now),
+    updatedAt: integer('updated_at').notNull().$defaultFn(now),
+  },
+  // Nomi unici senza distinzione di maiuscole.
+  (t) => [uniqueIndex('tags_name_lower_idx').on(sql`lower(${t.name})`)],
+);
+
+export const slides = sqliteTable(
+  'slides',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    name: text('name').notNull(),
+    type: text('type').$type<SlideType>().notNull(),
+    config: text('config', { mode: 'json' }).$type<SlideContent['config']>().notNull(),
+    defaultDurationMs: integer('default_duration_ms').notNull().default(10_000),
+    thumbPath: text('thumb_path'),
+    importId: integer('import_id').references(() => imports.id, { onDelete: 'set null' }),
+    searchText: text('search_text').notNull().default(''),
+    createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at').notNull().$defaultFn(now),
+    updatedAt: integer('updated_at').notNull().$defaultFn(now),
+  },
+  (t) => [
+    index('slides_updated_idx').on(t.updatedAt),
+    index('slides_name_idx').on(t.name),
+    index('slides_type_idx').on(t.type),
+    index('slides_import_idx').on(t.importId),
+  ],
+);
+
+export const slideTags = sqliteTable(
+  'slide_tags',
+  {
+    slideId: integer('slide_id')
+      .notNull()
+      .references(() => slides.id, { onDelete: 'cascade' }),
+    tagId: integer('tag_id')
+      .notNull()
+      .references(() => tags.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.slideId, t.tagId] }),
+    index('slide_tags_tag_idx').on(t.tagId, t.slideId),
+  ],
+);
+
+export const slideMedia = sqliteTable(
+  'slide_media',
+  {
+    slideId: integer('slide_id')
+      .notNull()
+      .references(() => slides.id, { onDelete: 'cascade' }),
+    mediaId: integer('media_id')
+      .notNull()
+      .references(() => media.id, { onDelete: 'restrict' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.slideId, t.mediaId] }),
+    index('slide_media_media_idx').on(t.mediaId),
   ],
 );

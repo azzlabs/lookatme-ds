@@ -15,6 +15,13 @@
       "when": 1794742163441,
       "tag": "0001_users_sessions_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1794745308232,
+      "tag": "0002_media_tags_slides_imports",
+      "breakpoints": true
     }
   ]
 }

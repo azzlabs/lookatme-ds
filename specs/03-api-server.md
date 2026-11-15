@@ -125,7 +125,9 @@ Limite: 5000 elementi per richiesta. Ogni azione bulk produce una sola riga nel 
 | DELETE | `/api/media/:id`  | E     | `409 IN_USE` se usato                                             |
 | POST   | `/api/media/bulk` | E     | azioni: `delete` (i media in uso vengono saltati)                 |
 
-Tipi accettati: `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/svg+xml` (SVG sanificato), `video/mp4`, `video/webm`. Il controllo si fa sul contenuto del file, non solo sull'estensione. I PDF si caricano solo tramite le importazioni.
+Tipi accettati: `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/svg+xml`, `video/mp4`, `video/webm`. Il controllo si fa sul contenuto del file, non solo sull'estensione. I PDF si caricano solo tramite le importazioni.
+
+Gli SVG non vengono modificati: `/media` e `/thumbs` sono serviti con `Content-Security-Policy: default-src 'none'; …; sandbox` e `X-Content-Type-Options: nosniff`, così uno script dentro un SVG non viene eseguito nemmeno aprendo il file direttamente (dentro `<img>` i browser non eseguono comunque script).
 
 ### File statici
 

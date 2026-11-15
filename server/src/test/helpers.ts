@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { Role } from '@lookatme/shared';
 import type { FastifyInstance, InjectOptions } from 'fastify';
 import { buildApp } from '../app.js';
@@ -17,7 +20,8 @@ export interface TestApp {
 }
 
 export async function createTestApp(clientDistDir = '/nonexistent'): Promise<TestApp> {
-  const config = { ...loadConfig({ NODE_ENV: 'test' }), clientDistDir };
+  const dataDir = mkdtempSync(path.join(tmpdir(), 'lam-test-'));
+  const config = { ...loadConfig({ NODE_ENV: 'test', DATA_DIR: dataDir }), clientDistDir };
   const db = openDatabase(':memory:');
   runMigrations(db);
   seed(db);
@@ -29,6 +33,7 @@ export async function createTestApp(clientDistDir = '/nonexistent'): Promise<Tes
     async close() {
       await app.close();
       db.$client.close();
+      rmSync(dataDir, { recursive: true, force: true });
     },
   };
 }
@@ -99,9 +104,70 @@ export class TestClient {
   patch = (url: string, body?: unknown) => this.request('PATCH', url, body ?? {});
   delete = (url: string) => this.request('DELETE', url);
 
+  async upload(url: string, files: UploadFile[]) {
+    const { payload, contentType } = multipart(files);
+    const res = await this.app.inject({
+      method: 'POST',
+      url,
+      payload,
+      headers: {
+        'content-type': contentType,
+        'x-requested-with': 'lookatme',
+        ...(this.cookie ? { cookie: this.cookie } : {}),
+      },
+    });
+    return res;
+  }
+
   async login(email: string, password = TEST_PASSWORD, remember = false) {
     const res = await this.post('/api/auth/login', { email, password, remember });
     if (res.statusCode !== 200) throw new Error(`Login fallito: ${res.statusCode} ${res.body}`);
     return res;
   }
+}
+
+export interface UploadFile {
+  filename: string;
+  content: Buffer;
+  type?: string;
+  field?: string;
+}
+
+/** Corpo multipart/form-data per i test di upload. */
+export function multipart(files: UploadFile[]): { payload: Buffer; contentType: string } {
+  const boundary = `----lam${Math.random().toString(16).slice(2)}`;
+  const chunks: Buffer[] = [];
+  for (const f of files) {
+    chunks.push(
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="${f.field ?? 'files'}"; filename="${f.filename}"\r\nContent-Type: ${f.type ?? 'application/octet-stream'}\r\n\r\n`,
+      ),
+      f.content,
+      Buffer.from('\r\n'),
+    );
+  }
+  chunks.push(Buffer.from(`--${boundary}--\r\n`));
+  return {
+    payload: Buffer.concat(chunks),
+    contentType: `multipart/form-data; boundary=${boundary}`,
+  };
+}
+
+/** PNG di prova generato al volo. */
+export async function makePng(width = 64, height = 48, color = '#4e73df'): Promise<Buffer> {
+  const sharp = (await import('sharp')).default;
+  return sharp({ create: { width, height, channels: 3, background: color } })
+    .png()
+    .toBuffer();
+}
+
+/** PDF di prova con pagine delle dimensioni indicate (in punti). */
+export async function makePdf(pages: [number, number][]): Promise<Buffer> {
+  const { PDFDocument, StandardFonts } = await import('pdf-lib');
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  pages.forEach(([w, h], i) =>
+    doc.addPage([w, h]).drawText(`Pagina ${i + 1}`, { x: 40, y: h - 80, size: 36, font }),
+  );
+  return Buffer.from(await doc.save());
 }

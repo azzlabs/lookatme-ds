@@ -2,7 +2,38 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
+import type { Config } from './config.js';
 import { apiNotFoundBody } from './lib/errors.js';
+
+/**
+ * File caricati: nomi casuali e immutabili, quindi cache lunghissima.
+ * La CSP impedisce l'esecuzione di script se un SVG viene aperto direttamente.
+ */
+const MEDIA_HEADERS: Record<string, string> = {
+  'Cache-Control': 'public, max-age=31536000, immutable',
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy':
+    "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; media-src 'self'; sandbox",
+};
+
+export async function registerMediaFiles(app: FastifyInstance, config: Config): Promise<void> {
+  for (const [prefix, root] of [
+    ['/media/', config.mediaDir],
+    ['/thumbs/', config.thumbsDir],
+  ] as const) {
+    await app.register(fastifyStatic, {
+      root,
+      prefix,
+      decorateReply: false,
+      index: false,
+      list: false,
+      // Range abilitato di default: necessario per i video.
+      setHeaders: (res) => {
+        for (const [k, v] of Object.entries(MEDIA_HEADERS)) res.header(k, v);
+      },
+    });
+  }
+}
 
 /**
  * Serve il build del client:
@@ -25,7 +56,10 @@ export async function registerClient(app: FastifyInstance, distDir: string): Pro
     const url = request.url.split('?')[0] ?? '/';
     const isPage = request.method === 'GET' || request.method === 'HEAD';
 
-    if (url === '/api' || url.startsWith('/api/') || !hasClient || !isPage) {
+    const isFileArea = ['/api', '/media/', '/thumbs/'].some(
+      (p) => url === p || url.startsWith(p.endsWith('/') ? p : `${p}/`),
+    );
+    if (isFileArea || !hasClient || !isPage) {
       return reply.status(404).send(apiNotFoundBody(request.method, url));
     }
     if (url === '/play' || url.startsWith('/play/')) {

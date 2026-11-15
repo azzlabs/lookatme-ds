@@ -19,6 +19,8 @@ const housekeeping = setInterval(() => {
 }, 3600_000);
 housekeeping.unref();
 ctx.sessions.purgeExpired();
+// Riprende le importazioni interrotte da un riavvio.
+ctx.importRunner.resumePending();
 
 let closing = false;
 async function shutdown(signal: string) {
