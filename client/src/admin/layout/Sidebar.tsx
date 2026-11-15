@@ -40,12 +40,12 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
 
       {NAV.filter((s) => !s.role || hasRole(me.role, s.role)).map((section, i) => (
         <Fragment key={section.heading ?? i}>
-          <hr className="mx-4 mb-4 border-t border-white/15" />
-          {section.heading && (
+          <hr className="mx-4 mb-3 border-t border-white/15" />
+          {!collapsed && section.heading && (
             <div
               className={cn(
                 // Nella versione stretta le intestazioni lunghe vanno a capo con la sillabazione.
-                'px-2 text-center text-[.6rem] font-extrabold break-words hyphens-auto text-white/40 uppercase',
+                'px-2 text-center text-[.6rem] font-extrabold break-words hyphens-auto text-white/40 uppercase mb-2',
                 !collapsed && 'md:px-4 md:text-left md:text-[.65rem]',
               )}
             >
@@ -61,8 +61,8 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
                   title={item.label}
                   className={({ isActive }) =>
                     cn(
-                      'group flex flex-col items-center gap-1 px-4 py-3 text-center text-[.65rem] no-underline',
-                      !collapsed && 'md:flex-row md:gap-2 md:py-4 md:text-left md:text-[.85rem]',
+                      'group flex flex-col items-center gap-1 px-4 py-2 text-center text-[.65rem] no-underline',
+                      !collapsed && 'md:flex-row md:gap-2 md:py-2 md:text-left md:text-[.85rem]',
                       isActive ? 'font-bold text-white' : 'text-white/80 hover:text-white',
                     )
                   }
@@ -77,7 +77,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
                         )}
                         aria-hidden
                       />
-                      <span>{item.label}</span>
+                      {!collapsed && <span>{item.label}</span>}
                     </>
                   )}
                 </NavLink>
@@ -87,13 +87,14 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         </Fragment>
       ))}
 
-      <hr className="mx-4 hidden border-t border-white/15 md:block" />
+      <div className="flex-1"></div>
+
       <div className="hidden justify-center py-4 md:flex">
         <button
           type="button"
           onClick={onToggle}
           aria-label={collapsed ? 'Espandi menu' : 'Riduci menu'}
-          className="flex size-10 items-center justify-center rounded-full bg-white/20 text-white/50 hover:bg-white/25 hover:text-white"
+          className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-white/20 text-white/50 hover:bg-white/25 hover:text-white"
         >
           {collapsed ? <ChevronRight className="size-5" /> : <ChevronLeft className="size-5" />}
         </button>

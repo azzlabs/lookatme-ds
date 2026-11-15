@@ -52,7 +52,7 @@ export function buttonClasses({
   return cn(
     'inline-flex select-none items-center justify-center gap-2 border font-normal leading-normal transition-colors',
     'focus-visible:outline-none focus-visible:ring-[0.2rem] focus-visible:ring-primary/25',
-    'disabled:pointer-events-none disabled:opacity-65',
+    'disabled:pointer-events-none disabled:opacity-65 cursor-pointer',
     VARIANTS[variant],
     !split && SIZES[size],
     split && 'gap-0 overflow-hidden p-0',
