@@ -182,7 +182,9 @@ Le azioni distruttive chiedono conferma indicando il numero di elementi. Al term
 
 - `image`/`video`: la thumbnail del media.
 - `widget`: icona e nome del widget sui suoi colori di sfondo e testo.
-- `frame`/`composition`: icona del tipo. ⏭ Fase 2: thumbnail generata dal client al salvataggio, catturando l'anteprima (anche per i widget).
+- `frame`: l'immagine di anteprima che il sito dichiara per la condivisione (`og:image`, `twitter:image`), scaricata dal server in background al salvataggio (con le protezioni anti-SSRF) e rigenerata quando cambia l'indirizzo; senza, l'icona del tipo. Una cattura vera dell'iframe non è possibile: il browser non permette di leggere il contenuto di pagine di altri domini.
+- `composition`: schema della tela (sfondo, con la miniatura dell'immagine di sfondo, e riquadri colorati per tipo di livello).
+- ⏭ Fase 2: cattura dell'anteprima di widget e composizioni (es. rendering lato server con un browser headless).
 
 ## Renderer
 

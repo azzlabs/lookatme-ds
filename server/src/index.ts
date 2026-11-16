@@ -1,4 +1,5 @@
 import { buildApp } from './app.js';
+import { scheduleDailyBackup } from './db/backup.js';
 import { loadConfig, loadEnvFile } from './config.js';
 import { openDatabase, runMigrations } from './db/index.js';
 import { seed } from './db/seed.js';
@@ -21,12 +22,14 @@ housekeeping.unref();
 ctx.sessions.purgeExpired();
 // Riprende le importazioni interrotte da un riavvio.
 ctx.importRunner.resumePending();
+const stopBackups = scheduleDailyBackup(config, app.log);
 
 let closing = false;
 async function shutdown(signal: string) {
   if (closing) return;
   closing = true;
   clearInterval(housekeeping);
+  stopBackups();
   app.log.info({ signal }, 'Arresto in corso');
   try {
     await app.close();

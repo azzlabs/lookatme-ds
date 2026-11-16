@@ -47,6 +47,13 @@ services:
       # Disattiva la protezione anti-SSRF: abilitare solo se serve.
       OUTBOUND_ALLOW_PRIVATE: ${OUTBOUND_ALLOW_PRIVATE:-false}
 
+      # ── Backup ────────────────────────────────────────────────────────────
+      # Backup automatico ogni giorno a quest'ora (HH:MM, fuso TZ). Vuoto = disattivato.
+      # Gli archivi vanno in /data/backups: copiali anche fuori dalla macchina.
+      BACKUP_DAILY_AT: ${BACKUP_DAILY_AT:-03:30}
+      # Archivi da conservare (0 = tutti).
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+
       # ── Varie ─────────────────────────────────────────────────────────────
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # Fuso del container (log). Il fuso degli schermi si imposta dalla dashboard.

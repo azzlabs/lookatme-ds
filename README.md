@@ -2,7 +2,7 @@
 
 Applicazione di digital signage: dashboard di gestione (schermi, canali, slide) e player a schermo intero per i dispositivi.
 
-Le specifiche sono in [`specs/`](specs/README.md).
+Le specifiche sono in [`specs/`](specs/README.md). Guide: [installazione](docs/installazione.md) e [schermi in modalità kiosk](docs/kiosk.md).
 
 ## Struttura
 
@@ -39,16 +39,7 @@ docker compose --profile https up -d --build
 
 **Aggiornamento**: `git pull && docker compose up -d --build` (le migrazioni del database partono da sole all'avvio).
 
-**Backup**: a container fermo, si archivia il volume:
-
-```sh
-docker compose stop app
-docker run --rm -v lookatme_lookatme-data:/data:ro -v "$PWD":/backup alpine \
-  tar czf /backup/lookatme-$(date +%F).tgz -C /data .
-docker compose start app
-```
-
-Per il ripristino si estrae l'archivio nel volume vuoto con lo stesso comando (`tar xzf`, senza `:ro`).
+**Backup**: automatico ogni giorno (`BACKUP_DAILY_AT`, archivi in `/data/backups`), oppure a mano con `docker compose exec app node dist/db/cli.js backup`. Ripristino e dettagli in [docs/installazione.md](docs/installazione.md#backup-e-ripristino).
 
 **Immagine più leggera**: `WITH_FFMPEG=false` in `.env` toglie ffmpeg (circa metà dell'immagine), ma i video non avranno più durata e miniatura automatiche.
 
@@ -66,17 +57,19 @@ Configurazione del server: copiare `server/.env.example` in `server/.env`.
 
 ## Comandi
 
-| Comando               | Descrizione                                           |
-| --------------------- | ----------------------------------------------------- |
-| `npm run dev`         | server e client in modalità sviluppo                  |
-| `npm run build`       | build di produzione di client e server                |
-| `npm start`           | avvia il server di produzione (serve anche il client) |
-| `npm test`            | test di tutti i workspace                             |
-| `npm run typecheck`   | controllo dei tipi                                    |
-| `npm run lint`        | ESLint                                                |
-| `npm run format`      | Prettier                                              |
-| `npm run db:generate` | genera una migrazione dallo schema Drizzle            |
-| `npm run db:migrate`  | applica le migrazioni                                 |
-| `npm run db:seed`     | inserisce le impostazioni iniziali                    |
+| Comando               | Descrizione                                                |
+| --------------------- | ---------------------------------------------------------- |
+| `npm run dev`         | server e client in modalità sviluppo                       |
+| `npm run build`       | build di produzione di client e server                     |
+| `npm start`           | avvia il server di produzione (serve anche il client)      |
+| `npm test`            | test di tutti i workspace                                  |
+| `npm run typecheck`   | controllo dei tipi                                         |
+| `npm run lint`        | ESLint                                                     |
+| `npm run format`      | Prettier                                                   |
+| `npm run db:generate` | genera una migrazione dallo schema Drizzle                 |
+| `npm run db:migrate`  | applica le migrazioni                                      |
+| `npm run db:seed`     | inserisce le impostazioni iniziali                         |
+| `npm run backup`      | archivio di database e media (`-- --dest DIR --keep N`)    |
+| `npm run restore`     | ripristina un archivio (`-- <file> --yes`, a server fermo) |
 
 I dati (database e media) stanno in `server/data/` (configurabile con `DATA_DIR`).

@@ -7,7 +7,8 @@ import {
   type RenderMediaDto,
   type RenderSlideDto,
   type SlideDto,
-  type SlideshowOptions,
+  type ChannelLayout,
+  type LayoutOptions,
 } from '@lookatme/shared';
 
 /** Elemento del canale nell'editor (modifiche locali fino al salvataggio). */
@@ -82,7 +83,8 @@ export function toPreviewChannel(
   id: number,
   name: string,
   background: string,
-  options: SlideshowOptions,
+  layout: ChannelLayout,
+  options: LayoutOptions,
   items: EditorItem[],
 ): {
   channel: ManifestChannel;
@@ -100,7 +102,7 @@ export function toPreviewChannel(
     channel: {
       id,
       name,
-      layout: 'slideshow',
+      layout,
       layoutOptions: options,
       background,
       items: enabled.map((i, n) => ({

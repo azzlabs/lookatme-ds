@@ -106,6 +106,9 @@ In sviluppo Vite gira sulla sua porta con proxy verso `/api` e `/media`.
 | `IMPORT_MAX_FILES`       | `500`                                                   | File massimi in un'importazione di immagini                                                                                |
 | `TRUST_PROXY`            | `false`                                                 | Da attivare dietro un reverse proxy                                                                                        |
 | `OUTBOUND_ALLOW_PRIVATE` | `false`                                                 | Permette ai widget di leggere da indirizzi della rete locale (es. un WordPress interno). Disattiva la protezione anti-SSRF |
+| `BACKUP_DAILY_AT`        | —                                                       | Backup automatico giornaliero alle HH:MM (ora del server); vuoto = disattivato                                             |
+| `BACKUP_KEEP`            | `7`                                                     | Archivi di backup da conservare (0 = tutti)                                                                                |
+| `BACKUP_DIR`             | `DATA_DIR/backups`                                      | Cartella degli archivi di backup                                                                                           |
 | `COOKIE_SECURE`          | `true` se `PUBLIC_URL` è `https://`, altrimenti `false` | Cookie di sessione con attributo `Secure`. In LAN via HTTP deve restare `false`, altrimenti il browser scarta il cookie    |
 | `LOG_LEVEL`              | `info`                                                  |                                                                                                                            |
 
@@ -115,7 +118,8 @@ In sviluppo Vite gira sulla sua porta con proxy verso `/api` e `/media`.
 - **Docker** (consigliato): `Dockerfile` multi-stage (build → dipendenze di produzione del solo server → runtime `node:24-bookworm-slim`), processo unico che serve anche il client. Utente non root, `DATA_DIR=/data` su volume, healthcheck su `/api/health`, ffmpeg incluso (disattivabile con l'argomento di build `WITH_FFMPEG=false`).
 - `docker-compose.yml`: servizio `app` con tutte le variabili d'ambiente esposte (valori da `.env`, modello in `.env.example`); profilo facoltativo `https` con Caddy come reverse proxy e certificati automatici (`docker/Caddyfile`).
 - Una variabile vuota vale come non impostata (così il compose può passarle tutte).
-- Backup: a server fermo, archivio di `DATA_DIR` (nel compose, il volume `lookatme-data`). ⏭ Fase 2: comando `npm run backup` con l'API di backup di SQLite, utilizzabile a caldo.
+- **Backup**: archivio `.tar.gz` con una copia consistente del database (API di backup di SQLite, anche a server acceso), media e miniature. Comandi `npm run backup` (`--dest DIR`, `--keep N`) e `npm run restore <archivio> --yes` (a server fermo; il database precedente viene conservato); nel container `node dist/db/cli.js backup|restore`. Con `BACKUP_DAILY_AT` il server fa un backup ogni giorno e tiene gli ultimi `BACKUP_KEEP`.
+- Guide: [installazione](../docs/installazione.md) e [schermi in modalità kiosk](../docs/kiosk.md).
 
 ## Requisiti non funzionali
 

@@ -31,7 +31,9 @@ export async function createTestApp(
   const db = openDatabase(':memory:');
   runMigrations(db);
   seed(db);
-  const { app, ctx } = await buildApp({ config, db, playerHub, fetcher });
+  // Nei test nessuna richiesta esce in rete: senza un fetcher esplicito tutto risponde 404.
+  const offline: Fetcher = async (url) => ({ status: 404, url, headers: new Headers(), body: '' });
+  const { app, ctx } = await buildApp({ config, db, playerHub, fetcher: fetcher ?? offline });
   return {
     app,
     db,

@@ -1,4 +1,5 @@
 import type {
+  SlideshowOptions,
   ManifestChannel,
   ManifestItem,
   RenderMediaDto,
@@ -60,6 +61,9 @@ const RETRY_EMPTY_MS = 30_000;
 
 let slotSeq = 0;
 
+/** Opzioni dello slideshow (il renderer si usa solo per quel layout). */
+const opts = (c: ManifestChannel) => c.layoutOptions as SlideshowOptions;
+
 /** Precarica le immagini della slide successiva. */
 function preload(slide: RenderSlideDto | undefined, media: Record<number, RenderMediaDto>) {
   if (!slide || slide.type !== 'image' || !('mediaId' in slide.config)) return;
@@ -106,7 +110,7 @@ export function ChannelRenderer({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const busy = useRef(false);
   const failures = useRef(0);
-  const sequencer = useRef(new Sequencer(channel.layoutOptions.order));
+  const sequencer = useRef(new Sequencer(opts(channel).order));
 
   // Valori sempre aggiornati per i callback asincroni (timer, eventi dei media).
   const latest = useRef({ channel, slides, media, playing, now, onSlideChange, onError, slots });
@@ -185,7 +189,7 @@ export function ChannelRenderer({
       latest.current.onSlideChange?.(slot.item);
       schedule(slot);
 
-      const { transition, transitionMs, easing } = latest.current.channel.layoutOptions;
+      const { transition, transitionMs, easing } = opts(latest.current.channel);
       if (enterEl) {
         await runTransition(
           prev ? transition : 'fade',
@@ -230,13 +234,14 @@ export function ChannelRenderer({
     [show],
   );
 
+  const order = opts(channel).order;
   // Avvio e riavvio quando cambia il canale.
   useEffect(() => {
-    sequencer.current = new Sequencer(channel.layoutOptions.order);
+    sequencer.current = new Sequencer(order);
     busy.current = false;
     show('next');
     return () => clearTimeout(timer.current);
-  }, [channel.id, channel.layoutOptions.order, show]);
+  }, [channel.id, order, show]);
 
   // Il canale era vuoto e ora ha elementi: si riparte subito.
   const hasItems = channel.items.length > 0;
@@ -263,7 +268,7 @@ export function ChannelRenderer({
     return () => clearTimeout(t);
   }, [loading, reveal]);
 
-  const { kenBurns, showProgress } = channel.layoutOptions;
+  const { kenBurns, showProgress } = opts(channel);
 
   return (
     <div

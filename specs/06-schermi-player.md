@@ -31,7 +31,7 @@ URL: `/play/<public_key>`. È un bundle separato (`play.html`) che non contiene 
 - Bottone "Schermo intero" visibile al primo avvio e quando si muove il mouse; nascosto dopo 3 s di inattività. Il browser richiede un gesto dell'utente per entrare in fullscreen.
 - Cursore nascosto dopo 3 s di inattività.
 - **Screen Wake Lock API** per impedire lo standby, dove supportata.
-- Documentazione per la modalità kiosk: Chrome `--kiosk --autoplay-policy=no-user-gesture-required`, Raspberry Pi, Android (app tipo Fully Kiosk Browser).
+- Documentazione per la modalità kiosk in [docs/kiosk.md](../docs/kiosk.md): Chrome/Chromium `--kiosk --autoplay-policy=no-user-gesture-required`, Raspberry Pi, Windows, Android (Fully Kiosk Browser).
 - I video partono muti per rispettare le policy di autoplay; l'audio si può abilitare per singola slide se il dispositivo lo permette (in kiosk sì).
 
 ### Area di rendering
@@ -75,7 +75,18 @@ Il player usa l'ora del server, non quella del dispositivo: dal `welcome` (e da 
 - Se un media non si carica o un iframe va in errore, la slide viene saltata e l'errore inviato al server; se tutte le slide falliscono si mostra uno sfondo neutro con orologio.
 - Senza canale attivo: schermata "Nessun contenuto programmato" discreta (nome schermo + orologio).
 - Ricarica completa automatica ogni 24 ore alle 04:00 ora locale, per liberare memoria (configurabile).
-- **Offline** — ⏭ Fase 2: Service Worker che mette in cache il manifest e i media; in assenza di rete il player continua con l'ultimo manifest. In MVP vale la cache HTTP del browser (i media sono `immutable`).
+- **Lo stato** (slide in onda) inviato prima che il WebSocket sia pronto non va perso: il player lo reinvia dopo ogni `welcome`.
+
+### Offline
+
+- **Sempre** (anche in HTTP): l'ultimo manifest e gli ultimi dati dei widget sono salvati in `localStorage` per schermo; se all'avvio il server non risponde il player riparte da lì. Alla riconnessione il `welcome` porta la versione del manifest e il player si aggiorna.
+- **Service Worker** (`/player-sw.js`, scope `/play/`: non tocca la dashboard), attivo solo in contesti sicuri (HTTPS o `localhost`):
+  - pagina del player: rete con timeout di 5 s, poi la copia in cache (si riapre anche dopo un riavvio senza rete);
+  - `/assets/*`: cache, poi rete; a ogni nuova versione della pagina si eliminano gli script non più usati;
+  - `/media/*` e `/thumbs/*`: file interi in cache, poi rete; le richieste `Range` dei video si servono tagliando la copia locale;
+  - manifest: rete, poi l'ultima copia.
+  - Dopo ogni manifest il player comunica al Service Worker i media ancora usati (`keep-media`): gli altri vengono eliminati dalla cache.
+- Il precaricamento dei media di tutti i canali del manifest passa dal Service Worker e li mette quindi in cache; quando il Service Worker prende il controllo per la prima volta il precaricamento viene ripetuto.
 
 ## Manifest
 

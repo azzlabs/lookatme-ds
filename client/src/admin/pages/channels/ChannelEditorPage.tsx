@@ -2,15 +2,14 @@ import {
   CHANNEL_LAYOUT_LABELS,
   CHANNEL_LAYOUTS,
   channelInputSchema,
-  EASINGS,
+  defaultLayoutOptions,
   formatDuration,
-  slideshowOptionsSchema,
-  TRANSITION_LABELS,
-  TRANSITIONS,
   type ChannelDetailDto,
-  type SlideshowOptions,
+  type GridOptions,
+  type LayoutOptions,
+  type RenderDataDto,
 } from '@lookatme/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Copy,
@@ -27,24 +26,25 @@ import {
   ToggleRight,
   Trash2,
 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { apiFetch } from '../../../lib/api.js';
 import { useCan, useTimezone } from '../../../lib/auth.js';
 import { RenderEnvProvider } from '../../../render/widgets/context.js';
 import { cn } from '../../../lib/cn.js';
 import { errorMessage } from '../../../lib/forms.js';
-import { ChannelRenderer, type ChannelControls } from '../../../render/ChannelRenderer.js';
+import type { ChannelControls } from '../../../render/ChannelRenderer.js';
+import { ChannelView } from '../../../render/ChannelView.js';
 import { ScaledStage } from '../../../render/ScaledStage.js';
 import { Button, ButtonLink, IconButton } from '../../../ui/Button.js';
 import { Card, CardBody, CardHeader } from '../../../ui/Card.js';
 import { useConfirm } from '../../../ui/Confirm.js';
 import { Alert, EmptyState, PageHeading } from '../../../ui/Feedback.js';
-import { Checkbox, Field, Input, Select, Switch, Textarea } from '../../../ui/Form.js';
+import { Checkbox, Field, Input, Select, Textarea } from '../../../ui/Form.js';
 import { Modal } from '../../../ui/Modal.js';
 import { Spinner } from '../../../ui/Spinner.js';
 import { useToast } from '../../../ui/Toast.js';
-import { msToSec, secToMs } from '../slides/slideMeta.js';
+import { secToMs } from '../slides/slideMeta.js';
 import {
   applyDuration,
   fromDetail,
@@ -55,15 +55,8 @@ import {
   type EditorItem,
 } from './channelEditorState.js';
 import { ChannelItemsList } from './ChannelItemsList.js';
+import { LayoutOptionsForm } from './LayoutOptionsForm.js';
 import { SlidePickerModal } from './SlidePickerModal.js';
-
-const EASING_LABELS: Record<(typeof EASINGS)[number], string> = {
-  linear: 'Lineare',
-  ease: 'Morbida',
-  'ease-in': 'Accelerata',
-  'ease-out': 'Decelerata',
-  'ease-in-out': 'Accelerata e decelerata',
-};
 
 export function ChannelEditorPage() {
   const id = Number(useParams().id);
@@ -89,7 +82,7 @@ interface Meta {
   description: string;
   background: string;
   layout: (typeof CHANNEL_LAYOUTS)[number];
-  layoutOptions: SlideshowOptions;
+  layoutOptions: LayoutOptions;
 }
 
 function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
@@ -132,12 +125,12 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
     setMeta((m) => ({ ...m, ...p }));
     setDirty(true);
   };
-  const changeOptions = (p: Partial<SlideshowOptions>) =>
-    changeMeta({ layoutOptions: { ...meta.layoutOptions, ...p } });
+  const changeOptions = (p: Partial<LayoutOptions>) =>
+    changeMeta({ layoutOptions: { ...meta.layoutOptions, ...p } as LayoutOptions });
 
   const save = useMutation({
     mutationFn: async () => {
-      const body = { ...meta, layoutOptions: slideshowOptionsSchema.parse(meta.layoutOptions) };
+      const body = meta;
       const parsed = channelInputSchema.safeParse(body);
       if (!parsed.success) {
         setErrors(
@@ -196,13 +189,42 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
     onError: (err) => toast.error(errorMessage(err)),
   });
 
-  const preview = useMemo(
-    () => toPreviewChannel(channel.id, meta.name, meta.background, meta.layoutOptions, items),
-    [channel.id, meta.name, meta.background, meta.layoutOptions, items],
+  const basePreview = useMemo(
+    () =>
+      toPreviewChannel(
+        channel.id,
+        meta.name,
+        meta.background,
+        meta.layout,
+        meta.layoutOptions,
+        items,
+      ),
+    [channel.id, meta.name, meta.background, meta.layout, meta.layoutOptions, items],
   );
+  // Le composizioni hanno bisogno delle slide incluse e dei loro media.
+  const compositionIds = useMemo(
+    () => [...new Set(items.filter((i) => i.slide.type === 'composition').map((i) => i.slide.id))],
+    [items],
+  );
+  const included = useQueries({
+    queries: compositionIds.map((id) => ({
+      queryKey: ['slide-render', id],
+      queryFn: () => apiFetch<RenderDataDto>(`/api/slides/${id}/render-data`),
+      staleTime: 60_000,
+    })),
+    combine: (results) => results.map((r) => r.data),
+  });
+  const preview = useMemo(() => {
+    let { slides, media } = basePreview;
+    for (const rd of included) {
+      if (!rd) continue;
+      slides = { ...rd.slides, ...slides };
+      media = { ...media, ...rd.media };
+    }
+    return { ...basePreview, slides, media };
+  }, [basePreview, included]);
   const activeCount = items.filter((i) => i.isEnabled).length;
   const sel = selected.size ? selected : null;
-  const o = meta.layoutOptions;
 
   return (
     <>
@@ -423,10 +445,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                 <span>
                   {activeCount} slide attive su {items.length}
                 </span>
-                <span>
-                  Durata di un giro:{' '}
-                  <strong className="text-gray-800">{formatDuration(totalDuration(items))}</strong>
-                </span>
+                <span>{cycleLabel(meta.layout, meta.layoutOptions, items, activeCount)}</span>
                 {canEdit && (
                   <Button
                     size="sm"
@@ -482,8 +501,8 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
               >
                 {preview.channel.items.length ? (
                   <RenderEnvProvider value={renderEnv}>
-                    <ChannelRenderer
-                      key={`${preview.channel.layoutOptions.order}`}
+                    <ChannelView
+                      key={`${meta.layout}-${JSON.stringify(meta.layoutOptions)}`}
                       channel={preview.channel}
                       slides={preview.slides}
                       media={preview.media}
@@ -540,12 +559,15 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                   )}
                 </Field>
                 <div className="grid gap-x-4 sm:grid-cols-2">
-                  <Field label="Visualizzazione" hint="Scroll e griglia arriveranno in seguito.">
+                  <Field label="Visualizzazione">
                     {(a) => (
                       <Select
                         {...a}
                         value={meta.layout}
-                        onChange={(e) => changeMeta({ layout: e.target.value as Meta['layout'] })}
+                        onChange={(e) => {
+                          const layout = e.target.value as Meta['layout'];
+                          changeMeta({ layout, layoutOptions: defaultLayoutOptions(layout) });
+                        }}
                       >
                         {CHANNEL_LAYOUTS.map((l) => (
                           <option key={l} value={l}>
@@ -568,83 +590,13 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                       </div>
                     )}
                   </Field>
-                  <Field label="Transizione">
-                    {(a) => (
-                      <Select
-                        {...a}
-                        value={o.transition}
-                        onChange={(e) =>
-                          changeOptions({
-                            transition: e.target.value as SlideshowOptions['transition'],
-                          })
-                        }
-                      >
-                        {TRANSITIONS.map((t) => (
-                          <option key={t} value={t}>
-                            {TRANSITION_LABELS[t]}
-                          </option>
-                        ))}
-                      </Select>
-                    )}
-                  </Field>
-                  <Field label={`Durata transizione: ${msToSec(o.transitionMs)} s`}>
-                    {(a) => (
-                      <input
-                        {...a}
-                        type="range"
-                        min={0}
-                        max={3000}
-                        step={100}
-                        value={o.transitionMs}
-                        onChange={(e) => changeOptions({ transitionMs: Number(e.target.value) })}
-                        className="w-full accent-primary"
-                      />
-                    )}
-                  </Field>
-                  <Field label="Andamento">
-                    {(a) => (
-                      <Select
-                        {...a}
-                        value={o.easing}
-                        onChange={(e) =>
-                          changeOptions({ easing: e.target.value as SlideshowOptions['easing'] })
-                        }
-                      >
-                        {EASINGS.map((e) => (
-                          <option key={e} value={e}>
-                            {EASING_LABELS[e]}
-                          </option>
-                        ))}
-                      </Select>
-                    )}
-                  </Field>
-                  <Field label="Ordine">
-                    {(a) => (
-                      <Select
-                        {...a}
-                        value={o.order}
-                        onChange={(e) =>
-                          changeOptions({ order: e.target.value as SlideshowOptions['order'] })
-                        }
-                      >
-                        <option value="sequential">In sequenza</option>
-                        <option value="shuffle">Casuale</option>
-                      </Select>
-                    )}
-                  </Field>
                 </div>
-                <div className="flex flex-col gap-2">
-                  <Switch
-                    label="Effetto Ken Burns sulle immagini (zoom lento)"
-                    checked={o.kenBurns}
-                    onChange={(v) => changeOptions({ kenBurns: v })}
-                  />
-                  <Switch
-                    label="Barra di avanzamento"
-                    checked={o.showProgress}
-                    onChange={(v) => changeOptions({ showProgress: v })}
-                  />
-                </div>
+                <LayoutOptionsForm
+                  layout={meta.layout}
+                  options={meta.layoutOptions}
+                  onChange={changeOptions}
+                  errors={errors}
+                />
               </fieldset>
             </CardBody>
           </Card>
@@ -696,6 +648,36 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
       >
         Il canale ha modifiche non salvate. Vuoi uscire comunque?
       </Modal>
+    </>
+  );
+}
+
+/** Durata di un giro a seconda del layout (lo scroll dipende dalla velocità). */
+function cycleLabel(
+  layout: Meta['layout'],
+  options: LayoutOptions,
+  items: EditorItem[],
+  activeCount: number,
+): ReactNode {
+  if (layout === 'scroll') return 'Scorrimento continuo: la durata dipende dalla velocità';
+  if (layout === 'grid') {
+    const o = options as GridOptions;
+    const cells = o.columns * o.rows;
+    if (activeCount <= cells) return `Tutte le slide visibili insieme (${cells} celle)`;
+    if (o.overflow === 'rotate-cells')
+      return `${cells} celle che ruotano con le durate delle slide`;
+    const pages = Math.ceil(activeCount / cells);
+    return (
+      <>
+        {pages} pagine, un giro:{' '}
+        <strong className="text-gray-800">{formatDuration(pages * o.pageDurationMs)}</strong>
+      </>
+    );
+  }
+  return (
+    <>
+      Durata di un giro:{' '}
+      <strong className="text-gray-800">{formatDuration(totalDuration(items))}</strong>
     </>
   );
 }

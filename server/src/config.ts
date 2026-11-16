@@ -22,6 +22,12 @@ const envSchema = z.object({
   OUTBOUND_ALLOW_PRIVATE: booleanFromEnv.default(false),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   CLIENT_DIST_DIR: z.string().optional(),
+  BACKUP_DIR: z.string().optional(),
+  BACKUP_KEEP: z.coerce.number().int().min(0).max(1000).default(7),
+  BACKUP_DAILY_AT: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Formato HH:MM')
+    .optional(),
 });
 
 export interface Config {
@@ -47,6 +53,12 @@ export interface Config {
   outboundAllowPrivate: boolean;
   logLevel: string;
   clientDistDir: string;
+  /** Cartella degli archivi di backup. */
+  backupDir: string;
+  /** Archivi da conservare (0 = tutti). */
+  backupKeep: number;
+  /** Backup automatico giornaliero alle HH:MM (ora del server), se impostato. */
+  backupDailyAt: string | undefined;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -87,6 +99,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     cookieSecure: e.COOKIE_SECURE ?? e.PUBLIC_URL?.startsWith('https://') ?? false,
     outboundAllowPrivate: e.OUTBOUND_ALLOW_PRIVATE,
     logLevel: e.LOG_LEVEL,
+    backupDir: e.BACKUP_DIR
+      ? path.resolve(SERVER_ROOT, e.BACKUP_DIR)
+      : path.join(dataDir, 'backups'),
+    backupKeep: e.BACKUP_KEEP,
+    backupDailyAt: e.BACKUP_DAILY_AT,
     clientDistDir: e.CLIENT_DIST_DIR
       ? path.resolve(SERVER_ROOT, e.CLIENT_DIST_DIR)
       : DEFAULT_CLIENT_DIST_DIR,

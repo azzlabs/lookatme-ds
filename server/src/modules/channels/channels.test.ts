@@ -152,3 +152,44 @@ describe('slide nei canali', () => {
     expect(del.skipped).toHaveLength(2);
   });
 });
+
+describe('layout scroll e grid', () => {
+  it('salva le opzioni con i default e rifiuta quelle di un altro layout', async () => {
+    const res = await editor.post('/api/channels', {
+      name: 'Tabellone',
+      slug: 'tabellone',
+      layout: 'scroll',
+      layoutOptions: { direction: 'left', speed: 120 },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().layoutOptions).toEqual({
+      direction: 'left',
+      speed: 120,
+      gap: 0,
+      itemSize: 'fit',
+      itemSizePx: 540,
+      pauseOnEachMs: 0,
+    });
+
+    const grid = await editor.put(`/api/channels/${res.json().id}`, {
+      name: 'Tabellone',
+      slug: 'tabellone',
+      layout: 'grid',
+      layoutOptions: { columns: 3, overflow: 'rotate-cells' },
+    });
+    expect(grid.statusCode).toBe(200);
+    expect(grid.json()).toMatchObject({
+      layout: 'grid',
+      layoutOptions: { columns: 3, rows: 2, overflow: 'rotate-cells', fit: 'cover' },
+    });
+
+    const bad = await editor.put(`/api/channels/${res.json().id}`, {
+      name: 'Tabellone',
+      slug: 'tabellone',
+      layout: 'grid',
+      layoutOptions: { columns: 9 },
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.details).toHaveProperty(['layoutOptions.columns']);
+  });
+});

@@ -59,7 +59,10 @@ export interface OutboundResponse {
   status: number;
   url: string;
   headers: Headers;
+  /** Corpo come testo UTF-8. */
   body: string;
+  /** Corpo grezzo (per immagini e altri file binari). */
+  bytes?: Buffer;
 }
 
 export type Fetcher = (
@@ -108,10 +111,10 @@ function createAgent(allowPrivate: boolean): Agent {
   });
 }
 
-async function readLimited(res: Response, maxBytes: number): Promise<string> {
+async function readLimited(res: Response, maxBytes: number): Promise<Buffer> {
   const declared = Number(res.headers.get('content-length'));
   if (declared && declared > maxBytes) throw new Error('Risposta troppo grande');
-  if (!res.body) return '';
+  if (!res.body) return Buffer.alloc(0);
   const chunks: Uint8Array[] = [];
   let total = 0;
   for await (const chunk of res.body) {
@@ -119,7 +122,7 @@ async function readLimited(res: Response, maxBytes: number): Promise<string> {
     if (total > maxBytes) throw new Error('Risposta troppo grande');
     chunks.push(chunk);
   }
-  return Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks);
 }
 
 /** Crea la funzione per le richieste esterne con le protezioni indicate. */
@@ -151,12 +154,13 @@ export function createFetcher(options: OutboundOptions): Fetcher {
         url = checkUrl(new URL(res.headers.get('location')!, url).toString(), options.allowPrivate);
         continue;
       }
-      const body = await readLimited(res, opts.maxBytes ?? options.maxBytes ?? 5 * 1024 * 1024);
+      const bytes = await readLimited(res, opts.maxBytes ?? options.maxBytes ?? 5 * 1024 * 1024);
       return {
         status: res.status,
         url: url.toString(),
         headers: res.headers as unknown as Headers,
-        body,
+        body: bytes.toString('utf8'),
+        bytes,
       };
     }
     throw new AppError('VALIDATION_ERROR', 'Troppi redirect');

@@ -50,7 +50,7 @@ export const LAYER_TYPE_LABELS: Record<LayerContent['type'], string> = {
   image: 'Immagine',
   video: 'Video',
   widget: 'Widget',
-  frame: 'Pagina web',
+  frame: 'Webpage',
   text: 'Testo',
   shape: 'Forma',
   slide: 'Slide',

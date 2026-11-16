@@ -12,7 +12,7 @@ Ogni elemento (`channel_slides`) ha:
 - attivo/disattivo;
 - una **finestra di validità** opzionale (`validFrom`/`validTo`), per contenuti temporanei.
 
-Gli elementi di un canale **non sono paginati**, perché vanno riordinati trascinandoli: ha comunque un campo di **ricerca/filtro** (per nome, tipo e tag) che evidenzia o restringe gli elementi mostrati; con un filtro attivo il trascinamento è disattivato e si riordina con "sposta in cima / in fondo". ⏭ M7: lista virtualizzata per canali con molte centinaia di slide.
+Gli elementi di un canale **non sono paginati**, perché vanno riordinati trascinandoli: ha comunque un campo di **ricerca/filtro** (per nome, tipo e tag) che evidenzia o restringe gli elementi mostrati; con un filtro attivo il trascinamento è disattivato e si riordina con "sposta in cima / in fondo". Per canali con molte centinaia di slide le righe fuori vista non vengono impaginate né disegnate (`content-visibility: auto`) e le miniature si caricano solo quando servono: il trascinamento resta disponibile su tutta la lista.
 
 Selezione multipla degli elementi (stesse regole delle liste: casella, Shift+click, tutti) con azioni bulk: imposta durata, ripristina durata predefinita, attiva, disattiva, rimuovi dal canale.
 
@@ -67,13 +67,15 @@ Le slide sono messe una dopo l'altra in una striscia che scorre in continuo (tip
 | `speed`         | number | `60`    | pixel al secondo (sulla risoluzione di riferimento)                                                                                                         |
 | `gap`           | number | `0`     | spazio in pixel tra le slide                                                                                                                                |
 | `itemSize`      | enum   | `fit`   | `fit`: ogni slide occupa tutta la larghezza (scroll verticale) o altezza (orizzontale) mantenendo le proporzioni; `fixed`: dimensione fissa in `itemSizePx` |
-| `itemSizePx`    | number | —       | con `itemSize: fixed`                                                                                                                                       |
+| `itemSizePx`    | number | `540`   | con `itemSize: fixed`                                                                                                                                       |
 | `pauseOnEachMs` | number | `0`     | se > 0 lo scorrimento si ferma quando una slide è perfettamente inquadrata, per quel tempo                                                                  |
 
-- Ciclo continuo senza salti: la striscia viene duplicata e riparte da capo quando la prima copia è uscita.
-- La durata degli elementi è ignorata (conta la velocità), tranne con `pauseOnEachMs`.
-- Animazione con `requestAnimationFrame` + `translate3d`.
-- I video nello scroll partono quando entrano nell'area visibile e sono sempre muti.
+- Ciclo continuo senza salti: la striscia viene ripetuta quanto basta a coprire l'area e riparte da capo quando la prima copia è uscita.
+- Con `itemSize: fit` la lunghezza di ogni slide viene dalle sue proporzioni (media di immagini e video, tela delle composizioni); per widget e pagine web si usano quelle dello schermo.
+- La durata degli elementi è ignorata: conta la velocità. Con `pauseOnEachMs` ogni slide si ferma per quel tempo quando il suo inizio arriva all'inizio dell'area.
+- Animazione con `requestAnimationFrame` + `translate3d`, senza re-render React per fotogramma.
+- Le slide sono attive (video in riproduzione, widget aggiornati) solo quando sono visibili (`IntersectionObserver`); i video sono sempre muti e ripetono.
+- Lo stato dello schermo riporta la slide all'inizio dell'area; "Avanti" e "Indietro" portano all'inizio della slide successiva o precedente.
 
 ### 3. Grid
 
@@ -98,6 +100,12 @@ Valori di `overflow`:
 - **`rotate-cells`**: ogni cella ruota in modo indipendente tra le slide che le spettano (assegnate a giro: slide _i_ → cella _i mod celle_), ciascuna con la propria durata; i cambi delle celle sono sfalsati.
 
 Se le slide sono meno delle celle, le celle vuote restano con `cellBackground`.
+
+- `transitionMs` (default 800) è la durata della transizione tra pagine o nelle celle.
+- `fit` vale per immagini e video; le composizioni mantengono le proporzioni della loro tela; widget e pagine web riempiono la cella. I video sono muti e ripetono.
+- Con `rotate-cells` il primo cambio della cella _i_ arriva dopo la durata della sua slide più una frazione _i/celle_ di essa, così i cambi non sono simultanei.
+- Lo stato dello schermo riporta la prima slide della pagina; "Avanti" e "Indietro" cambiano pagina.
+- Il widget WordPress non si espande: fa scorrere gli articoli al suo interno.
 
 > ⏭ Fase 2: griglie irregolari (celle che occupano più righe o colonne), definite con un piccolo editor di aree come per le composizioni.
 

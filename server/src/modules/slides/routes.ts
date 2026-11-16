@@ -34,12 +34,39 @@ import {
   slideUsage,
   syncSlideMedia,
 } from './service.js';
+import { refreshFrameThumb, releaseFrameThumbs } from './frameThumbs.js';
 import { checkSlideRefs, compositionUsage, detachFromCompositions, syncSlideRefs } from './refs.js';
 
 const idParams = z.object({ id: z.coerce.number().int().positive() });
 
 export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { db, realtime } = ctx;
+
+  /** Miniatura delle pagine web, in background (non rallenta il salvataggio). */
+  const pending = new Set<Promise<void>>();
+  const updateFrameThumb = (id: number, content: SlideContent) => {
+    if (content.type !== 'frame') return;
+    const task = refreshFrameThumb(
+      { db, fetcher: ctx.fetcher, thumbsDir: ctx.config.thumbsDir, log: app.log },
+      id,
+      content.config,
+      () => realtime.dataChanged('slides', [id]),
+    ).finally(() => pending.delete(task));
+    pending.add(task);
+  };
+  // Alla chiusura si aspettano le miniature in corso (usano il database).
+  app.addHook('onClose', async () => {
+    await Promise.allSettled([...pending]);
+  });
+  const thumbsOf = (ids: number[]) =>
+    ids.length
+      ? db
+          .select({ p: slides.thumbPath })
+          .from(slides)
+          .where(inArray(slides.id, ids))
+          .all()
+          .map((r) => r.p)
+      : [];
   const viewer = { preHandler: requireRole('viewer') };
   const editor = { preHandler: requireRole('editor') };
 
@@ -80,6 +107,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
     });
     realtime.dataChanged('slides');
     realtime.dataChanged('tags');
+    updateFrameThumb(row.id, { type: input.type, config: input.config } as SlideContent);
     reply.status(201);
     return getSlideDetail(db, row.id);
   });
@@ -89,6 +117,11 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
     const { id } = idParams.parse(request.params);
     const input = slideInputSchema.parse(request.body);
     const content = { type: input.type, config: input.config } as SlideContent;
+    const before = getSlide(db, id);
+    const sameFrame =
+      content.type === 'frame' &&
+      before.type === 'frame' &&
+      (before.config as { url: string }).url === content.config.url;
     db.transaction((tx) => {
       const existing = getSlide(tx, id);
       const { thumbPath } = checkContentMedia(tx, content);
@@ -99,9 +132,8 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
           type: content.type,
           config: content.config,
           defaultDurationMs: input.defaultDurationMs,
-          // Le thumbnail di frame (e in futuro widget/composizioni) le genera il client.
-          thumbPath:
-            content.type === 'frame' && existing.type === 'frame' ? existing.thumbPath : thumbPath,
+          // Pagine web: la miniatura resta finché l'indirizzo non cambia (poi si rigenera).
+          thumbPath: content.type === 'frame' ? (sameFrame ? existing.thumbPath : null) : thumbPath,
           updatedAt: Date.now(),
         })
         .where(eq(slides.id, id))
@@ -120,6 +152,8 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
     });
     realtime.dataChanged('slides', [id]);
     realtime.dataChanged('tags');
+    if (!sameFrame || !before.thumbPath) updateFrameThumb(id, content);
+    if (!sameFrame) await releaseFrameThumbs(db, ctx.config.thumbsDir, [before.thumbPath]);
     return getSlideDetail(db, id);
   });
 
@@ -166,6 +200,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
       detachFromCompositions(tx, [id]);
       tx.delete(slides).where(eq(slides.id, id)).run();
     });
+    await releaseFrameThumbs(db, ctx.config.thumbsDir, [row.thumbPath]);
     if (usage.length) realtime.dataChanged('channels');
     audit(db, {
       userId: me.id,
@@ -289,11 +324,13 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
           }
         }
         if (deletable.length) {
+          const thumbs = thumbsOf(deletable);
           db.transaction((tx) => {
             tx.delete(channelSlides).where(inArray(channelSlides.slideId, deletable)).run();
             detachFromCompositions(tx, deletable);
             tx.delete(slides).where(inArray(slides.id, deletable)).run();
           });
+          await releaseFrameThumbs(db, ctx.config.thumbsDir, thumbs);
         }
         if (used.size) realtime.dataChanged('channels');
         result.affected = deletable.length;

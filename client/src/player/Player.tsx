@@ -1,5 +1,5 @@
 import type { Manifest, ManifestItem, ScreenCommand, WidgetDataEnvelope } from '@lookatme/shared';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ChannelControls } from '../render/ChannelRenderer.js';
 import { OrientedViewport } from '../render/OrientedViewport.js';
 import { ScaledStage } from '../render/ScaledStage.js';
@@ -7,7 +7,16 @@ import { ScreenView } from '../render/ScreenView.js';
 import { StaticWidgetDataProvider } from '../render/widgets/context.js';
 import { PlayerConnection } from './connection.js';
 import { PlayerChrome } from './PlayerChrome.js';
-import { prefetchMedia } from './prefetch.js';
+import {
+  forgetScreen,
+  keepOnlyMedia,
+  loadManifest,
+  loadWidgetData,
+  registerServiceWorker,
+  saveManifest,
+  saveWidgetData,
+} from './offline.js';
+import { prefetchMedia, resetPrefetch } from './prefetch.js';
 import { screenKeyFromPath } from './screenKey.js';
 
 type State =
@@ -36,7 +45,9 @@ export function Player() {
   const [connected, setConnected] = useState(false);
   const [identify, setIdentify] = useState(false);
   // Dati dei widget ricevuti via WebSocket (restano in memoria anche senza rete).
-  const [widgetData, setWidgetData] = useState<Record<string, WidgetDataEnvelope>>({});
+  const [widgetData, setWidgetData] = useState<Record<string, WidgetDataEnvelope>>(() =>
+    key ? loadWidgetData(key) : {},
+  );
   const offset = useRef(0);
   const version = useRef<string | null>(null);
   const conn = useRef<PlayerConnection | null>(null);
@@ -53,17 +64,27 @@ export function Player() {
       try {
         const manifest = await fetchManifest(key);
         if (!manifest) {
+          forgetScreen(key);
           setState({ kind: 'unconfigured' });
           return;
         }
         version.current = manifest.version;
         setState({ kind: 'ready', manifest });
+        saveManifest(key, manifest);
+        keepOnlyMedia(manifest);
         void prefetchMedia(manifest);
       } catch (err) {
-        // Senza rete si continua con il manifest che si ha; al primo avvio si riprova.
-        setState((s) =>
-          s.kind === 'ready' ? s : { kind: 'error', message: (err as Error).message },
-        );
+        // Senza rete si continua con il manifest che si ha (anche quello salvato
+        // sul dispositivo dall'ultimo avvio); altrimenti si riprova.
+        const saved = version.current ? null : loadManifest(key);
+        if (saved) {
+          version.current = saved.version;
+          setState({ kind: 'ready', manifest: saved });
+        } else {
+          setState((s) =>
+            s.kind === 'ready' ? s : { kind: 'error', message: (err as Error).message },
+          );
+        }
         if (!version.current) setTimeout(() => void load(), 10_000);
       } finally {
         loadingManifest.current = null;
@@ -103,6 +124,7 @@ export function Player() {
       },
       onRevoked: () => {
         version.current = null;
+        forgetScreen(key);
         setState({ kind: 'unconfigured' });
       },
       onWidgetData: (k, env) =>
@@ -118,6 +140,27 @@ export function Player() {
     c.start();
     return () => c.stop();
   }, [key, load, onCommand]);
+
+  // Dati dei widget salvati sul dispositivo: disponibili anche dopo un riavvio senza rete.
+  useEffect(() => {
+    if (key) saveWidgetData(key, widgetData);
+  }, [key, widgetData]);
+
+  // Service Worker: quando prende il controllo i media si riscaricano attraverso di lui.
+  const current = useRef<Manifest | null>(null);
+  const readyManifest = state.kind === 'ready' ? state.manifest : null;
+  useLayoutEffect(() => {
+    current.current = readyManifest;
+  }, [readyManifest]);
+  useEffect(() => {
+    registerServiceWorker(() => {
+      const m = current.current;
+      if (!m) return;
+      resetPrefetch();
+      keepOnlyMedia(m);
+      void prefetchMedia(m);
+    });
+  }, []);
 
   // Ricarica giornaliera alle 4:00 (ora del dispositivo).
   useEffect(() => {

@@ -31,6 +31,8 @@ export class PlayerConnection {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private stopped = false;
   private helloSentAt = 0;
+  /** Ultimo stato (slide in onda): reinviato a ogni connessione, così non va perso. */
+  private lastStatus: PlayerClientMessage | null = null;
 
   constructor(
     private readonly key: string,
@@ -48,6 +50,7 @@ export class PlayerConnection {
   }
 
   send(msg: PlayerClientMessage): void {
+    if (msg.type === 'status') this.lastStatus = msg;
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
   }
 
@@ -88,6 +91,8 @@ export class PlayerConnection {
           if (msg.manifestVersion && msg.manifestVersion !== this.h.currentVersion()) {
             this.h.onManifestChanged(msg.manifestVersion);
           }
+          // Il server accetta lo stato solo dopo il saluto: si rimanda l'ultimo noto.
+          if (this.lastStatus) this.send(this.lastStatus);
           break;
         }
         case 'time:sync':

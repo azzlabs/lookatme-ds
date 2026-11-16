@@ -152,7 +152,13 @@ function Row({
   return (
     <li
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        // Canali con centinaia di slide: le righe fuori vista non vengono impaginate né disegnate.
+        contentVisibility: isDragging ? undefined : 'auto',
+        containIntrinsicSize: 'auto 72px',
+      }}
       className={cn(
         'flex items-center gap-3 bg-white px-3 py-2',
         isDragging && 'relative z-10 shadow-card',

@@ -8,7 +8,7 @@ import type {
   Orientation,
   PlayerInfo,
   Role,
-  SlideshowOptions,
+  LayoutOptions,
   SlideContent,
   SlideType,
 } from '@lookatme/shared';
@@ -250,7 +250,7 @@ export const channels = sqliteTable(
     slug: text('slug').notNull().unique(),
     description: text('description').notNull().default(''),
     layout: text('layout').$type<ChannelLayout>().notNull(),
-    layoutOptions: text('layout_options', { mode: 'json' }).$type<SlideshowOptions>().notNull(),
+    layoutOptions: text('layout_options', { mode: 'json' }).$type<LayoutOptions>().notNull(),
     background: text('background').notNull().default('#000000'),
     searchText: text('search_text').notNull().default(''),
     createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),

@@ -2,11 +2,16 @@ import type { Manifest } from '@lookatme/shared';
 
 const done = new Set<string>();
 
+/** Da chiamare quando il Service Worker prende il controllo: i file vanno riscaricati attraverso di lui. */
+export function resetPrefetch(): void {
+  done.clear();
+}
+
 /**
  * Scarica in anticipo nella cache del browser i media di tutti i canali del manifest
  * (anche quelli programmati più avanti), così un cambio di canale funziona anche senza rete.
  * I file hanno URL immutabili: ognuno viene scaricato una sola volta per sessione.
- * ⏭ M7: Service Worker per la riproduzione offline completa anche dopo un riavvio.
+ * Con il Service Worker attivo i file finiscono anche nella sua cache (offline dopo un riavvio).
  */
 export async function prefetchMedia(manifest: Manifest): Promise<void> {
   const media = Object.values(manifest.media).filter((m) => !done.has(m.url));

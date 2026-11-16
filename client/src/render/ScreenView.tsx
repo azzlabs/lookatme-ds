@@ -1,6 +1,7 @@
 import { activeChannel, type Manifest, type ManifestItem } from '@lookatme/shared';
 import { useEffect, useMemo, useState, type Ref } from 'react';
-import { ChannelRenderer, type ChannelControls } from './ChannelRenderer.js';
+import type { ChannelControls } from './ChannelRenderer.js';
+import { ChannelView } from './ChannelView.js';
 import { RenderEnvProvider } from './widgets/context.js';
 import { realId } from './widgets/expand.js';
 
@@ -60,8 +61,8 @@ export function ScreenView({
   }
   return (
     <RenderEnvProvider value={env}>
-      <ChannelRenderer
-        key={channel.id}
+      <ChannelView
+        key={`${channel.id}-${channel.layout}`}
         channel={channel}
         slides={manifest.slides}
         media={manifest.media}

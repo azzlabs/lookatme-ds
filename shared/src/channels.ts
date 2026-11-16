@@ -3,14 +3,14 @@ import { bulkSelectionSchema, csvParam, listQuerySchema } from './api.js';
 import { durationMsSchema, type SlideDto } from './slides.js';
 import { colorSchema } from './tags.js';
 
-/**
- * Layout dei canali (vedi specs/07-canali.md). `scroll` e `grid` arrivano in M7.
- */
-export const CHANNEL_LAYOUTS = ['slideshow'] as const;
+/** Layout dei canali (vedi specs/07-canali.md). */
+export const CHANNEL_LAYOUTS = ['slideshow', 'scroll', 'grid'] as const;
 export type ChannelLayout = (typeof CHANNEL_LAYOUTS)[number];
 
 export const CHANNEL_LAYOUT_LABELS: Record<ChannelLayout, string> = {
   slideshow: 'Slideshow',
+  scroll: 'Scorrimento',
+  grid: 'Griglia',
 };
 
 export const TRANSITIONS = [
@@ -54,11 +54,55 @@ export const slideshowOptionsSchema = z.object({
 });
 export type SlideshowOptions = z.output<typeof slideshowOptionsSchema>;
 
+export const SCROLL_DIRECTIONS = ['up', 'down', 'left', 'right'] as const;
+
+export const scrollOptionsSchema = z.object({
+  direction: z.enum(SCROLL_DIRECTIONS).default('up'),
+  /** px al secondo sulla risoluzione di riferimento. */
+  speed: z.number().min(5).max(2000).default(60),
+  gap: z.number().int().min(0).max(1000).default(0),
+  itemSize: z.enum(['fit', 'fixed']).default('fit'),
+  itemSizePx: z.number().int().min(50).max(8000).default(540),
+  /** Pausa (ms) quando una slide è inquadrata all'inizio dell'area; 0 = scorrimento continuo. */
+  pauseOnEachMs: z.number().int().min(0).max(600_000).default(0),
+});
+export type ScrollOptions = z.output<typeof scrollOptionsSchema>;
+
+const colorOrTransparent = z.string().regex(/^(#[0-9a-fA-F]{6}|transparent)$/, 'Colore non valido');
+
+export const GRID_OVERFLOWS = ['paginate', 'rotate-cells'] as const;
+
+export const gridOptionsSchema = z.object({
+  columns: z.number().int().min(1).max(6).default(2),
+  rows: z.number().int().min(1).max(6).default(2),
+  gap: z.number().int().min(0).max(400).default(16),
+  padding: z.number().int().min(0).max(400).default(16),
+  cellBackground: colorOrTransparent.default('transparent'),
+  cellRadius: z.number().int().min(0).max(400).default(0),
+  fit: z.enum(['cover', 'contain']).default('cover'),
+  overflow: z.enum(GRID_OVERFLOWS).default('paginate'),
+  pageDurationMs: z.number().int().min(1000).max(3_600_000).default(15_000),
+  transition: z.enum(TRANSITIONS).default('fade'),
+  transitionMs: z.number().int().min(0).max(3000).default(800),
+});
+export type GridOptions = z.output<typeof gridOptionsSchema>;
+
+export type LayoutOptions = SlideshowOptions | ScrollOptions | GridOptions;
+
+export const LAYOUT_OPTIONS_SCHEMAS = {
+  slideshow: slideshowOptionsSchema,
+  scroll: scrollOptionsSchema,
+  grid: gridOptionsSchema,
+} as const;
+
+/** Opzioni predefinite di un layout (es. quando si cambia layout). */
+export const defaultLayoutOptions = (layout: ChannelLayout): LayoutOptions =>
+  LAYOUT_OPTIONS_SCHEMAS[layout].parse({});
+
 export const channelLayoutSchema = z.discriminatedUnion('layout', [
-  z.object({
-    layout: z.literal('slideshow'),
-    layoutOptions: slideshowOptionsSchema.default(slideshowOptionsSchema.parse({})),
-  }),
+  z.object({ layout: z.literal('slideshow'), layoutOptions: slideshowOptionsSchema.prefault({}) }),
+  z.object({ layout: z.literal('scroll'), layoutOptions: scrollOptionsSchema.prefault({}) }),
+  z.object({ layout: z.literal('grid'), layoutOptions: gridOptionsSchema.prefault({}) }),
 ]);
 export type ChannelLayoutConfig = z.output<typeof channelLayoutSchema>;
 
@@ -118,7 +162,8 @@ export interface ChannelDto {
   slug: string;
   description: string;
   layout: ChannelLayout;
-  layoutOptions: SlideshowOptions;
+  /** Opzioni del layout (lo schema dipende da `layout`). */
+  layoutOptions: LayoutOptions;
   background: string;
   itemCount: number;
   screenCount: number;

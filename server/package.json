@@ -11,7 +11,9 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/cli.ts migrate",
-    "db:seed": "tsx src/db/cli.ts seed"
+    "db:seed": "tsx src/db/cli.ts seed",
+    "backup": "tsx src/db/cli.ts backup",
+    "restore": "tsx src/db/cli.ts restore"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

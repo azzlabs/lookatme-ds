@@ -1,4 +1,4 @@
-import type { ChannelLayout, SlideshowOptions } from './channels.js';
+import type { ChannelLayout, LayoutOptions } from './channels.js';
 import type { RenderMediaDto } from './media.js';
 import type { Orientation, ScreenCommand } from './screens.js';
 import { resolveChannel, type Resolution, type ScheduleRule } from './schedule.js';
@@ -21,7 +21,8 @@ export interface ManifestChannel {
   id: number;
   name: string;
   layout: ChannelLayout;
-  layoutOptions: SlideshowOptions;
+  /** Opzioni del layout (lo schema dipende da `layout`). */
+  layoutOptions: LayoutOptions;
   background: string;
   items: ManifestItem[];
 }
