@@ -195,6 +195,10 @@ Limiti: funziona solo con siti WordPress che hanno la REST API pubblica attiva (
 | `units`     | array di `days`/`hours`/`minutes`/`seconds` | tutti                           |
 | `afterText` | string                                      | testo mostrato dopo la scadenza |
 
+### Chiama numero (`counter`)
+
+Il numero di un contatore (e/o lo storico delle chiamate), aggiornato in tempo reale quando un operatore chiama il prossimo. Vedi [14](14-contatori.md#widget-chiama-numero-counter).
+
 ### QR code (`qrcode`)
 
 | Prop                       | Tipo   | Default      |

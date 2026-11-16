@@ -18,6 +18,7 @@ interface Entry {
 }
 
 const WEATHER_TTL_MS = 15 * 60_000;
+const LOCAL_TTL_MS = 24 * 3600_000;
 /** Dopo un errore si riprova al massimo ogni… */
 const RETRY_AFTER_ERROR_MS = 2 * 60_000;
 
@@ -34,7 +35,13 @@ export class DataSourceManager {
   onUpdate?: (key: string, envelope: WidgetDataEnvelope) => void;
 
   constructor(
-    private readonly deps: { fetcher: Fetcher; log: FastifyBaseLogger; now?: () => number },
+    private readonly deps: {
+      fetcher: Fetcher;
+      log: FastifyBaseLogger;
+      now?: () => number;
+      /** Sorgenti interne all'applicazione (es. i contatori), lette dal database. */
+      local?: (ref: DataSourceRef) => unknown;
+    },
   ) {}
 
   private now() {
@@ -52,6 +59,8 @@ export class DataSourceManager {
 
   private ttl(ref: DataSourceRef): number {
     if (ref.source === 'weather') return WEATHER_TTL_MS;
+    // Le sorgenti interne si aggiornano con `push` quando cambiano: la cache non scade.
+    if (ref.source === 'counter') return LOCAL_TTL_MS;
     return Math.max(5, Number(ref.params.refreshMinutes) || 10) * 60_000;
   }
 
@@ -66,6 +75,9 @@ export class DataSourceManager {
           this.deps.fetcher,
           dataSourceParamsSchemas.wordpress.parse(ref.params),
         );
+      case 'counter':
+        if (!this.deps.local) throw new Error('Sorgente non disponibile');
+        return this.deps.local(ref);
     }
   }
 
@@ -118,6 +130,16 @@ export class DataSourceManager {
     const e = this.entry(ref);
     if (!this.stale(e) && e.envelope) return e.envelope;
     return this.refresh(e);
+  }
+
+  /**
+   * La sorgente è cambiata (es. un contatore avanzato): si rilegge subito e, se i dati
+   * sono diversi, i player abbonati li ricevono.
+   */
+  async push(ref: DataSourceRef): Promise<void> {
+    const e = this.entry(ref);
+    if (e.inflight) await e.inflight;
+    await this.refresh(e);
   }
 
   /** Sorgenti usate da un abbonato (un player collegato); sostituisce le precedenti. */

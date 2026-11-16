@@ -22,6 +22,7 @@ Questa cartella contiene le specifiche funzionali e tecniche di **LookAtMe-DS**,
 | 11  | [Programmazione (schedule)](11-programmazione.md)      | Cambio automatico del canale sugli schermi                                  |
 | 12  | [Roadmap](12-roadmap.md)                               | Milestone di sviluppo                                                       |
 | 13  | [Importazioni](13-importazioni.md)                     | PDF → slide immagine, caricamento di immagini in blocco, tag automatici     |
+| 14  | [Contatori](14-contatori.md)                           | "Chiama numero": pagina degli operatori, widget, storico condiviso          |
 
 ## Glossario
 

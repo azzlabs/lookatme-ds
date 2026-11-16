@@ -1,6 +1,9 @@
 import { dataSourceKey, type DataSourceRef, type WidgetDataEnvelope } from '@lookatme/shared';
 import { createContext, use, useEffect, useLayoutEffect, useState } from 'react';
 
+/** Evento della finestra: una sorgente è cambiata sul server (`detail` = tipo di sorgente). */
+export const WIDGET_SOURCE_CHANGED = 'lam:widget-source-changed';
+
 /** Dati delle sorgenti dei widget: dal WebSocket sul player, via REST in dashboard. */
 export interface WidgetDataSource {
   get(key: string): WidgetDataEnvelope | undefined;

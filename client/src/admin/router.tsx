@@ -23,6 +23,8 @@ import { ChannelsPage } from './pages/channels/ChannelsPage.js';
 import { ScreenDetailPage } from './pages/screens/ScreenDetailPage.js';
 import { ScreensPage } from './pages/screens/ScreensPage.js';
 import { SchedulesPage } from './pages/schedules/SchedulesPage.js';
+import { CounterDetailPage } from './pages/counters/CounterDetailPage.js';
+import { CountersPage } from './pages/counters/CountersPage.js';
 
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/admin" replace /> },
@@ -48,6 +50,8 @@ export const router = createBrowserRouter([
       { path: 'screens', element: <ScreensPage /> },
       { path: 'screens/:id', element: <ScreenDetailPage /> },
       { path: 'schedules', element: <SchedulesPage /> },
+      { path: 'counters', element: <CountersPage /> },
+      { path: 'counters/:id', element: <CounterDetailPage /> },
       { path: 'media', element: <MediaPage /> },
       { path: 'imports', element: <ImportsPage /> },
       { path: 'imports/:id', element: <ImportDetailPage /> },

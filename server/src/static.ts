@@ -38,6 +38,7 @@ export async function registerMediaFiles(app: FastifyInstance, config: Config): 
 /**
  * Serve il build del client:
  * - /play/*  → play.html (player)
+ * - /call/*  → call.html (operatori dei contatori)
  * - /api/*   → 404 JSON
  * - il resto → index.html (SPA dashboard)
  */
@@ -64,6 +65,10 @@ export async function registerClient(app: FastifyInstance, distDir: string): Pro
     }
     if (url === '/play' || url.startsWith('/play/')) {
       return reply.type('text/html').sendFile('play.html');
+    }
+    // Pagina degli operatori dei contatori.
+    if (url === '/call' || url.startsWith('/call/')) {
+      return reply.type('text/html').sendFile('call.html');
     }
     return reply.type('text/html').sendFile('index.html');
   });

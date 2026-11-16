@@ -6,6 +6,7 @@ import {
   Newspaper,
   QrCode,
   Rss,
+  Ticket,
   Timer,
   Type,
   type LucideIcon,
@@ -21,6 +22,7 @@ import {
 } from './basic.js';
 import { FeedWidget, WordPressWidget } from './feeds.js';
 import { wordpressPosts } from './layout.js';
+import { CounterWidget } from './counter.js';
 import { WeatherWidget } from './weather.js';
 
 export interface WidgetDefinition<W extends WidgetId> {
@@ -44,6 +46,7 @@ export const WIDGETS: Registry = {
   qrcode: { icon: QrCode, Component: QrCodeWidget },
   weather: { icon: CloudSun, Component: WeatherWidget },
   feed: { icon: Rss, Component: FeedWidget },
+  counter: { icon: Ticket, Component: CounterWidget },
   wordpress: {
     icon: Newspaper,
     Component: WordPressWidget,

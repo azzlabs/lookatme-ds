@@ -28,6 +28,9 @@ import { DataSourceManager } from './modules/widgets/sources.js';
 import { createFetcher, type Fetcher } from './lib/outbound.js';
 import { realtimeRoutes } from './realtime/routes.js';
 import { healthRoutes } from './routes/health.js';
+import { CounterHub } from './modules/counters/hub.js';
+import { countersRoutes } from './modules/counters/routes.js';
+import { counterData } from './modules/counters/service.js';
 import { registerClient, registerMediaFiles } from './static.js';
 
 export const VERSION = '0.1.0';
@@ -77,7 +80,14 @@ export async function buildApp({
 
   const realtime = new AdminHub();
   const fetcher = customFetcher ?? createFetcher({ allowPrivate: config.outboundAllowPrivate });
-  const sources = new DataSourceManager({ fetcher, log: app.log });
+  const sources = new DataSourceManager({
+    fetcher,
+    log: app.log,
+    local: (ref) => counterData(db, Number(ref.params.id)),
+  });
+  const counterHub = new CounterHub();
+  const counterHeartbeat = setInterval(() => counterHub.heartbeat(), 30_000);
+  counterHeartbeat.unref();
   const ctx: AppContext = {
     config,
     db,
@@ -88,6 +98,7 @@ export async function buildApp({
     players: new PlayerHub({ db, admin: realtime, log: app.log, sources }, playerHub),
     sources,
     fetcher,
+    counters: counterHub,
   };
   // Le modifiche ai contenuti fanno ricalcolare i manifest degli schermi collegati.
   const PLAYER_ENTITIES = new Set([
@@ -125,6 +136,7 @@ export async function buildApp({
   screensRoutes(app, ctx);
   schedulesRoutes(app, ctx);
   widgetsRoutes(app, ctx);
+  countersRoutes(app, ctx);
   playerRoutes(app, ctx);
   realtimeRoutes(app, ctx);
 
@@ -136,6 +148,8 @@ export async function buildApp({
     ctx.players.stop();
     sources.stop();
     realtime.closeAll();
+    clearInterval(counterHeartbeat);
+    counterHub.closeAll();
   });
 
   return { app, ctx };

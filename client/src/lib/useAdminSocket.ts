@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useToast } from '../ui/Toast.js';
 import { useNotifications } from './notifications.js';
+import { WIDGET_SOURCE_CHANGED } from '../render/widgets/state.js';
 
 /**
  * Connessione WebSocket della dashboard (`/api/ws/admin`): mantiene aggiornate
@@ -46,6 +47,10 @@ export function useAdminSocket(): void {
           }
           if (['screens', 'channels', 'slides', 'media'].includes(msg.entity)) {
             void qc.invalidateQueries({ queryKey: ['stats'] });
+          }
+          // Le anteprime dei widget "Chiama numero" si aggiornano subito.
+          if (msg.entity === 'counters') {
+            window.dispatchEvent(new CustomEvent(WIDGET_SOURCE_CHANGED, { detail: 'counter' }));
           }
           break;
         case 'screen:status':

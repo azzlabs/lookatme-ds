@@ -1,6 +1,12 @@
 import { dataSourceKey, type DataSourceRef, type WidgetDataEnvelope } from '@lookatme/shared';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DataContext, EnvContext, type RenderEnv, type WidgetDataSource } from './state.js';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  DataContext,
+  EnvContext,
+  WIDGET_SOURCE_CHANGED,
+  type RenderEnv,
+  type WidgetDataSource,
+} from './state.js';
 
 export function RenderEnvProvider({ value, children }: { value: RenderEnv; children: ReactNode }) {
   return <EnvContext value={value}>{children}</EnvContext>;
@@ -56,9 +62,31 @@ export function RestWidgetDataProvider({ children }: { children: ReactNode }) {
       );
   }, []);
 
+  // Una sorgente cambiata sul server (es. un contatore): si riscaricano subito i suoi dati.
+  const refs = useRef(new Map<string, DataSourceRef>());
+  const remember = useCallback(
+    (ref: DataSourceRef) => {
+      refs.current.set(dataSourceKey(ref), ref);
+      request(ref);
+    },
+    [request],
+  );
+  useEffect(() => {
+    const onChange = (e: Event) => {
+      const source = (e as CustomEvent<string>).detail;
+      for (const [key, ref] of refs.current) {
+        if (ref.source !== source) continue;
+        requested.current.delete(key);
+        request(ref);
+      }
+    };
+    window.addEventListener(WIDGET_SOURCE_CHANGED, onChange);
+    return () => window.removeEventListener(WIDGET_SOURCE_CHANGED, onChange);
+  }, [request]);
+
   const value = useMemo<WidgetDataSource>(
-    () => ({ get: (k) => data[k], request }),
-    [data, request],
+    () => ({ get: (k) => data[k], request: remember }),
+    [data, remember],
   );
   return <DataContext value={value}>{children}</DataContext>;
 }

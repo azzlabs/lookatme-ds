@@ -10,7 +10,8 @@ export type DataEntity =
   | 'channels'
   | 'screens'
   | 'schedules'
-  | 'settings';
+  | 'settings'
+  | 'counters';
 
 /** Messaggi server → dashboard sul WebSocket `/api/ws/admin` (vedi specs/03-api-server.md). */
 export type AdminServerMessage =

@@ -340,3 +340,37 @@ export const schedules = sqliteTable(
     index('schedules_channel_idx').on(t.channelId),
   ],
 );
+
+// ── Contatori "chiama numero" ────────────────────────────────────────────────
+
+export const counters = sqliteTable(
+  'counters',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    name: text('name').notNull(),
+    searchText: text('search_text').notNull().default(''),
+    /** Token della pagina degli operatori: chi lo conosce può far avanzare il contatore. */
+    publicToken: text('public_token').notNull().unique(),
+    value: integer('value').notNull().default(0),
+    keepHistory: integer('keep_history', { mode: 'boolean' }).notNull().default(true),
+    wrapAt: integer('wrap_at'),
+    createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at').notNull().$defaultFn(now),
+    updatedAt: integer('updated_at').notNull().$defaultFn(now),
+  },
+  (t) => [index('counters_name_idx').on(t.name)],
+);
+
+export const counterCalls = sqliteTable(
+  'counter_calls',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    counterId: integer('counter_id')
+      .notNull()
+      .references(() => counters.id, { onDelete: 'cascade' }),
+    number: integer('number').notNull(),
+    label: text('label').notNull(),
+    createdAt: integer('created_at').notNull().$defaultFn(now),
+  },
+  (t) => [index('counter_calls_counter_idx').on(t.counterId, t.id)],
+);

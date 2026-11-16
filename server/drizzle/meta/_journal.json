@@ -43,6 +43,13 @@
       "when": 1794820302397,
       "tag": "0005_slide_refs",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1794827718350,
+      "tag": "0006_counters",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import type { ImportRunner } from './modules/imports/runner.js';
 import type { AdminHub } from './realtime/adminHub.js';
 import type { PlayerHub } from './realtime/playerHub.js';
 import type { Fetcher } from './lib/outbound.js';
+import type { CounterHub } from './modules/counters/hub.js';
 import type { DataSourceManager } from './modules/widgets/sources.js';
 
 /** Dipendenze condivise passate ai moduli delle rotte. */
@@ -19,4 +20,6 @@ export interface AppContext {
   players: PlayerHub;
   sources: DataSourceManager;
   fetcher: Fetcher;
+  /** Pagine degli operatori dei contatori collegate. */
+  counters: CounterHub;
 }

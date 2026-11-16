@@ -235,6 +235,10 @@ Eliminando una slide inclusa (con `force`) il server toglie prima i livelli che 
 | details    | TEXT JSON                             | per le azioni bulk: azione, parametri e id coinvolti                                       |
 | created_at | INTEGER                               |                                                                                            |
 
+### `counters`, `counter_calls`
+
+Contatori "chiama numero" e storico delle chiamate: vedi [14](14-contatori.md#dati).
+
 ## Regole di integrità
 
 - Non si può eliminare un **media** usato da una slide (`RESTRICT` su `slide_media`): l'API restituisce `409` con l'elenco delle slide che lo usano.

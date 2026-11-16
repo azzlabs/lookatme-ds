@@ -190,6 +190,12 @@ function PropField({
           {(a) => <LocationInput {...a} value={value as GeoLocation | null} onChange={onChange} />}
         </Field>
       );
+    case 'counter':
+      return (
+        <Field label={label} error={error} hint={s.description}>
+          {(a) => <CounterSelect {...a} value={value as number | null} onChange={onChange} />}
+        </Field>
+      );
     case 'wpCategories':
       return (
         <Field label={label} error={error} hint={s.description}>
@@ -477,5 +483,48 @@ function WpCategories({
         />
       ))}
     </div>
+  );
+}
+
+/** Scelta del contatore (Gestione → Contatori). */
+function CounterSelect({ id, value, onChange }: ControlProps<number | null>) {
+  const list = useQuery({
+    queryKey: ['counters', 'options'],
+    queryFn: () =>
+      apiFetch<{ items: { id: number; name: string; value: number }[] }>(
+        '/api/counters?pageSize=100&sort=name&order=asc',
+      ),
+  });
+  if (list.isPending) return <Spinner />;
+  if (list.error) return <p className="text-sm text-danger">{errorMessage(list.error)}</p>;
+  if (!list.data.items.length) {
+    return (
+      <p className="text-sm text-gray-500">
+        Nessun contatore: crealo in{' '}
+        <a
+          href="/admin/counters"
+          target="_blank"
+          rel="noreferrer"
+          className="text-primary hover:underline"
+        >
+          Gestione → Contatori
+        </a>
+        .
+      </p>
+    );
+  }
+  return (
+    <Select
+      id={id}
+      value={value ?? ''}
+      onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
+    >
+      <option value="">Scegli un contatore…</option>
+      {list.data.items.map((c) => (
+        <option key={c.id} value={c.id}>
+          {c.name} (ora {c.value})
+        </option>
+      ))}
+    </Select>
   );
 }

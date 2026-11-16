@@ -9,6 +9,7 @@ import {
   type LucideIcon,
   Monitor,
   Settings,
+  Ticket,
   Tags,
   Tv,
   Users,
@@ -36,6 +37,7 @@ export const NAV: NavSection[] = [
     items: [
       { to: '/admin/screens', label: 'Schermi', icon: Monitor },
       { to: '/admin/schedules', label: 'Programmazione', icon: CalendarClock },
+      { to: '/admin/counters', label: 'Contatori', icon: Ticket },
     ],
   },
   {

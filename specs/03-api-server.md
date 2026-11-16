@@ -252,6 +252,10 @@ Le azioni sugli elementi (durata a tutte o alle selezionate, attiva/disattiva, r
 | PUT    | `/api/settings`  | A                                                       |
 | GET    | `/api/audit-log` | A — lista                                               |
 
+## Contatori
+
+Endpoint della dashboard (`/api/counters…`), della pagina degli operatori (`/api/call/:token…`) e WebSocket `/api/ws/call`: vedi [14](14-contatori.md#api).
+
 ## Dati dei widget
 
 I widget che usano dati esterni (meteo, RSS, WordPress) non chiamano mai i servizi esterni direttamente: il server li scarica, li mette in cache e li distribuisce. Così 50 schermi non fanno 50 chiamate alla stessa API e non ci sono problemi di CORS.

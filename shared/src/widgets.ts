@@ -374,6 +374,58 @@ export const wordpressPropsSchema = z.object({
   ...styleShape,
 });
 
+export const counterPropsSchema = z.object({
+  counterId: z.number().int().positive().nullable().default(null).meta({
+    title: 'Contatore',
+    ui: 'counter',
+    description: 'Si gestisce in Gestione → Contatori',
+  }),
+  view: z
+    .enum(['number', 'history', 'both'])
+    .default('number')
+    .meta({
+      title: 'Cosa mostrare',
+      options: {
+        number: 'Il numero chiamato',
+        history: 'Lo storico delle chiamate',
+        both: 'Numero e storico',
+      },
+    }),
+  title: z
+    .string()
+    .max(100)
+    .default('Numero servito')
+    .meta({ title: 'Intestazione', description: 'Vuota = nessuna' }),
+  showLabel: z
+    .boolean()
+    .default(true)
+    .meta({ title: 'Mostra chi ha chiamato (targhetta, es. "Sportello 2")' }),
+  digits: z
+    .number()
+    .int()
+    .min(0)
+    .max(6)
+    .default(0)
+    .meta({ title: 'Cifre minime', description: 'Es. 3 → 007; 0 = come il numero' }),
+  historyCount: z
+    .number()
+    .int()
+    .min(1)
+    .max(20)
+    .default(5)
+    .meta({ title: 'Chiamate nello storico', showIf: { view: ['history', 'both'] } }),
+  showTime: z
+    .boolean()
+    .default(true)
+    .meta({ title: "Mostra l'ora delle chiamate", showIf: { view: ['history', 'both'] } }),
+  highlight: z.boolean().default(true).meta({ title: 'Evidenzia il nuovo numero' }),
+  chime: z.boolean().default(false).meta({
+    title: 'Suono a ogni chiamata',
+    description: "Sul dispositivo dello schermo deve essere permesso l'audio automatico",
+  }),
+  ...styleShape,
+});
+
 export const WIDGET_SCHEMAS = {
   clock: clockPropsSchema,
   date: datePropsSchema,
@@ -383,6 +435,7 @@ export const WIDGET_SCHEMAS = {
   weather: weatherPropsSchema,
   feed: feedPropsSchema,
   wordpress: wordpressPropsSchema,
+  counter: counterPropsSchema,
 } as const;
 
 export type WidgetId = keyof typeof WIDGET_SCHEMAS;
@@ -398,6 +451,10 @@ export const WIDGET_LABELS: Record<WidgetId, { name: string; description: string
   weather: { name: 'Meteo', description: 'Condizioni attuali e previsioni (Open-Meteo).' },
   feed: { name: 'Notizie RSS', description: 'Titoli da un feed RSS o Atom.' },
   wordpress: { name: 'WordPress', description: 'Gli ultimi articoli di un sito WordPress.' },
+  counter: {
+    name: 'Chiama numero',
+    description: 'Il numero chiamato dagli operatori (e lo storico), in tempo reale.',
+  },
 };
 
 /** Config di una slide (o di un livello) widget. */
@@ -434,6 +491,10 @@ export const widgetConfigSchema = z.discriminatedUnion('widget', [
     widget: z.literal('wordpress'),
     props: wordpressPropsSchema.default(wordpressPropsSchema.parse({})),
   }),
+  z.object({
+    widget: z.literal('counter'),
+    props: counterPropsSchema.default(counterPropsSchema.parse({})),
+  }),
 ]);
 export type WidgetConfig = z.output<typeof widgetConfigSchema>;
 
@@ -442,7 +503,7 @@ export const defaultWidgetConfig = (widget: WidgetId): WidgetConfig =>
 
 // ── Sorgenti di dati ────────────────────────────────────────────────────────
 
-export const DATA_SOURCES = ['weather', 'feed', 'wordpress'] as const;
+export const DATA_SOURCES = ['weather', 'feed', 'wordpress', 'counter'] as const;
 export type DataSourceType = (typeof DATA_SOURCES)[number];
 
 export interface DataSourceRef {
@@ -489,6 +550,10 @@ export function widgetDataSource(config: WidgetConfig): DataSourceRef | null {
         },
       };
     }
+    case 'counter': {
+      const { counterId } = config.props;
+      return counterId ? { source: 'counter', params: { id: counterId } } : null;
+    }
     default:
       return null;
   }
@@ -498,6 +563,7 @@ const round = (n: number) => Math.round(n * 100) / 100;
 
 /** Parametri di una sorgente ricevuti in query string. */
 export const dataSourceParamsSchemas = {
+  counter: z.object({ id: z.coerce.number().int().positive() }),
   weather: z.object({
     lat: z.coerce.number().min(-90).max(90),
     lon: z.coerce.number().min(-180).max(180),
