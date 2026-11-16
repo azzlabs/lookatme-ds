@@ -4,7 +4,9 @@ import { ChevronRight } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../../../lib/api.js';
 import { cn } from '../../../../lib/cn.js';
+import { errorMessage } from '../../../../lib/forms.js';
 import { Button } from '../../../../ui/Button.js';
+import { Alert } from '../../../../ui/Feedback.js';
 import { Field, Input } from '../../../../ui/Form.js';
 import { Modal } from '../../../../ui/Modal.js';
 import { Spinner } from '../../../../ui/Spinner.js';
@@ -261,6 +263,9 @@ export function GridToolModal({
 
 // ── Scelta di una slide da includere ────────────────────────────────────────
 
+/** Una delle dimensioni di pagina ammesse dalle liste (PAGE_SIZES). */
+const PICK_PAGE_SIZE = 25;
+
 export function SlidePickModal({
   open,
   onClose,
@@ -278,7 +283,7 @@ export function SlidePickModal({
   const qs = new URLSearchParams({
     ...(q ? { q } : {}),
     page: String(page),
-    pageSize: '24',
+    pageSize: String(PICK_PAGE_SIZE),
     sort: 'updatedAt',
     order: 'desc',
   });
@@ -287,7 +292,7 @@ export function SlidePickModal({
     queryFn: () => apiFetch<{ items: SlideDto[]; total: number }>(`/api/slides?${qs}`),
     enabled: open,
   });
-  const pages = Math.max(1, Math.ceil((query.data?.total ?? 0) / 24));
+  const pages = Math.max(1, Math.ceil((query.data?.total ?? 0) / PICK_PAGE_SIZE));
 
   return (
     <Modal open={open} onClose={onClose} title="Includi una slide" size="lg">
@@ -307,6 +312,8 @@ export function SlidePickModal({
         <div className="flex justify-center py-10">
           <Spinner />
         </div>
+      ) : query.isError ? (
+        <Alert tone="danger">{errorMessage(query.error)}</Alert>
       ) : !query.data?.items.length ? (
         <p className="py-6 text-center text-sm text-gray-500">Nessuna slide trovata.</p>
       ) : (
