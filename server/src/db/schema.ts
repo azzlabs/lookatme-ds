@@ -221,6 +221,25 @@ export const slideMedia = sqliteTable(
   ],
 );
 
+/** Slide incluse nelle composizioni (livelli `slide`): per cicli, utilizzo ed eliminazione. */
+export const slideRefs = sqliteTable(
+  'slide_refs',
+  {
+    slideId: integer('slide_id')
+      .notNull()
+      .references(() => slides.id, { onDelete: 'cascade' }),
+    refSlideId: integer('ref_slide_id')
+      .notNull()
+      .references(() => slides.id, { onDelete: 'restrict' }),
+    /** Livelli che la includono. */
+    count: integer('count').notNull().default(1),
+  },
+  (t) => [
+    primaryKey({ columns: [t.slideId, t.refSlideId] }),
+    index('slide_refs_ref_idx').on(t.refSlideId),
+  ],
+);
+
 // ── M3: canali e schermi ─────────────────────────────────────────────────────
 
 export const channels = sqliteTable(

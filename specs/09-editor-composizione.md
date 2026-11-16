@@ -38,7 +38,8 @@ Editor visuale a pagina intera per creare e modificare slide di tipo `compositio
 - Shift durante il ridimensionamento: mantiene le proporzioni. Alt: ridimensiona dal centro.
 - **Snap**: ai bordi e al centro della tela, ai bordi e ai centri degli altri livelli (guide magenta), e alla griglia se attiva (passo configurabile, default 1% o 8px).
 - Frecce: sposta di 1px; Shift+frecce: 10px.
-- Doppio click su un livello testo: modifica del testo in linea.
+- Doppio click su un livello testo: modifica del testo in linea. Sugli altri livelli il doppio click porta al campo principale del contenuto nel pannello proprietà (es. il testo del widget Testo). Il doppio click è riconosciuto dall'editor (due pressioni sullo stesso livello entro 400 ms), non dall'evento `dblclick` del browser, che con la cattura del puntatore non arriva in modo affidabile.
+- Sulla tela la selezione del testo del browser è disattivata (tranne durante la modifica di un testo), così trascinando i livelli non si evidenzia nulla.
 - I livelli `frame` e `widget` nell'editor sono disegnati **dal vivo** ma con gli eventi del puntatore disattivati (un velo trasparente sopra), così si possono selezionare e spostare.
 
 ## Pannello proprietà
@@ -66,17 +67,22 @@ Taglia, copia, incolla, duplica, elimina; porta in primo piano / avanti / indiet
 
 ## Scorciatoie da tastiera
 
-| Tasti                      | Azione                          |
-| -------------------------- | ------------------------------- |
-| Ctrl/⌘+Z, Ctrl/⌘+Shift+Z   | annulla, ripeti                 |
-| Ctrl/⌘+C, X, V, D          | copia, taglia, incolla, duplica |
-| Canc / Backspace           | elimina                         |
-| Ctrl/⌘+S                   | salva                           |
-| Ctrl/⌘+A                   | seleziona tutto                 |
-| Ctrl/⌘+] / [               | avanti / indietro di un livello |
-| Esc                        | deseleziona                     |
-| Ctrl/⌘ + rotella, Ctrl/⌘+0 | zoom, adatta                    |
-| Spazio + trascina          | sposta la vista                 |
+| Tasti                         | Azione                          |
+| ----------------------------- | ------------------------------- |
+| Ctrl/⌘+Z, Ctrl/⌘+Shift+Z      | annulla, ripeti                 |
+| Ctrl/⌘+C, X, V, D             | copia, taglia, incolla, duplica |
+| Canc / Backspace              | elimina                         |
+| Ctrl/⌘+S                      | salva                           |
+| Ctrl/⌘+A                      | seleziona tutto                 |
+| Ctrl/⌘+] / [                  | avanti / indietro di un livello |
+| Maiusc+Ctrl/⌘+] / [           | in primo piano / in fondo       |
+| Invio (su un testo)           | modifica il testo               |
+| Frecce, Maiusc+frecce         | sposta di 1 px, di 10 px        |
+| Maiusc durante lo spostamento | solo in orizzontale o verticale |
+| Maiusc sulla rotazione        | a scatti di 15°                 |
+| Esc                           | deseleziona                     |
+| Ctrl/⌘ + rotella, Ctrl/⌘+0    | zoom, adatta                    |
+| Spazio + trascina             | sposta la vista                 |
 
 ## Stato e salvataggio
 
@@ -91,6 +97,15 @@ Il bottone **Anteprima** apre la composizione in una modale a tutto schermo usan
 
 ## Requisiti tecnici
 
-- La trasformazione (sposta/ridimensiona/ruota) è implementata con un componente dedicato; valutare `react-moveable` (maniglie, snap, guide, rotazione già pronti) rispetto a un'implementazione propria su pointer events.
-- Tutti i calcoli lavorano in coordinate della tela di riferimento e convertono in percentuale solo al salvataggio, per evitare errori di arrotondamento durante il trascinamento (percentuali salvate con 4 decimali).
-- Desktop solo (larghezza minima 1024px).
+- Sposta/ridimensiona/ruota sono implementati **su pointer events**, senza librerie esterne (`client/src/admin/pages/slides/composition/`):
+  - `model.ts`: geometria pura e testata (ridimensionamento anche con rotazione, mantenendo fermo il punto opposto alla maniglia o il centro; snap a linee e griglia; allinea, distribuisci; celle della griglia e preset);
+  - `history.ts`: reducer di annulla/ripeti (100 versioni; un trascinamento è un passo; modifiche ravvicinate a uno stesso campo si fondono in un passo);
+  - `ops.ts`: operazioni sul documento (aggiungi, elimina, ordina, duplica…).
+- Durante la modifica i livelli sono in **px della tela di riferimento** e l'ordine dell'array è l'ordine di disegno; al salvataggio diventano percentuali (4 decimali) e `zIndex` = posizione. Cambiando risoluzione della tela i livelli restano in proporzione.
+- Lo snap usa i riquadri dei livelli (anche ruotati) e la tela; il ridimensionamento aggancia i bordi solo senza rotazione. Griglia con passo 8, 16, 32 o 64 px.
+- I contenuti sono disegnati dal vivo con lo stesso renderer del player (`render/composition/`) e non ricevono eventi del puntatore: sopra ogni livello c'è un velo trasparente che li riceve. I livelli bloccati non si selezionano dalla tela (solo dall'elenco).
+- Appunti in `localStorage`: si può copiare e incollare tra composizioni diverse (con media e slide incluse); le slide che creerebbero un ciclo non vengono incollate.
+- Errori del server sui livelli (`config.layers.<i>…`): il livello viene evidenziato in rosso nella tela e nell'elenco e selezionato, con il messaggio nel pannello proprietà.
+- Desktop solo (larghezza minima 1024px): sotto, un messaggio invita a usare uno schermo più grande.
+- Lo strumento griglia crea forme segnaposto (bordo tratteggiato, riempimento trasparente); con un livello selezionato divide quel livello invece della tela.
+- La miniatura nella libreria è uno schema della tela (sfondo e riquadri colorati per tipo di livello); ⏭ Fase 2: cattura dell'anteprima.

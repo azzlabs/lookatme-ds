@@ -1,0 +1,27 @@
+/* Testo formattato dei livelli testo: annulla il reset di Tailwind per elenchi e paragrafi. */
+.lam-text p,
+.lam-text div {
+  margin: 0;
+}
+.lam-text ul,
+.lam-text ol {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.lam-text ul {
+  list-style: disc;
+}
+.lam-text ol {
+  list-style: decimal;
+}
+.lam-text a {
+  color: inherit;
+  text-decoration: underline;
+}
+.lam-text b {
+  font-weight: 800;
+}
+.lam-text [contenteditable='true'] {
+  outline: none;
+  cursor: text;
+}

@@ -64,11 +64,14 @@ export function WidgetPropsForm({
   value,
   onChange,
   errors,
+  errorPrefix = 'config.props.',
 }: {
   widget: WidgetId;
   value: Props;
   onChange: (props: Props) => void;
   errors: Record<string, string>;
+  /** Prefisso delle chiavi di errore del server (es. dentro un livello di composizione). */
+  errorPrefix?: string;
 }) {
   const fields = fieldsOf(widget);
   const visible = fields.filter(
@@ -87,7 +90,7 @@ export function WidgetPropsForm({
       schema={s}
       value={value[key]}
       props={value}
-      error={errors[`config.props.${key}`]}
+      error={errors[`${errorPrefix}${key}`]}
       onChange={(v) => set(key, v)}
     />
   );

@@ -3,8 +3,10 @@ import {
   WIDGET_LABELS,
   type SlideDto,
   type SlideType,
+  type CompositionConfig,
   type WidgetConfig,
 } from '@lookatme/shared';
+import { LayoutDashboard } from 'lucide-react';
 import { WIDGETS } from '../../../render/widgets/registry.js';
 import { SLIDE_TYPE_ICONS } from './slideMeta.js';
 
@@ -20,6 +22,7 @@ export function SlideThumb({
 }) {
   if (slide.type === 'widget')
     return <WidgetThumb config={slide.config as WidgetConfig} className={className} />;
+  if (slide.type === 'composition') return <CompositionThumb slide={slide} className={className} />;
   const Icon = SLIDE_TYPE_ICONS[slide.type];
   const bg = 'background' in slide.config ? slide.config.background : '#f8f9fc';
   const fit = 'fit' in slide.config ? slide.config.fit : 'cover';
@@ -47,6 +50,75 @@ export function SlideThumb({
           <Icon className="size-3.5" aria-hidden />
         </span>
       )}
+    </div>
+  );
+}
+
+const LAYER_TONES: Record<string, string> = {
+  image: '#36b9cc',
+  video: '#1cc88a',
+  widget: '#f6c23e',
+  frame: '#858796',
+  text: '#ffffff',
+  shape: '#4e73df',
+  slide: '#e74a3b',
+};
+
+/** Miniatura schematica di una composizione: tela (con lo sfondo) e riquadri dei livelli. */
+function CompositionThumb({
+  slide,
+  className,
+}: {
+  slide: Pick<SlideDto, 'config' | 'thumbUrl'>;
+  className?: string;
+}) {
+  const c = slide.config as CompositionConfig;
+  const bg = c.canvas.background;
+  return (
+    <div
+      className={cn(
+        'relative flex aspect-video items-center justify-center overflow-hidden bg-gray-800',
+        className,
+      )}
+    >
+      <div
+        className="relative h-full max-w-full"
+        style={{
+          aspectRatio: `${c.canvas.width} / ${c.canvas.height}`,
+          background: bg.color === 'transparent' ? '#000' : bg.color,
+        }}
+      >
+        {slide.thumbUrl && (
+          <img
+            src={slide.thumbUrl}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 h-full w-full"
+            style={{ objectFit: bg.fit === 'none' ? 'none' : bg.fit }}
+          />
+        )}
+        {[...c.layers]
+          .sort((a, b) => a.zIndex - b.zIndex)
+          .filter((l) => !l.hidden)
+          .map((l) => (
+            <div
+              key={l.id}
+              className="absolute rounded-[2px] border"
+              style={{
+                left: `${l.x}%`,
+                top: `${l.y}%`,
+                width: `${l.w}%`,
+                height: `${l.h}%`,
+                transform: l.rotation ? `rotate(${l.rotation}deg)` : undefined,
+                borderColor: LAYER_TONES[l.content.type],
+                background: `${LAYER_TONES[l.content.type]}33`,
+              }}
+            />
+          ))}
+      </div>
+      <span className="absolute right-1.5 bottom-1.5 rounded bg-black/60 p-1 text-white">
+        <LayoutDashboard className="size-3.5" aria-hidden />
+      </span>
     </div>
   );
 }

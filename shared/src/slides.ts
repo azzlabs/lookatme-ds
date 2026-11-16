@@ -2,12 +2,11 @@ import { z } from 'zod';
 import { boolParam, bulkSelectionSchema, csvParam, dateParam, listQuerySchema } from './api.js';
 import type { RenderMediaDto } from './media.js';
 import { colorSchema, tagRefsSchema, type TagDto } from './tags.js';
-import { widgetConfigSchema } from './widgets.js';
+import { sanitizeHtml } from './html.js';
+import { WIDGET_IDS, widgetConfigSchema } from './widgets.js';
 
-/**
- * Tipi di slide (vedi specs/08-slide.md). `composition` arriva con la milestone M6.
- */
-export const SLIDE_TYPES = ['image', 'video', 'frame', 'widget'] as const;
+/** Tipi di slide (vedi specs/08-slide.md). */
+export const SLIDE_TYPES = ['image', 'video', 'frame', 'widget', 'composition'] as const;
 export type SlideType = (typeof SLIDE_TYPES)[number];
 
 export const SLIDE_TYPE_LABELS: Record<SlideType, string> = {
@@ -15,6 +14,7 @@ export const SLIDE_TYPE_LABELS: Record<SlideType, string> = {
   video: 'Video',
   frame: 'Pagina web',
   widget: 'Widget',
+  composition: 'Composizione',
 };
 
 export const FITS = ['cover', 'contain', 'fill', 'none'] as const;
@@ -76,11 +76,136 @@ export type ImageConfig = z.output<typeof imageConfigSchema>;
 export type VideoConfig = z.output<typeof videoConfigSchema>;
 export type FrameConfig = z.output<typeof frameConfigSchema>;
 
+// ── Composizione (vedi specs/08-slide.md#composition) ───────────────────────
+
+export const COMPOSITION_MAX_LAYERS = 100;
+/** Livelli massimi di slide incluse una dentro l'altra. */
+export const COMPOSITION_MAX_DEPTH = 3;
+
+const colorOrTransparent = z.string().regex(/^(#[0-9a-fA-F]{6}|transparent)$/, 'Colore non valido');
+
+export const TEXT_FONTS = ['Nunito', 'system-ui', 'Georgia', 'monospace'] as const;
+
+export const textContentSchema = z.object({
+  type: z.literal('text'),
+  /** HTML ridotto e sanificato (grassetto, corsivo, sottolineato, link, elenchi). */
+  html: z.string().max(20_000, 'Testo troppo lungo').default('').transform(sanitizeHtml),
+  fontFamily: z.enum(TEXT_FONTS).default('Nunito'),
+  /** px sulla tela di riferimento. */
+  fontSize: z.number().min(6).max(1000).default(64),
+  lineHeight: z.number().min(0.6).max(4).default(1.25),
+  color: colorSchema.default('#ffffff'),
+  align: z.enum(['left', 'center', 'right', 'justify']).default('left'),
+  verticalAlign: z.enum(['top', 'middle', 'bottom']).default('top'),
+  padding: z.number().min(0).max(1000).default(16),
+  background: colorOrTransparent.default('transparent'),
+});
+
+export const SHAPES = ['rect', 'ellipse'] as const;
+export const shapeContentSchema = z.object({
+  type: z.literal('shape'),
+  shape: z.enum(SHAPES).default('rect'),
+  fill: colorOrTransparent.default('#4e73df'),
+  stroke: colorOrTransparent.default('transparent'),
+  strokeWidth: z.number().min(0).max(500).default(0),
+  /** Bordo tratteggiato (usato dai segnaposto dello strumento griglia). */
+  dashed: z.boolean().default(false),
+});
+
+/** Il widget di un livello ha la stessa config di una slide widget, convalidata dal suo schema. */
+const widgetLayerContentSchema = z
+  .object({
+    type: z.literal('widget'),
+    widget: z.enum(WIDGET_IDS),
+    props: z.record(z.string(), z.unknown()).default({}),
+  })
+  .transform((v, ctx) => {
+    const r = widgetConfigSchema.safeParse({ widget: v.widget, props: v.props });
+    if (!r.success) {
+      for (const issue of r.error.issues) ctx.addIssue({ ...issue, path: issue.path } as never);
+      return z.NEVER;
+    }
+    return { type: 'widget' as const, ...r.data };
+  });
+
+export const layerContentSchema = z.discriminatedUnion('type', [
+  imageConfigSchema.extend({ type: z.literal('image') }),
+  videoConfigSchema.extend({ type: z.literal('video') }),
+  frameConfigSchema.extend({ type: z.literal('frame') }),
+  widgetLayerContentSchema,
+  textContentSchema,
+  shapeContentSchema,
+  z.object({
+    type: z.literal('slide'),
+    slideId: z.number().int().positive('Scegli una slide'),
+  }),
+]);
+export type LayerContent = z.output<typeof layerContentSchema>;
+export type LayerContentInput = z.input<typeof layerContentSchema>;
+export type LayerType = LayerContent['type'];
+export const LAYER_TYPES = ['image', 'video', 'widget', 'frame', 'text', 'shape', 'slide'] as const;
+
+/** Coordinate in percentuale della tela; un livello può uscire in parte dai bordi. */
+const percent = z.number().min(-1000).max(1000);
+
+export const layerSchema = z.object({
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,32}$/, 'Id del livello non valido'),
+  name: z.string().trim().max(100).default(''),
+  x: percent,
+  y: percent,
+  w: z.number().min(0.01).max(1000),
+  h: z.number().min(0.01).max(1000),
+  rotation: z.number().min(-360).max(360).default(0),
+  opacity: z.number().min(0).max(1).default(1),
+  zIndex: z.number().int().default(0),
+  /** px sulla tela di riferimento. */
+  radius: z.number().min(0).max(5000).default(0),
+  shadow: z.boolean().default(false),
+  hidden: z.boolean().default(false),
+  locked: z.boolean().default(false),
+  content: layerContentSchema,
+});
+export type Layer = z.output<typeof layerSchema>;
+export type LayerInput = z.input<typeof layerSchema>;
+
+export const canvasSchema = z.object({
+  width: z.number().int().min(100).max(7680).default(1920),
+  height: z.number().int().min(100).max(7680).default(1080),
+  background: z
+    .object({
+      color: colorOrTransparent.default('#000000'),
+      mediaId: z.number().int().positive().nullable().default(null),
+      fit: z.enum(FITS).default('cover'),
+    })
+    .prefault({}),
+});
+
+export const compositionConfigSchema = z
+  .object({
+    canvas: canvasSchema.prefault({}),
+    layers: z
+      .array(layerSchema)
+      .max(COMPOSITION_MAX_LAYERS, `Al massimo ${COMPOSITION_MAX_LAYERS} livelli`)
+      .default([]),
+  })
+  .superRefine((c, ctx) => {
+    const seen = new Set<string>();
+    c.layers.forEach((l, i) => {
+      if (seen.has(l.id)) {
+        ctx.addIssue({ code: 'custom', path: ['layers', i, 'id'], message: 'Id duplicato' });
+      }
+      seen.add(l.id);
+    });
+  });
+export type CompositionConfig = z.output<typeof compositionConfigSchema>;
+export type CompositionConfigInput = z.input<typeof compositionConfigSchema>;
+
 export const slideContentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('image'), config: imageConfigSchema }),
   z.object({ type: z.literal('video'), config: videoConfigSchema }),
   z.object({ type: z.literal('frame'), config: frameConfigSchema }),
   z.object({ type: z.literal('widget'), config: widgetConfigSchema }),
+  z.object({ type: z.literal('composition'), config: compositionConfigSchema }),
 ]);
 export type SlideContent = z.output<typeof slideContentSchema>;
 export type SlideContentInput = z.input<typeof slideContentSchema>;
@@ -117,8 +242,10 @@ export interface SlideDto {
 
 export interface SlideDetailDto extends Omit<SlideDto, 'media'> {
   media: RenderMediaDto[];
-  /** Canali (e da M6 composizioni) che usano la slide; `count` = volte nel canale. */
+  /** Canali e composizioni che usano la slide; `count` = volte nel canale o livelli. */
   usedBy: { kind: 'channel' | 'composition'; id: number; name: string; count: number }[];
+  /** Composizioni che includono la slide, anche indirettamente (non includibili: ciclo). */
+  ancestors: number[];
 }
 
 /** Slide con i riferimenti risolti, pronta per il renderer (stesso formato del manifest). */
@@ -131,6 +258,8 @@ export interface RenderSlideDto {
 export interface RenderDataDto {
   slide: RenderSlideDto;
   media: Record<number, RenderMediaDto>;
+  /** Slide incluse dalle composizioni (anche annidate). */
+  slides: Record<number, RenderSlideDto>;
 }
 
 /** Id numerico passato come stringa (es. in query string). */

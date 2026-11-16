@@ -1,4 +1,5 @@
 import type {
+  CompositionConfig,
   FrameConfig,
   ImageConfig,
   RenderMediaDto,
@@ -9,6 +10,7 @@ import type {
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react';
 import type { WidgetComponentProps } from './widgets/basic.js';
 import { WIDGETS } from './widgets/registry.js';
+import { CompositionSlide } from './composition/CompositionRenderer.js';
 
 /**
  * Disegna una slide a tutta area (vedi specs/08-slide.md#renderer).
@@ -17,6 +19,10 @@ import { WIDGETS } from './widgets/registry.js';
 export interface SlideRendererProps {
   slide: RenderSlideDto;
   media: Record<number, RenderMediaDto>;
+  /** Slide incluse dalle composizioni (anche annidate). */
+  slides?: Record<number, RenderSlideDto>;
+  /** Livello di inclusione dentro una composizione (0 = slide principale). */
+  depth?: number;
   /** Solo se attiva i video partono e i frame si aggiornano. */
   active: boolean;
   /** Anteprima in dashboard: i frame non ricevono click e scroll. */
@@ -39,6 +45,18 @@ export function SlideRenderer(props: SlideRendererProps) {
       return <FrameSlide {...props} config={slide.config as FrameConfig} />;
     case 'widget':
       return <WidgetSlide {...props} config={slide.config as WidgetConfig} />;
+    case 'composition':
+      return (
+        <CompositionSlide
+          config={slide.config as CompositionConfig}
+          slides={props.slides ?? {}}
+          media={props.media}
+          active={props.active}
+          preview={props.preview}
+          depth={props.depth ?? 0}
+          onReady={props.onReady}
+        />
+      );
   }
 }
 

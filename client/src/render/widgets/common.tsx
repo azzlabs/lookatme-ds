@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
+import { FONTS } from './layout.js';
 
 export interface StyleProps {
   fontFamily: 'Nunito' | 'system-ui' | 'Georgia' | 'monospace';
@@ -7,13 +8,6 @@ export interface StyleProps {
   align: 'left' | 'center' | 'right';
   scale: number;
 }
-
-const FONTS: Record<StyleProps['fontFamily'], string> = {
-  Nunito: 'Nunito, system-ui, sans-serif',
-  'system-ui': 'system-ui, -apple-system, "Segoe UI", sans-serif',
-  Georgia: 'Georgia, "Times New Roman", serif',
-  monospace: 'ui-monospace, "SF Mono", Menlo, monospace',
-};
 
 /** Contenitore di un widget: riempie il riquadro e applica le proprietà di stile comuni. */
 export function WidgetBox({

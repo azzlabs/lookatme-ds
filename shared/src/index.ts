@@ -15,3 +15,5 @@ export * from './time.js';
 export * from './users.js';
 export * from './schedule.js';
 export * from './widgets.js';
+export * from './composition.js';
+export * from './html.js';

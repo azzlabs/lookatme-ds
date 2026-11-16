@@ -1,5 +1,6 @@
 import {
   dataSourceKey,
+  widgetConfigsOf,
   widgetDataSource,
   type DataSourceRef,
   type ManifestItem,
@@ -24,9 +25,10 @@ export const realId = (id: number) => (id < 0 ? Math.floor((-id - 1) / 1000) : i
 export function dataSourcesFor(slides: Iterable<RenderSlideDto>): DataSourceRef[] {
   const out = new Map<string, DataSourceRef>();
   for (const s of slides) {
-    if (s.type !== 'widget') continue;
-    const ref = widgetDataSource(s.config as WidgetConfig);
-    if (ref) out.set(dataSourceKey(ref), ref);
+    for (const w of widgetConfigsOf(s)) {
+      const ref = widgetDataSource(w);
+      if (ref) out.set(dataSourceKey(ref), ref);
+    }
   }
   return [...out.values()];
 }

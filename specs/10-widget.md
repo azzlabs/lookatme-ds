@@ -91,7 +91,7 @@ Solo la data, con formato configurabile; utile in composizioni.
 
 ### Testo (`text`)
 
-Testo semplice su più righe (grassetto, posizione verticale) con opzione **ticker**: scorrimento orizzontale continuo a velocità configurabile (px/s). La dimensione si adatta al riquadro in modo che tutto il testo sia visibile. ⏭ Il testo formattato, con lo stesso editor dei livelli testo, arriva in M6.
+Testo semplice su più righe (grassetto, posizione verticale) con opzione **ticker**: scorrimento orizzontale continuo a velocità configurabile (px/s). La dimensione si adatta al riquadro in modo che tutto il testo sia visibile. Per il testo formattato (grassetto, corsivo, link, elenchi) si usa un livello **testo** in una composizione (vedi [09](09-editor-composizione.md)). ⏭ Fase 2: stesso editor anche per il widget.
 
 ### Meteo (`weather`)
 

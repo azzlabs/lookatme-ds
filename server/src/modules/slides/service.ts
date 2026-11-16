@@ -1,8 +1,11 @@
 import {
+  compositionMediaIds,
   slidesListQuerySchema,
+  type CompositionConfig,
   zonedDayStart,
   type RenderDataDto,
   type RenderMediaDto,
+  type RenderSlideDto,
   type SlideContent,
   type SlideDetailDto,
   type SlideDto,
@@ -16,6 +19,13 @@ import { orderBy, pageOffset, searchCondition } from '../../lib/list.js';
 import { getTimezone } from '../../lib/settings.js';
 import { thumbUrl, toRenderMedia } from '../media/service.js';
 import { refreshSlideSearchText, tagsForSlides, type Tx } from '../tags/service.js';
+import {
+  ancestorsOf,
+  checkSlideRefs,
+  compositionUsage,
+  includedClosure,
+  syncSlideRefs,
+} from './refs.js';
 
 export type SlideRow = typeof slides.$inferSelect;
 
@@ -62,7 +72,41 @@ export function mediaIdsOf(content: SlideContent): number[] {
     case 'frame':
     case 'widget':
       return [];
+    case 'composition':
+      return compositionMediaIds(content.config);
   }
+}
+
+/** Media di una composizione: esistono e sono del tipo giusto (errore sul livello). */
+function checkCompositionMedia(db: Tx, config: CompositionConfig): void {
+  const ids = compositionMediaIds(config);
+  if (!ids.length) return;
+  const kinds = new Map(
+    db
+      .select({ id: media.id, kind: media.kind })
+      .from(media)
+      .where(inArray(media.id, ids))
+      .all()
+      .map((r) => [r.id, r.kind]),
+  );
+  const check = (path: string, id: number, kind: 'image' | 'video') => {
+    const found = kinds.get(id);
+    const message = !found
+      ? 'Il media scelto non esiste più'
+      : found !== kind
+        ? kind === 'image'
+          ? "Scegli un'immagine"
+          : 'Scegli un video'
+        : null;
+    if (message) throw new AppError('VALIDATION_ERROR', message, { [path]: [message] });
+  };
+  const bg = config.canvas.background.mediaId;
+  if (bg) check('config.canvas.background.mediaId', bg, 'image');
+  config.layers.forEach((l, i) => {
+    if (l.content.type === 'image' || l.content.type === 'video') {
+      check(`config.layers.${i}.content.mediaId`, l.content.mediaId, l.content.type);
+    }
+  });
 }
 
 /**
@@ -70,6 +114,15 @@ export function mediaIdsOf(content: SlideContent): number[] {
  * restituisce la thumbnail da usare per la slide.
  */
 export function checkContentMedia(db: Tx, content: SlideContent): { thumbPath: string | null } {
+  if (content.type === 'composition') {
+    checkCompositionMedia(db, content.config);
+    // Miniatura: quella dell'immagine di sfondo (lo schema dei livelli lo disegna il client).
+    const bg = content.config.canvas.background.mediaId;
+    const row = bg
+      ? db.select({ thumbPath: media.thumbPath }).from(media).where(eq(media.id, bg)).get()
+      : undefined;
+    return { thumbPath: row?.thumbPath ?? null };
+  }
   const ids = mediaIdsOf(content);
   if (!ids.length) return { thumbPath: null };
   const row = db.select().from(media).where(eq(media.id, ids[0]!)).get();
@@ -120,6 +173,7 @@ export interface NewSlide {
 /** Crea una slide con tag e indice dei media (da usare dentro una transazione). */
 export function insertSlide(db: Tx, s: NewSlide): SlideRow {
   const { thumbPath } = checkContentMedia(db, s.content);
+  checkSlideRefs(db, null, s.content);
   const row = db
     .insert(slides)
     .values({
@@ -134,6 +188,7 @@ export function insertSlide(db: Tx, s: NewSlide): SlideRow {
     .returning()
     .get();
   syncSlideMedia(db, row.id, s.content);
+  syncSlideRefs(db, row.id, s.content);
   setSlideTags(db, row.id, s.tagIds);
   refreshSlideSearchText(db, [row.id]);
   return row;
@@ -220,16 +275,34 @@ export function getSlide(db: Tx, id: number): SlideRow {
 }
 
 function mediaForSlide(db: Tx, slideId: number) {
-  return db
+  return mediaOfSlides(db, [slideId]);
+}
+
+/** Media (distinti) usati dalle slide indicate. */
+export function mediaOfSlides(db: Tx, slideIds: number[]): RenderMediaDto[] {
+  if (!slideIds.length) return [];
+  const rows = db
     .select({ m: media })
     .from(slideMedia)
     .innerJoin(media, eq(media.id, slideMedia.mediaId))
-    .where(eq(slideMedia.slideId, slideId))
-    .all()
-    .map((r) => toRenderMedia(r.m));
+    .where(inArray(slideMedia.slideId, slideIds))
+    .all();
+  return [...new Map(rows.map((r) => [r.m.id, toRenderMedia(r.m)])).values()];
 }
 
-/** Canali che usano le slide indicate (da M6 anche le composizioni). */
+/** Slide indicate più tutte quelle che includono (per renderer e manifest). */
+export function renderBundle(db: Tx, slideIds: number[]) {
+  const ids = [...new Set([...slideIds, ...includedClosure(db, slideIds)])];
+  const rows = ids.length ? db.select().from(slides).where(inArray(slides.id, ids)).all() : [];
+  return {
+    slides: Object.fromEntries(
+      rows.map((r) => [r.id, { id: r.id, type: r.type, config: r.config } as RenderSlideDto]),
+    ),
+    media: Object.fromEntries(mediaOfSlides(db, ids).map((m) => [m.id, m])),
+  };
+}
+
+/** Canali che usano le slide indicate (le composizioni: `compositionUsage`). */
 export function slideUsage(db: Tx, slideIds: number[]) {
   if (!slideIds.length) return [];
   return db
@@ -252,19 +325,31 @@ export function getSlideDetail(db: Db, id: number): SlideDetailDto {
   return {
     ...toSlideDto(row, tagsForSlides(db, [id]).get(id)),
     media: mediaForSlide(db, id),
-    usedBy: slideUsage(db, [id]).map((u) => ({
-      kind: 'channel' as const,
-      id: u.id,
-      name: u.name,
-      count: u.count,
-    })),
+    usedBy: [
+      ...slideUsage(db, [id]).map((u) => ({
+        kind: 'channel' as const,
+        id: u.id,
+        name: u.name,
+        count: u.count,
+      })),
+      ...compositionUsage(db, [id]).map((u) => ({
+        kind: 'composition' as const,
+        id: u.id,
+        name: u.name,
+        count: u.count,
+      })),
+    ],
+    ancestors: ancestorsOf(db, id),
   };
 }
 
 export function getRenderData(db: Db, id: number): RenderDataDto {
   const row = getSlide(db, id);
+  const bundle = renderBundle(db, [id]);
+  delete bundle.slides[id];
   return {
     slide: { id: row.id, type: row.type, config: row.config },
-    media: Object.fromEntries(mediaForSlide(db, id).map((m) => [m.id, m])),
+    media: bundle.media,
+    slides: bundle.slides,
   };
 }

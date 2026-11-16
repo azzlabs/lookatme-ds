@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import {
   dataSourceKey,
+  widgetConfigsOf,
   widgetDataSource,
   type DataSourceRef,
-  type WidgetConfig,
   effectiveDurationMs,
   playsUntilEnd,
   type Manifest,
@@ -24,6 +24,7 @@ import {
 import { getTimezone } from '../../lib/settings.js';
 import { toRenderMedia } from '../media/service.js';
 import { rulesForScreen } from '../schedules/service.js';
+import { includedClosure } from '../slides/refs.js';
 
 type ScreenRow = typeof screens.$inferSelect;
 
@@ -57,18 +58,24 @@ export function loadChannelBundle(db: Db, channelIds: number[], now = Date.now()
     .orderBy(asc(channelSlides.channelId), asc(channelSlides.position), asc(channelSlides.id))
     .all();
 
-  const slideIds = [...new Set(itemRows.map((i) => i.slideId))];
+  // Slide degli elementi più quelle incluse dalle composizioni (anche annidate).
+  const itemSlideIds = [...new Set(itemRows.map((i) => i.slideId))];
+  const slideIds = [...new Set([...itemSlideIds, ...includedClosure(db, itemSlideIds)])];
   const slideRows = slideIds.length
     ? db.select().from(slides).where(inArray(slides.id, slideIds)).all()
     : [];
   const mediaRows = slideIds.length
-    ? db
-        .select({ m: media })
-        .from(slideMedia)
-        .innerJoin(media, eq(media.id, slideMedia.mediaId))
-        .where(inArray(slideMedia.slideId, slideIds))
-        .all()
-        .map((r) => r.m)
+    ? [
+        ...new Map(
+          db
+            .select({ m: media })
+            .from(slideMedia)
+            .innerJoin(media, eq(media.id, slideMedia.mediaId))
+            .where(inArray(slideMedia.slideId, slideIds))
+            .all()
+            .map((r) => [r.m.id, r.m]),
+        ).values(),
+      ]
     : [];
 
   const mediaById = new Map(mediaRows.map((m) => [m.id, m]));
@@ -110,9 +117,10 @@ export function dataSourcesOf(
 ): Record<string, DataSourceRef> {
   const out: Record<string, DataSourceRef> = {};
   for (const s of Object.values(slidesById)) {
-    if (s.type !== 'widget') continue;
-    const ref = widgetDataSource(s.config as WidgetConfig);
-    if (ref) out[dataSourceKey(ref)] = ref;
+    for (const w of widgetConfigsOf(s)) {
+      const ref = widgetDataSource(w);
+      if (ref) out[dataSourceKey(ref)] = ref;
+    }
   }
   return out;
 }

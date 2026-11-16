@@ -1,5 +1,13 @@
 import type { WidgetProps, WordPressData, WordPressPost } from '@lookatme/shared';
 
+/** Famiglie di caratteri disponibili per widget e livelli testo. */
+export const FONTS: Record<'Nunito' | 'system-ui' | 'Georgia' | 'monospace', string> = {
+  Nunito: 'Nunito, system-ui, sans-serif',
+  'system-ui': 'system-ui, -apple-system, "Segoe UI", sans-serif',
+  Georgia: 'Georgia, "Times New Roman", serif',
+  monospace: 'ui-monospace, "SF Mono", Menlo, monospace',
+};
+
 /** Dimensione del testo che entra nel riquadro: il minimo tra i limiti in altezza e in larghezza. */
 export function fitFont(
   w: number,

@@ -128,7 +128,10 @@ Le coordinate in **percentuale** rendono la composizione indipendente dalla riso
 
 Regole:
 
-- Le slide incluse con `type: "slide"` vengono registrate in `slide_refs`; niente cicli; profondità massima 3.
+- Le slide incluse con `type: "slide"` vengono registrate in `slide_refs`; niente cicli; profondità massima 3 (contando sia i livelli sopra sia quelli sotto la slide salvata). Gli errori indicano il livello: `config.layers.<i>.content.slideId`.
+- Il testo dei livelli `text` viene **ricostruito** dal server al salvataggio (e di nuovo dal client prima di disegnarlo) con un sanificatore senza DOM in `shared/` (`sanitizeHtml`): ammessi solo `b, i, u, s, a, br, p, div, ul, ol, li`, nessun attributo tranne `href` http(s)/mailto; il resto diventa testo o viene scartato (`script`, `style`, …).
+- I widget dei livelli sono convalidati con lo schema del widget (errori in `config.layers.<i>.content.props.<campo>`); i media con il tipo giusto (`config.layers.<i>.content.mediaId`, `config.canvas.background.mediaId`).
+- Nei livelli i video non decidono la durata: `playUntilEnd` è ignorato e conta `loop` (attivo di default per i livelli nuovi).
 - Se una slide inclusa è un video con `playUntilEnd`, la durata della composizione **non** cambia (conta quella della composizione).
 - Una slide inclusa di tipo `composition` viene scalata nel riquadro mantenendo le proporzioni della sua tela.
 

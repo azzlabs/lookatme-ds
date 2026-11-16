@@ -14,4 +14,11 @@ export const storage = {
       // ignorato
     }
   },
+  remove(key: string): void {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // ignorato
+    }
+  },
 };

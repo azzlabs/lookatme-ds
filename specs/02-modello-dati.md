@@ -149,7 +149,10 @@ Indice delle slide incluse in una composizione (livelli di tipo `slide`). Serve 
 | --------------------------- | -------------------------------------- |
 | slide_id                    | INTEGER FK → slides ON DELETE CASCADE  |
 | ref_slide_id                | INTEGER FK → slides ON DELETE RESTRICT |
+| count                       | INTEGER — livelli che la includono     |
 | PK (slide_id, ref_slide_id) |                                        |
+
+Eliminando una slide inclusa (con `force`) il server toglie prima i livelli che la includono dalle composizioni, poi la slide.
 
 ### `channels`
 

@@ -34,6 +34,7 @@ import {
   slideUsage,
   syncSlideMedia,
 } from './service.js';
+import { checkSlideRefs, compositionUsage, detachFromCompositions, syncSlideRefs } from './refs.js';
 
 const idParams = z.object({ id: z.coerce.number().int().positive() });
 
@@ -91,6 +92,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
     db.transaction((tx) => {
       const existing = getSlide(tx, id);
       const { thumbPath } = checkContentMedia(tx, content);
+      checkSlideRefs(tx, id, content);
       tx.update(slides)
         .set({
           name: input.name,
@@ -105,6 +107,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
         .where(eq(slides.id, id))
         .run();
       syncSlideMedia(tx, id, content);
+      syncSlideRefs(tx, id, content);
       setSlideTags(tx, id, resolveTagRefs(tx, input, me.id));
       refreshSlideSearchText(tx, [id]);
     });
@@ -144,13 +147,23 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
       .parse(request.query);
     const row = getSlide(db, id);
     const usage = slideUsage(db, [id]);
-    if (usage.length && force !== 'true') {
-      throw new AppError('IN_USE', 'La slide è usata in alcuni canali', {
-        usedBy: usage.map((u) => ({ kind: 'channel', id: u.id, name: u.name, count: u.count })),
+    const inCompositions = compositionUsage(db, [id]);
+    if ((usage.length || inCompositions.length) && force !== 'true') {
+      throw new AppError('IN_USE', 'La slide è usata in canali o composizioni', {
+        usedBy: [
+          ...usage.map((u) => ({ kind: 'channel', id: u.id, name: u.name, count: u.count })),
+          ...inCompositions.map((u) => ({
+            kind: 'composition',
+            id: u.id,
+            name: u.name,
+            count: u.count,
+          })),
+        ],
       });
     }
     db.transaction((tx) => {
       tx.delete(channelSlides).where(eq(channelSlides.slideId, id)).run();
+      detachFromCompositions(tx, [id]);
       tx.delete(slides).where(eq(slides.id, id)).run();
     });
     if (usage.length) realtime.dataChanged('channels');
@@ -255,7 +268,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
         break;
 
       case 'delete': {
-        const usage = slideUsage(db, targets);
+        const usage = [...slideUsage(db, targets), ...compositionUsage(db, targets)];
         const used = new Set(usage.map((u) => u.slideId));
         let deletable = targets;
         if (!action.force && used.size) {
@@ -269,12 +282,16 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
               .map((r) => [r.id, r.name]),
           );
           for (const id of used) {
-            result.skipped.push({ id, reason: `"${names.get(id)}" è usata in almeno un canale` });
+            result.skipped.push({
+              id,
+              reason: `"${names.get(id)}" è usata in un canale o in una composizione`,
+            });
           }
         }
         if (deletable.length) {
           db.transaction((tx) => {
             tx.delete(channelSlides).where(inArray(channelSlides.slideId, deletable)).run();
+            detachFromCompositions(tx, deletable);
             tx.delete(slides).where(inArray(slides.id, deletable)).run();
           });
         }
@@ -348,6 +365,7 @@ function duplicateSlides(ctx: AppContext, ids: number[], suffix: string, userId:
         .returning()
         .get();
       syncSlideMedia(tx, copy.id, { type: s.type, config: s.config } as SlideContent);
+      syncSlideRefs(tx, copy.id, { type: s.type, config: s.config } as SlideContent);
       setSlideTags(
         tx,
         copy.id,

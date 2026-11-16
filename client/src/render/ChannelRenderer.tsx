@@ -47,6 +47,8 @@ interface Slot {
   /** Copia di slide e media al momento della creazione: un nuovo manifest vale dalla slide successiva. */
   slide: RenderSlideDto;
   media: Record<number, RenderMediaDto>;
+  /** Slide incluse dalle composizioni. */
+  slides: Record<number, RenderSlideDto>;
   phase: 'loading' | 'shown' | 'leaving';
 }
 
@@ -140,6 +142,7 @@ export function ChannelRenderer({
       item,
       slide: sl[item.slideId]!,
       media: md,
+      slides: sl,
       phase: 'loading',
     };
     setSlots((list) => [...list.filter((s) => s.phase === 'shown'), slot]);
@@ -291,6 +294,7 @@ export function ChannelRenderer({
               <SlideRenderer
                 slide={slot.slide}
                 media={slot.media}
+                slides={slot.slides}
                 active={slot.phase === 'shown'}
                 preview={preview}
                 onReady={() => void reveal(slot.key)}

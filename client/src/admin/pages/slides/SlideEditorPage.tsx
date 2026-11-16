@@ -22,16 +22,7 @@ import {
   type VideoConfig,
 } from '@lookatme/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  ArrowLeft,
-  CircleCheck,
-  Copy,
-  Monitor,
-  Save,
-  ShieldAlert,
-  Smartphone,
-  Trash2,
-} from 'lucide-react';
+import { ArrowLeft, Copy, Monitor, Save, Smartphone, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useBlocker, useNavigate, useParams } from 'react-router';
 import { ApiClientError, apiFetch } from '../../../lib/api.js';
@@ -52,20 +43,10 @@ import { Spinner } from '../../../ui/Spinner.js';
 import { TagInput, toTagRefs, type TagChoice } from '../../../ui/Tags.js';
 import { useToast } from '../../../ui/Toast.js';
 import { MediaPicker } from '../media/MediaPicker.js';
-import { msToSec, secToMs } from './slideMeta.js';
+import { CompositionEditorPage } from './composition/CompositionEditorPage.js';
+import { FrameCheckButton } from './FrameCheckButton.js';
+import { msToSec, POSITIONS, secToMs } from './slideMeta.js';
 import { WidgetPropsForm } from './WidgetPropsForm.js';
-
-const POSITIONS = [
-  ['center', 'Centro'],
-  ['top', 'Alto'],
-  ['bottom', 'Basso'],
-  ['left', 'Sinistra'],
-  ['right', 'Destra'],
-  ['top left', 'Alto a sinistra'],
-  ['top right', 'Alto a destra'],
-  ['bottom left', 'Basso a sinistra'],
-  ['bottom right', 'Basso a destra'],
-] as const;
 
 type AnyConfig = Partial<ImageConfig & VideoConfig & FrameConfig> & {
   widget?: WidgetId;
@@ -90,6 +71,8 @@ function defaultConfig(type: SlideType): AnyConfig {
       return { ...frameConfigSchema.partial({ url: true }).parse({}), url: '' };
     case 'widget':
       return defaultWidgetConfig('clock') as AnyConfig;
+    case 'composition':
+      return {};
   }
 }
 
@@ -128,6 +111,10 @@ export function SlideEditorPage() {
   if (editing && query.error) return <Alert tone="danger">{errorMessage(query.error)}</Alert>;
 
   const detail = query.data;
+  // Le composizioni hanno un editor dedicato a pagina intera.
+  if (detail?.type === 'composition' || (!editing && type === 'composition')) {
+    return <CompositionEditorPage detail={detail ?? null} />;
+  }
   const initial: FormState = detail
     ? {
         name: detail.name,
@@ -234,8 +221,8 @@ function SlideEditor({
       if (err instanceof ApiClientError && err.code === 'IN_USE') {
         const names = usedBy.map((u) => u.name).join(', ');
         const ok = await confirm({
-          title: 'La slide è usata nei canali',
-          message: `È presente in: ${names}. Vuoi toglierla dai canali ed eliminarla?`,
+          title: 'La slide è usata altrove',
+          message: `È presente in: ${names}. Vuoi toglierla da canali e composizioni ed eliminarla?`,
           confirmLabel: 'Togli ed elimina',
           variant: 'danger',
         });
@@ -715,11 +702,19 @@ function SlideEditor({
                     {usedBy.map((u) => (
                       <li key={`${u.kind}-${u.id}`}>
                         <Link
-                          to={`/admin/channels/${u.id}`}
+                          to={
+                            u.kind === 'channel'
+                              ? `/admin/channels/${u.id}`
+                              : `/admin/slides/${u.id}`
+                          }
                           className="text-primary hover:underline"
                         >
                           {u.name}
                         </Link>
+                        <span className="text-gray-500">
+                          {' '}
+                          · {u.kind === 'channel' ? 'canale' : 'composizione'}
+                        </span>
                         {u.count > 1 && <span className="text-gray-500"> ({u.count} volte)</span>}
                       </li>
                     ))}
@@ -758,52 +753,6 @@ function SlideEditor({
       >
         Hai modifiche non salvate a questa slide. Vuoi uscire comunque?
       </Modal>
-    </>
-  );
-}
-
-/** Verifica se la pagina si lascia mostrare dentro una slide (X-Frame-Options / CSP). */
-function FrameCheckButton({ url }: { url: string }) {
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const [loading, setLoading] = useState(false);
-  const valid = /^https?:\/\/.+/i.test(url);
-  const check = async () => {
-    setLoading(true);
-    try {
-      const r = await apiFetch<{ reachable: boolean; embeddable: boolean; reason: string }>(
-        `/api/widgets/check-frame?url=${encodeURIComponent(url)}`,
-      );
-      setResult({
-        ok: r.reachable && r.embeddable,
-        text: r.reachable && r.embeddable ? 'La pagina può essere mostrata.' : r.reason,
-      });
-    } catch (err) {
-      setResult({ ok: false, text: errorMessage(err) });
-    } finally {
-      setLoading(false);
-    }
-  };
-  const Icon = result?.ok ? CircleCheck : ShieldAlert;
-  return (
-    <>
-      <Button
-        variant="light"
-        loading={loading}
-        disabled={!valid}
-        onClick={() => void check()}
-        title={result?.text}
-      >
-        Verifica
-      </Button>
-      {result && (
-        <span
-          role="status"
-          title={result.text}
-          className={cn('flex items-center', result.ok ? 'text-success' : 'text-warning')}
-        >
-          <Icon className="size-5" aria-label={result.text} />
-        </span>
-      )}
     </>
   );
 }

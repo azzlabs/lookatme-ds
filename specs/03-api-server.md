@@ -138,17 +138,17 @@ Gli URL dei media sono pubblici ma non indovinabili (UUID): il player li carica 
 
 ## Slide
 
-| Metodo | Path                          | Ruolo | Note                                                                                |
-| ------ | ----------------------------- | ----- | ----------------------------------------------------------------------------------- |
-| GET    | `/api/slides`                 | V     | lista; ogni elemento include `tags` e `channelCount`                                |
-| POST   | `/api/slides`                 | E     |                                                                                     |
-| GET    | `/api/slides/:id`             | V     | include `tags` e `usedBy` (canali, composizioni)                                    |
-| PUT    | `/api/slides/:id`             | E     | sostituisce `config` (validata per tipo) e `tagIds`                                 |
-| POST   | `/api/slides/:id/duplicate`   | E     |                                                                                     |
-| POST   | `/api/slides/:id/thumbnail`   | E     | upload PNG/WebP generato dal client                                                 |
-| DELETE | `/api/slides/:id`             | E     | `409 IN_USE` se usata; `?force=true` la rimuove anche dai canali                    |
-| GET    | `/api/slides/:id/render-data` | V     | slide con i riferimenti risolti (media, slide incluse): stesso formato del manifest |
-| POST   | `/api/slides/bulk`            | E     | vedi sotto                                                                          |
+| Metodo | Path                          | Ruolo | Note                                                                                                                                 |
+| ------ | ----------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/slides`                 | V     | lista; ogni elemento include `tags` e `channelCount`                                                                                 |
+| POST   | `/api/slides`                 | E     |                                                                                                                                      |
+| GET    | `/api/slides/:id`             | V     | include `tags`, `usedBy` (canali, composizioni) e `ancestors` (composizioni che la includono, anche indirettamente: non includibili) |
+| PUT    | `/api/slides/:id`             | E     | sostituisce `config` (validata per tipo) e `tagIds`                                                                                  |
+| POST   | `/api/slides/:id/duplicate`   | E     |                                                                                                                                      |
+| POST   | `/api/slides/:id/thumbnail`   | E     | upload PNG/WebP generato dal client                                                                                                  |
+| DELETE | `/api/slides/:id`             | E     | `409 IN_USE` se usata in canali o composizioni; `?force=true` la toglie da entrambi (i livelli che la includono vengono eliminati)   |
+| GET    | `/api/slides/:id/render-data` | V     | `{ slide, media, slides }`: la slide, i media e le slide incluse (anche annidate), nello stesso formato del manifest                 |
+| POST   | `/api/slides/bulk`            | E     | vedi sotto                                                                                                                           |
 
 ### Azioni bulk sulle slide (`POST /api/slides/bulk`)
 
