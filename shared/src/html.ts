@@ -1,10 +1,10 @@
 /**
- * Sanificazione del testo formattato dei livelli testo (vedi specs/08-slide.md#composition).
+ * Sanitization of the formatted text of text layers (see specs/08-slides.md#composition).
  *
- * Non si "ripulisce" l'HTML ricevuto: lo si **ricostruisce** da zero. Il testo viene sempre
- * escapato e si riemettono solo i tag ammessi, senza attributi tranne `href` (http, https,
- * mailto) sui link. Qualunque cosa non riconosciuta diventa testo. Funziona senza DOM, quindi
- * identica sul server (al salvataggio) e sul client (prima di disegnare).
+ * The received HTML is not "cleaned up": it is **rebuilt** from scratch. Text is always
+ * escaped and only allowed tags are emitted again, with no attributes except `href` (http,
+ * https, mailto) on links. Anything unrecognized becomes text. It works without a DOM, so it
+ * behaves identically on the server (on save) and on the client (before drawing).
  */
 
 const ALLOWED = new Set([
@@ -23,7 +23,7 @@ const ALLOWED = new Set([
   'li',
 ]);
 const VOID = new Set(['br']);
-/** Il contenuto di questi elementi viene scartato del tutto. */
+/** The content of these elements is discarded entirely. */
 const DROP_CONTENT = new Set([
   'script',
   'style',
@@ -56,7 +56,7 @@ function decodeAttr(s: string): string {
     .replace(/&amp;/g, '&');
 }
 
-/** Link ammessi: solo http(s) e mailto, senza caratteri di controllo. */
+/** Allowed links: http(s) and mailto only, without control characters. */
 export function safeHref(raw: string): string | null {
   // eslint-disable-next-line no-control-regex
   const v = decodeAttr(raw).replace(/[\u0000- \u007f-\u009f]/g, '');
@@ -76,7 +76,7 @@ export function sanitizeHtml(input: string): string {
   const stack: string[] = [];
   let dropping: string | null = null;
   let last = 0;
-  // Commenti, CDATA e dichiarazioni vengono rimossi prima (non sono mai contenuto utile).
+  // Comments, CDATA and declarations are removed first (they are never useful content).
   const src = input.replace(
     /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<![^>]*>?|<\?[^>]*>?/g,
     '',
@@ -101,7 +101,7 @@ export function sanitizeHtml(input: string): string {
     }
     if (!ALLOWED.has(name)) continue;
 
-    // Le varianti equivalenti si normalizzano.
+    // Equivalent variants are normalized.
     const tag = name === 'strong' ? 'b' : name === 'em' ? 'i' : name;
     if (VOID.has(tag)) {
       if (!closing) out += '<br>';
@@ -110,7 +110,7 @@ export function sanitizeHtml(input: string): string {
     if (closing) {
       const at = stack.lastIndexOf(tag);
       if (at === -1) continue;
-      // Chiude anche i tag rimasti aperti dentro questo.
+      // Also closes the tags left open inside this one.
       while (stack.length > at) out += `</${stack.pop()}>`;
       continue;
     }
@@ -130,7 +130,7 @@ export function sanitizeHtml(input: string): string {
   return out;
 }
 
-/** Testo semplice (per la ricerca e i nomi automatici). */
+/** Plain text (for search and automatic names). */
 export function htmlToText(html: string): string {
   return decodeAttr(
     html

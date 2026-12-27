@@ -1,4 +1,4 @@
-/* Testo formattato dei livelli testo: annulla il reset di Tailwind per elenchi e paragrafi. */
+/* Formatted text of text layers: undoes Tailwind's reset for lists and paragraphs. */
 .lam-text p,
 .lam-text div {
   margin: 0;

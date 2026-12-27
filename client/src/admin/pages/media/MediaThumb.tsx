@@ -2,7 +2,7 @@ import type { MediaDto } from '@lookatme/shared';
 import { Film, Image as ImageIcon } from 'lucide-react';
 import { cn } from '../../../lib/cn.js';
 
-/** Anteprima quadrata di un media (thumbnail o icona del tipo). */
+/** Square preview of a media item (thumbnail or type icon). */
 export function MediaThumb({
   media,
   className,

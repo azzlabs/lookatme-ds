@@ -76,9 +76,9 @@ export interface IngestOptions {
 }
 
 /**
- * Registra un file caricato come media: controlla il tipo dal contenuto, evita i
- * duplicati (stesso checksum), lo sposta in `media/`, legge le dimensioni e crea la thumbnail.
- * Il file temporaneo viene sempre consumato (spostato o rimosso).
+ * Registers an uploaded file as media: checks the type from the content, avoids
+ * duplicates (same checksum), moves it to `media/`, reads the dimensions and creates the thumbnail.
+ * The temporary file is always consumed (moved or removed).
  */
 export async function ingestFile(
   db: Db,
@@ -234,7 +234,7 @@ export function getMediaDetail(db: Db, id: number): MediaDetailDto {
   return { ...toMediaDto(row, usedBy.length), usedBy };
 }
 
-/** Elimina record e file. Il chiamante deve aver verificato che il media non sia in uso. */
+/** Deletes record and files. The caller must have verified that the media is not in use. */
 export async function deleteMediaRows(db: Db, config: Config, rows: MediaRow[]): Promise<void> {
   if (!rows.length) return;
   db.delete(media)

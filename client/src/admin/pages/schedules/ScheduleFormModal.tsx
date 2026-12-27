@@ -24,7 +24,7 @@ import { Modal } from '../../../ui/Modal.js';
 import { useChannelOptions } from '../screens/screenMeta.js';
 
 export interface ScheduleDraft {
-  /** Regola esistente da modificare, oppure valori iniziali di una nuova. */
+  /** Existing rule to edit, or initial values of a new one. */
   rule?: ScheduleDto;
   screenId?: number;
   initial?: Partial<ScheduleInput>;
@@ -63,7 +63,7 @@ function toForm(d: ScheduleDraft): FormState {
   };
 }
 
-/** Creazione e modifica di una regola di programmazione. */
+/** Creation and editing of a schedule rule. */
 export function ScheduleFormModal({
   draft,
   onClose,
@@ -83,7 +83,7 @@ export function ScheduleFormModal({
   const [form, setForm] = useState<FormState | null>(null);
   const [lastDraft, setLastDraft] = useState<ScheduleDraft | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  // Inizializza il form ogni volta che si apre per una regola diversa.
+  // Initializes the form every time it opens for a different rule.
   if (draft !== lastDraft) {
     setLastDraft(draft);
     setForm(draft ? toForm(draft) : null);

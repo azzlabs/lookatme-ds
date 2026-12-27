@@ -124,7 +124,7 @@ describe('importazione PDF', () => {
     const media = (
       await editor.get(`/api/media?importId=${imp.id}&sort=createdAt&order=asc`)
     ).json();
-    // Pagina orizzontale A4 → larghezza 1527/1528; verticale → altezza 1080.
+    // A4 landscape page → width 1527/1528; portrait → height 1080.
     expect(media.items[0]).toMatchObject({ mime: 'image/webp', height: 1080 });
     expect(media.items[0].width).toBeGreaterThan(1500);
     expect(media.items[1]).toMatchObject({ height: 1080 });
@@ -170,7 +170,7 @@ describe('annullamento ed eliminazione', () => {
     expect((await editor.delete(`/api/imports/${imp.id}?deleteContent=true`)).statusCode).toBe(204);
     expect((await editor.get('/api/slides')).json().total).toBe(0);
     expect((await editor.get('/api/media')).json().total).toBe(0);
-    // Il tag resta: può servire ad altre slide.
+    // The tag stays: other slides may need it.
     expect((await editor.get('/api/tags')).json().total).toBe(1);
   });
 });
@@ -181,12 +181,12 @@ describe('ripresa dopo un riavvio', () => {
     await editor.upload(`/api/imports/${imp.id}/files`, [
       { filename: 'a.png', content: await makePng(44, 44) },
     ]);
-    // Simula un riavvio: avvio senza mettere in coda, poi resumePending().
+    // Simulates a restart: start without queueing, then resumePending().
     await t.ctx.importRunner.stop();
     await editor.post(`/api/imports/${imp.id}/start`);
     expect((await editor.get(`/api/imports/${imp.id}`)).json().status).toBe('queued');
 
-    // Nuovo runner come all'avvio del server.
+    // New runner, as at server startup.
     const { ImportRunner } = await import('./runner.js');
     const runner = new ImportRunner({
       db: t.db,

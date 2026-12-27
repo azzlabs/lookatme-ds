@@ -2,9 +2,9 @@ import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 import { ApiClientError } from './api.js';
 
 /**
- * Riporta sui campi del form gli errori di validazione del server
- * (`details: { campo: [messaggi] }`). Restituisce il messaggio generale
- * da mostrare se l'errore non riguarda campi specifici.
+ * Maps the server's validation errors onto the form fields
+ * (`details: { field: [messages] }`). Returns the general message
+ * to show if the error doesn't concern specific fields.
  */
 export function applyServerErrors<T extends FieldValues>(
   err: unknown,

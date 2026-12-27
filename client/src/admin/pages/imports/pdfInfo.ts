@@ -1,6 +1,6 @@
 /**
- * Numero di pagine di un PDF letto nel browser con pdf.js,
- * caricato solo quando serve (non pesa sul resto della dashboard).
+ * Number of pages of a PDF read in the browser with pdf.js,
+ * loaded only when needed (it doesn't weigh on the rest of the dashboard).
  */
 export async function countPdfPages(file: File): Promise<number> {
   const [pdfjs, worker] = await Promise.all([

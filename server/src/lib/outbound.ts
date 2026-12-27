@@ -4,10 +4,10 @@ import { Agent, fetch as undiciFetch, type Response } from 'undici';
 import { AppError } from './errors.js';
 
 /**
- * Richieste verso servizi esterni (meteo, feed, WordPress, verifica delle pagine web).
- * Protezione anti-SSRF: solo http/https, nessun indirizzo privato, locale o riservato
- * (controllato sull'IP effettivamente risolto a ogni connessione e a ogni redirect),
- * tempo massimo e dimensione massima della risposta.
+ * Requests to external services (weather, feeds, WordPress, web page checks).
+ * Anti-SSRF protection: http/https only, no private, local or reserved addresses
+ * (checked on the IP actually resolved on every connection and every redirect),
+ * maximum time and maximum response size.
  */
 
 const blocked = new BlockList();
@@ -36,7 +36,7 @@ for (const [net, prefix] of [
   blocked.addSubnet(net, prefix, 'ipv6');
 }
 
-/** True se l'indirizzo è privato, locale o riservato. */
+/** True if the address is private, local or reserved. */
 export function isPrivateAddress(address: string): boolean {
   const family = isIP(address);
   if (family === 4) return blocked.check(address, 'ipv4');
@@ -59,9 +59,9 @@ export interface OutboundResponse {
   status: number;
   url: string;
   headers: Headers;
-  /** Corpo come testo UTF-8. */
+  /** Body as UTF-8 text. */
   body: string;
-  /** Corpo grezzo (per immagini e altri file binari). */
+  /** Raw body (for images and other binary files). */
   bytes?: Buffer;
 }
 
@@ -83,7 +83,7 @@ function checkUrl(raw: string, allowPrivate: boolean): URL {
     throw new AppError('VALIDATION_ERROR', 'Sono ammessi solo indirizzi http e https');
   }
   if (url.username || url.password) throw new AppError('VALIDATION_ERROR', 'Indirizzo non valido');
-  // Gli IP scritti nell'indirizzo non passano dalla risoluzione DNS: si controllano qui.
+  // IPs written in the address don't go through DNS resolution: they are checked here.
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (!allowPrivate && isIP(host) && isPrivateAddress(host)) {
     throw new AppError('VALIDATION_ERROR', 'Indirizzo non consentito (rete privata o locale)');
@@ -94,7 +94,7 @@ function checkUrl(raw: string, allowPrivate: boolean): URL {
 function createAgent(allowPrivate: boolean): Agent {
   return new Agent({
     connect: {
-      // Ogni connessione verifica l'IP risolto: impedisce anche il DNS rebinding.
+      // Every connection checks the resolved IP: this also prevents DNS rebinding.
       lookup: (hostname, options, callback) => {
         dns.lookup(hostname, { all: true }, (err, addresses) => {
           if (err) return callback(err, '', 0);
@@ -125,7 +125,7 @@ async function readLimited(res: Response, maxBytes: number): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-/** Crea la funzione per le richieste esterne con le protezioni indicate. */
+/** Creates the function for outbound requests with the given protections. */
 export function createFetcher(options: OutboundOptions): Fetcher {
   const agent = createAgent(options.allowPrivate);
   return async (raw, opts = {}) => {

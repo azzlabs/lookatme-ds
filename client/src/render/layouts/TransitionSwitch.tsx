@@ -3,8 +3,8 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { runTransition } from '../transitions.js';
 
 /**
- * Mostra `children`; quando `id` cambia, il contenuto precedente resta il tempo
- * della transizione verso il nuovo (pagine della griglia, celle a rotazione).
+ * Shows `children`; when `id` changes, the previous content stays for the duration
+ * of the transition to the new one (grid pages, rotating cells).
  */
 export function TransitionSwitch({
   id,
@@ -41,7 +41,7 @@ export function TransitionSwitch({
     return () => {
       cancelled = true;
     };
-    // La transizione parte solo quando cambia il contenuto.
+    // The transition starts only when the content changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current.id]);
 

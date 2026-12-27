@@ -70,7 +70,7 @@ describe('login', () => {
     const cookie = res.cookies.find((c) => c.name === 'lam_sid')!;
     expect(cookie.httpOnly).toBe(true);
     expect(cookie.sameSite).toBe('Lax');
-    expect(cookie.expires).toBeUndefined(); // senza "Ricordami" è un cookie di sessione
+    expect(cookie.expires).toBeUndefined(); // without "Remember me" it is a session cookie
   });
 
   it('con "Ricordami" il cookie ha una scadenza', async () => {

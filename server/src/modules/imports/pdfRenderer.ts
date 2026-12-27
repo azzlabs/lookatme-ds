@@ -2,7 +2,7 @@ import path from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { SERVER_ROOT } from '../../lib/paths.js';
 
-/** Percorso del worker: sorgente .ts in sviluppo/test, bundle .js in produzione. */
+/** Worker path: .ts source in development/tests, .js bundle in production. */
 function workerPath(): string {
   return import.meta.url.endsWith('.ts')
     ? path.join(SERVER_ROOT, 'src', 'modules', 'imports', 'pdfWorker.ts')
@@ -17,8 +17,8 @@ type Reply =
 export class PdfError extends Error {}
 
 /**
- * Renderizza un PDF pagina per pagina in un worker thread,
- * così il server resta reattivo anche con documenti grandi.
+ * Renders a PDF page by page in a worker thread,
+ * so the server stays responsive even with large documents.
  */
 export class PdfRenderer {
   private readonly worker: Worker;
@@ -72,7 +72,7 @@ export class PdfRenderer {
     if (this.exited) return;
     const exited = new Promise<void>((resolve) => this.worker.once('exit', () => resolve()));
     this.worker.postMessage({ type: 'close' });
-    // Se il worker non si chiude da solo entro poco, lo si termina.
+    // If the worker doesn't exit by itself shortly, it is terminated.
     const timer = setTimeout(() => void this.worker.terminate(), 2000);
     await exited;
     clearTimeout(timer);

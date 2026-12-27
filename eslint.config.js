@@ -32,12 +32,12 @@ export default tseslint.config(
     },
   },
   {
-    // Service Worker del player: JavaScript semplice servito così com'è.
+    // Player Service Worker: plain JavaScript served as is.
     files: ['client/public/**/*.js'],
     languageOptions: { globals: globals.serviceworker },
   },
   {
-    // Librerie di hook e componenti: esportano volutamente entrambi.
+    // Hook and component libraries: they deliberately export both.
     files: ['client/src/lib/**/*.{ts,tsx}', 'client/src/ui/**/*.{ts,tsx}'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },

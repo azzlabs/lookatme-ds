@@ -57,7 +57,7 @@ const ok = (body: unknown, headers: Record<string, string> = {}): OutboundRespon
   body: typeof body === 'string' ? body : JSON.stringify(body),
 });
 
-/** Servizi esterni finti: conta le richieste per URL. */
+/** Fake external services: counts requests per URL. */
 function fakeFetcher(overrides: Record<string, () => OutboundResponse> = {}) {
   const calls: string[] = [];
   let temperature = 12;
@@ -113,7 +113,7 @@ describe('richieste esterne', () => {
     await expect(fetcher('http://127.0.0.1:3000/api/health')).rejects.toThrow(/non consentito/);
     await expect(fetcher('http://[::1]/')).rejects.toThrow(/non consentito/);
     await expect(fetcher('file:///etc/passwd')).rejects.toThrow(/http e https/);
-    // Nome che risolve su un indirizzo locale: bloccato al momento della connessione.
+    // Name that resolves to a local address: blocked at connection time.
     await expect(fetcher('http://localhost:3999/')).rejects.toThrow(/non consentito/);
   });
 });
@@ -196,14 +196,14 @@ describe('gestore delle sorgenti', () => {
 
     now += 5 * 60_000;
     await m.get(weather);
-    expect(calls).toHaveLength(1); // ancora valida (15 minuti)
+    expect(calls).toHaveLength(1); // still valid (15 minutes)
 
-    // Nessuno la usa: il tick non la aggiorna.
+    // Nobody uses it: the tick doesn't refresh it.
     now += 20 * 60_000;
     await m.tick();
     expect(calls).toHaveLength(1);
 
-    // Un player la usa: dopo la scadenza il tick la aggiorna e notifica.
+    // A player uses it: after expiry the tick refreshes it and notifies.
     const player = {};
     m.subscribe(player, [weather]);
     await m.get(weather);
@@ -288,7 +288,7 @@ describe('integrazione', () => {
         'wordpress:categories=&count=3&refreshMinutes=10&search=&site=https://blog.it',
       ]);
 
-      // Il player riceve i dati subito dopo il welcome, senza chiederli.
+      // The player receives the data right after the welcome, without asking.
       const ws: WebSocket = await t.app.injectWS(`/api/ws/player?key=${screen.publicKey}`);
       const received = new Promise<{ type: string; key: string; data: WordPressData }>((resolve) =>
         ws.on('message', (d) => {
@@ -312,7 +312,7 @@ describe('integrazione', () => {
       expect(msg.data.posts[0]?.title).toBe('Inaugurata la nuova sede – foto');
       ws.terminate();
 
-      // L'anteprima in dashboard usa la stessa cache: nessuna nuova richiesta.
+      // The dashboard preview uses the same cache: no new request.
       const before = calls.length;
       const rest = await editor.get(
         '/api/widgets/data/wordpress?site=https://blog.it&count=3&categories=&search=&refreshMinutes=10',

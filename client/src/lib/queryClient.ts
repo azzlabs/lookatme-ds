@@ -6,7 +6,7 @@ export const ME_QUERY_KEY = ['auth', 'me'] as const;
 export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (err, query) => {
-      // Sessione scaduta durante l'uso: si ricarica l'utente, le guardie portano al login.
+      // Session expired during use: reload the user, the guards lead to login.
       if (
         err instanceof ApiClientError &&
         err.status === 401 &&

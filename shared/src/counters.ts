@@ -2,21 +2,21 @@ import { z } from 'zod';
 import { listQuerySchema } from './api.js';
 
 /**
- * Contatori "chiama numero" (vedi specs/14-contatori.md): un numero che gli operatori
- * fanno avanzare da una pagina dedicata, mostrato sugli schermi dal widget `counter`.
+ * "Call number" counters (see specs/14-counters.md): a number that operators
+ * advance from a dedicated page, shown on screens by the `counter` widget.
  */
 
 export const COUNTER_LABEL_MAX = 40;
-/** Chiamate conservate per contatore (le più vecchie si eliminano). */
+/** Calls kept per counter (the oldest are deleted). */
 export const COUNTER_HISTORY_LIMIT = 500;
-/** Chiamate inviate ai widget (lo storico ne mostra al massimo 20). */
+/** Calls sent to widgets (the history shows at most 20). */
 export const COUNTER_WIDGET_CALLS = 20;
 
 export const counterInputSchema = z.object({
   name: z.string().trim().min(1, 'Il nome è obbligatorio').max(100, 'Massimo 100 caratteri'),
-  /** Registra chi ha chiamato quale numero. */
+  /** Records who called which number. */
   keepHistory: z.boolean().default(true),
-  /** Dopo questo numero si riparte da 1 (es. 99); null = nessun limite. */
+  /** After this number it starts again from 1 (e.g. 99); null = no limit. */
   wrapAt: z.number().int().min(1, 'Minimo 1').max(999_999).nullable().default(null),
 });
 export type CounterInput = z.input<typeof counterInputSchema>;
@@ -26,7 +26,7 @@ export const counterResetSchema = z.object({
   clearHistory: z.boolean().default(false),
 });
 
-/** Azione dalla pagina dell'operatore: la targhetta è quella impostata sul dispositivo. */
+/** Action from the operator page: the label is the one set on the device. */
 export const counterActionSchema = z.object({
   label: z
     .string()
@@ -44,7 +44,7 @@ export type CounterCallsQuery = z.output<typeof counterCallsQuerySchema>;
 export interface CounterCallDto {
   id: number;
   number: number;
-  /** Targhetta di chi ha chiamato (es. "Sportello 2"). */
+  /** Label of whoever called (e.g. "Sportello 2"). */
   label: string;
   at: number;
 }
@@ -55,7 +55,7 @@ export interface CounterDto {
   value: number;
   keepHistory: boolean;
   wrapAt: number | null;
-  /** Token della pagina dell'operatore (`/call/<token>`). */
+  /** Token of the operator page (`/call/<token>`). */
   publicToken: string;
   lastCall: CounterCallDto | null;
   callCount: number;
@@ -63,33 +63,33 @@ export interface CounterDto {
   updatedAt: number;
 }
 
-/** Stato mostrato alla pagina dell'operatore (niente token né dati amministrativi). */
+/** State shown to the operator page (no token or administrative data). */
 export interface CounterOperatorState {
   name: string;
   value: number;
-  /** Il numero che verrà chiamato premendo il tasto (tiene conto del ritorno a 1). */
+  /** The number that will be called by pressing the button (accounts for wrapping to 1). */
   next: number;
   lastCall: CounterCallDto | null;
   updatedAt: number;
 }
 
-/** Dati della sorgente `counter` per i widget. */
+/** Data of the `counter` source for widgets. */
 export interface CounterData {
   id: number;
   name: string;
   value: number;
   updatedAt: number;
-  /** Dalla più recente. */
+  /** Most recent first. */
   calls: { number: number; label: string; at: number }[];
 }
 
-/** Messaggi server → pagina dell'operatore (`/api/ws/call`). */
+/** Server → operator page messages (`/api/ws/call`). */
 export type CounterServerMessage = { type: 'state'; state: CounterOperatorState };
 
-/** Numero con le cifre minime (es. 7 con 3 cifre → "007"). */
+/** Number with minimum digits (e.g. 7 with 3 digits → "007"). */
 export const formatCounterNumber = (n: number, digits = 0) =>
   digits > 0 ? String(n).padStart(digits, '0') : String(n);
 
-/** Prossimo numero, con il ritorno a 1 dopo `wrapAt`. */
+/** Next number, wrapping to 1 after `wrapAt`. */
 export const nextCounterValue = (value: number, wrapAt: number | null) =>
   wrapAt !== null && value >= wrapAt ? 1 : value + 1;

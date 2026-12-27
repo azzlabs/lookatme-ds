@@ -7,7 +7,7 @@ import type { UploadItem } from '../../../ui/Upload.js';
 
 let seq = 0;
 
-/** Coda di caricamento dei media: un file per richiesta, 3 in parallelo, con avanzamento. */
+/** Media upload queue: one file per request, 3 in parallel, with progress. */
 export function useMediaUpload(onUploaded?: (media: UploadedMediaDto) => void) {
   const qc = useQueryClient();
   const [items, setItems] = useState<UploadItem[]>([]);

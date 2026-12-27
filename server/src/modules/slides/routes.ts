@@ -42,7 +42,7 @@ const idParams = z.object({ id: z.coerce.number().int().positive() });
 export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { db, realtime } = ctx;
 
-  /** Miniatura delle pagine web, in background (non rallenta il salvataggio). */
+  /** Web page thumbnails, in the background (doesn't slow down saving). */
   const pending = new Set<Promise<void>>();
   const updateFrameThumb = (id: number, content: SlideContent) => {
     if (content.type !== 'frame') return;
@@ -54,7 +54,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
     ).finally(() => pending.delete(task));
     pending.add(task);
   };
-  // Alla chiusura si aspettano le miniature in corso (usano il database).
+  // On close, wait for thumbnails in progress (they use the database).
   app.addHook('onClose', async () => {
     await Promise.allSettled([...pending]);
   });
@@ -132,7 +132,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
           type: content.type,
           config: content.config,
           defaultDurationMs: input.defaultDurationMs,
-          // Pagine web: la miniatura resta finché l'indirizzo non cambia (poi si rigenera).
+          // Web pages: the thumbnail stays until the address changes (then it is regenerated).
           thumbPath: content.type === 'frame' ? (sameFrame ? existing.thumbPath : null) : thumbPath,
           updatedAt: Date.now(),
         })
@@ -222,7 +222,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
     const result: BulkResult = { affected: 0, skipped: [] };
     if (!ids.length) return result;
 
-    // Gli id restano nell'ordine della selezione (importante per l'aggiunta ai canali in M3).
+    // Ids stay in selection order (important for adding to channels in M3).
     const existing = new Set(
       db
         .select({ id: slides.id })
@@ -381,7 +381,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
   });
 }
 
-/** Duplica le slide con tag e media; restituisce i nuovi id nello stesso ordine. */
+/** Duplicates slides with tags and media; returns the new ids in the same order. */
 function duplicateSlides(ctx: AppContext, ids: number[], suffix: string, userId: number): number[] {
   const { db } = ctx;
   return db.transaction((tx) => {

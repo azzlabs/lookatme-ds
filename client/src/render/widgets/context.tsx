@@ -11,7 +11,7 @@ import {
 export function RenderEnvProvider({ value, children }: { value: RenderEnv; children: ReactNode }) {
   return <EnvContext value={value}>{children}</EnvContext>;
 }
-/** Player: i dati arrivano via WebSocket e vengono passati così come sono. */
+/** Player: data arrives via WebSocket and is passed on as is. */
 export function StaticWidgetDataProvider({
   data,
   children,
@@ -26,7 +26,7 @@ export function StaticWidgetDataProvider({
   return <DataContext value={value}>{children}</DataContext>;
 }
 
-/** Dashboard: scarica i dati dal server alla prima richiesta (con la stessa cache dei player). */
+/** Dashboard: fetches data from the server on first request (with the same cache as the players). */
 export function RestWidgetDataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Record<string, WidgetDataEnvelope>>({});
   const requested = useRef(new Map<string, number>());
@@ -34,7 +34,7 @@ export function RestWidgetDataProvider({ children }: { children: ReactNode }) {
   const request = useCallback((ref: DataSourceRef) => {
     const key = dataSourceKey(ref);
     const last = requested.current.get(key);
-    // Una richiesta ogni 5 minuti al massimo per sorgente.
+    // At most one request every 5 minutes per source.
     if (last && Date.now() - last < 5 * 60_000) return;
     requested.current.set(key, Date.now());
     const qs = new URLSearchParams(Object.entries(ref.params).map(([k, v]) => [k, String(v)]));
@@ -62,7 +62,7 @@ export function RestWidgetDataProvider({ children }: { children: ReactNode }) {
       );
   }, []);
 
-  // Una sorgente cambiata sul server (es. un contatore): si riscaricano subito i suoi dati.
+  // A source changed on the server (e.g. a counter): its data is fetched again immediately.
   const refs = useRef(new Map<string, DataSourceRef>());
   const remember = useCallback(
     (ref: DataSourceRef) => {

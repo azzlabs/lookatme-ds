@@ -42,7 +42,7 @@ export function ChannelItemsList({
   onChange: (items: EditorItem[]) => void;
   selected: Set<string>;
   onSelect: (keys: Set<string>) => void;
-  /** Testo di ricerca: con un filtro attivo il trascinamento è disattivato. */
+  /** Search text: with an active filter dragging is disabled. */
   filter: string;
   readOnly: boolean;
 }) {
@@ -145,7 +145,7 @@ function Row({
   });
   const untilEnd = itemUntilEnd(item);
   const hasValidity = item.validFrom !== null || item.validTo !== null;
-  // Istante di riferimento fissato al montaggio: basta per segnalare le slide scadute.
+  // Reference instant fixed at mount: enough to flag expired slides.
   const [now] = useState(() => Date.now());
   const expired = item.validTo !== null && item.validTo <= now;
 
@@ -155,7 +155,7 @@ function Row({
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
-        // Canali con centinaia di slide: le righe fuori vista non vengono impaginate né disegnate.
+        // Channels with hundreds of slides: rows out of view are neither laid out nor painted.
         contentVisibility: isDragging ? undefined : 'auto',
         containIntrinsicSize: 'auto 72px',
       }}
@@ -317,7 +317,7 @@ function ValidityModal({
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [lastKey, setLastKey] = useState<string | null>(null);
-  // Inizializza i campi quando si apre la finestra per un altro elemento.
+  // Initializes the fields when the dialog opens for another item.
   if (item && item.key !== lastKey) {
     setLastKey(item.key);
     setFrom(item.validFrom ? epochToZonedInput(item.validFrom, tz) : '');

@@ -19,7 +19,7 @@ export interface NavItem {
   to: string;
   label: string;
   icon: LucideIcon;
-  /** Milestone in cui la pagina arriverà; finché c'è mostra "In arrivo". */
+  /** Milestone in which the page will arrive; while set it shows "Coming soon". */
   comingIn?: string;
 }
 
@@ -29,7 +29,7 @@ export interface NavSection {
   items: NavItem[];
 }
 
-/** Menu della sidebar (vedi specs/05-dashboard-ui.md#sidebar). */
+/** Sidebar menu (see specs/05-dashboard-ui.md#sidebar). */
 export const NAV: NavSection[] = [
   { items: [{ to: '/admin', label: 'Dashboard', icon: Gauge }] },
   {

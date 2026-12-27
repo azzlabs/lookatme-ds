@@ -12,7 +12,7 @@ export interface SavedUpload {
   originalName: string;
 }
 
-/** Nome originale del file ripulito (niente percorsi, caratteri di controllo). */
+/** Cleaned-up original file name (no paths, no control characters). */
 export function cleanFileName(name: string): string {
   // eslint-disable-next-line no-control-regex
   const base = path.basename(name.replace(/\\/g, '/')).replace(/[\u0000-\u001f\u007f]/g, '');
@@ -33,8 +33,8 @@ async function saveOne(part: MultipartFile, dir: string): Promise<SavedUpload> {
 }
 
 /**
- * Salva in file temporanei tutti i file di una richiesta multipart.
- * In caso di errore rimuove quelli già salvati.
+ * Saves all files of a multipart request to temporary files.
+ * On error removes those already saved.
  */
 export async function saveUploads(request: FastifyRequest, tmpDir: string): Promise<SavedUpload[]> {
   if (!request.isMultipart()) {

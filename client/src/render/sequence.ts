@@ -1,6 +1,6 @@
 import { isItemValidAt, type ManifestItem } from '@lookatme/shared';
 
-/** Elementi riproducibili adesso: validi nell'istante e con la slide disponibile. */
+/** Items playable now: valid at the instant and with the slide available. */
 export function playableItems(
   items: ManifestItem[],
   at: number,
@@ -10,9 +10,9 @@ export function playableItems(
 }
 
 /**
- * Prossimo elemento nell'ordine del canale.
- * - sequenziale: quello dopo l'ultimo mostrato (o il primo);
- * - casuale: estrae da un "sacchetto" rimescolato a ogni giro, senza ripetere l'ultimo.
+ * Next item in the channel's order.
+ * - sequential: the one after the last shown (or the first);
+ * - shuffle: draws from a "bag" reshuffled on every loop, without repeating the last one.
  */
 export class Sequencer {
   private bag: number[] = [];
@@ -35,7 +35,7 @@ export class Sequencer {
         playable.map((i) => i.itemId),
         this.random,
       );
-      // A cavallo di due giri non si ripete la stessa slide.
+      // Across two loops the same slide is not repeated.
       if (this.bag[0] === lastItemId && this.bag.length > 1) {
         [this.bag[0], this.bag[1]] = [this.bag[1]!, this.bag[0]!];
       }
@@ -44,7 +44,7 @@ export class Sequencer {
     return playable.find((i) => i.itemId === id)!;
   }
 
-  /** Elemento precedente nell'ordine del canale (anche in modalità casuale). */
+  /** Previous item in the channel's order (in shuffle mode too). */
   prev(playable: ManifestItem[], currentItemId: number | null): ManifestItem | null {
     if (!playable.length) return null;
     const idx = playable.findIndex((i) => i.itemId === currentItemId);

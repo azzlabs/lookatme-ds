@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { storage } from './storage.js';
 
-/** Stato ricordato in localStorage (preferenze dell'utente su questo browser). */
+/** State remembered in localStorage (the user's preferences on this browser). */
 export function useLocalState<T extends string>(
   key: string,
   initial: T,

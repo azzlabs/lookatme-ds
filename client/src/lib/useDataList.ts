@@ -6,9 +6,9 @@ import { useListParams } from './useListParams.js';
 import { useSelection } from './useSelection.js';
 
 /**
- * Lista standard: stato nell'URL, query all'API con la pagina precedente mantenuta
- * durante il caricamento, selezione per le azioni bulk.
- * La chiave della query inizia con `entity`, così `data:changed` la invalida.
+ * Standard list: state in the URL, API query keeping the previous page
+ * while loading, selection for bulk actions.
+ * The query key starts with `entity`, so `data:changed` invalidates it.
  */
 export function useDataList<T extends { id: number }>(
   entity: string,
@@ -37,7 +37,7 @@ export function useDataList<T extends { id: number }>(
     items,
     total,
     selection,
-    /** Ricaricamento in background (non al primo caricamento). */
+    /** Background refetch (not on first load). */
     refreshing: query.isFetching && !query.isPending,
   };
 }

@@ -18,15 +18,15 @@ export interface LayerRenderContext {
   media: Record<number, RenderMediaDto>;
   active: boolean;
   preview?: boolean;
-  /** Livello di inclusione (0 = slide principale). */
+  /** Inclusion level (0 = main slide). */
   depth: number;
 }
 
 const fill: CSSProperties = { position: 'absolute', inset: 0 };
 
 /**
- * Composizione nel riquadro disponibile, scalata mantenendo le proporzioni della tela
- * (vedi specs/08-slide.md#composition).
+ * Composition in the available box, scaled keeping the canvas's aspect ratio
+ * (see specs/08-slides.md#composition).
  */
 export function CompositionSlide({
   config,
@@ -37,7 +37,7 @@ export function CompositionSlide({
   const { width, height } = config.canvas;
   const scale = w && h ? Math.min(w / width, h / height) : 0;
 
-  // Pronta al montaggio: i contenuti dei livelli si caricano da soli.
+  // Ready on mount: the layers' contents load by themselves.
   useEffect(() => {
     onReady?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -64,7 +64,7 @@ export function CompositionSlide({
   );
 }
 
-/** Tela alla risoluzione di riferimento (px), senza scala: sfondo e livelli. */
+/** Canvas at the reference resolution (px), unscaled: background and layers. */
 export function CompositionCanvas({
   config,
   ...ctx
@@ -107,7 +107,7 @@ export function CanvasBackground({
   );
 }
 
-/** Contenuto di un livello, a tutta area del riquadro. */
+/** A layer's content, over the whole area of its box. */
 export function LayerContentView({
   content,
   slides,
@@ -122,7 +122,7 @@ export function LayerContentView({
     case 'frame':
     case 'widget': {
       const config = layerAsSlideConfig(content) as Record<string, unknown>;
-      // Nei livelli il video non decide la durata: ripete se richiesto.
+      // In layers the video doesn't decide the duration: it loops if requested.
       if (content.type === 'video') config.playUntilEnd = false;
       return (
         <SlideRenderer

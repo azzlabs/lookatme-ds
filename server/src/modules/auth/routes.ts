@@ -35,7 +35,7 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { db, sessions, loginLimiter, realtime } = ctx;
   const userCount = () => db.select({ n: count() }).from(users).get()?.n ?? 0;
 
-  // ── Configurazione iniziale ──────────────────────────────────────────────
+  // ── Initial setup ────────────────────────────────────────────────────────
   app.get('/api/setup', async (): Promise<SetupStatusDto> => ({ needsSetup: userCount() === 0 }));
 
   app.post('/api/setup', async (request, reply): Promise<MeDto> => {
@@ -45,7 +45,7 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
     const passwordHash = await hashPassword(input.password);
 
     const user = db.transaction((tx) => {
-      // Ricontrollo dentro la transazione: due richieste contemporanee non creano due admin.
+      // Check again inside the transaction: two concurrent requests don't create two admins.
       if ((tx.select({ n: count() }).from(users).get()?.n ?? 0) > 0) {
         throw new AppError('CONFLICT', 'La configurazione iniziale è già stata fatta');
       }
@@ -116,7 +116,7 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
     return reply.status(204).send();
   });
 
-  // ── Profilo ──────────────────────────────────────────────────────────────
+  // ── Profile ──────────────────────────────────────────────────────────────
   app.get('/api/auth/me', { preHandler: requireAuth }, async (request) =>
     toMe(currentUser(request)),
   );
@@ -176,7 +176,7 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
     return reply.status(204).send();
   });
 
-  // ── Sessioni ─────────────────────────────────────────────────────────────
+  // ── Sessions ─────────────────────────────────────────────────────────────
   app.get(
     '/api/auth/me/sessions',
     { preHandler: requireAuth },

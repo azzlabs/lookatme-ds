@@ -10,10 +10,10 @@ import {
 import { layerRect, layersInPaintOrder, type Rect } from '../../../../render/composition/style.js';
 
 /**
- * Modello dell'editor di composizione (vedi specs/09-editor-composizione.md).
- * Durante la modifica le coordinate sono in px della tela di riferimento; si convertono
- * in percentuale solo al salvataggio. L'ordine dell'array è l'ordine di disegno
- * (indice 0 = in fondo).
+ * Composition editor model (see specs/09-composition-editor.md).
+ * While editing, coordinates are in px of the reference canvas; they are converted
+ * to percentages only on save. The array order is the drawing order
+ * (index 0 = bottom).
  */
 export type EditorLayer = Omit<Layer, 'x' | 'y' | 'w' | 'h' | 'zIndex'> & Rect;
 
@@ -54,7 +54,7 @@ export function toConfig(doc: EditorDoc): CompositionConfigInput {
 export const newLayerId = () =>
   Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 
-/** Nome automatico di un livello dal suo contenuto. */
+/** Automatic name of a layer from its content. */
 export function autoName(content: LayerContent): string {
   if (content.type === 'widget') return WIDGET_LABELS[content.widget].name;
   if (content.type === 'text') {
@@ -81,7 +81,7 @@ export function makeLayer(content: LayerContent, rect: Rect, name = ''): EditorL
   };
 }
 
-// ── Geometria ────────────────────────────────────────────────────────────────
+// ── Geometry ─────────────────────────────────────────────────────────────────
 
 export interface Point {
   x: number;
@@ -96,7 +96,7 @@ export const rotatePoint = (p: Point, deg: number): Point => {
 };
 export const center = (r: Rect): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
-/** Riquadro allineato agli assi che contiene il rettangolo ruotato. */
+/** Axis-aligned box containing the rotated rectangle. */
 export function boundsOf(r: Rect, rotation = 0): Rect {
   if (!rotation) return r;
   const c = center(r);
@@ -131,7 +131,7 @@ export function unionRect(rects: Rect[]): Rect | null {
 export const intersects = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-/** Normalizza un rettangolo tracciato in qualsiasi direzione. */
+/** Normalizes a rectangle drawn in any direction. */
 export const rectFromPoints = (a: Point, b: Point): Rect => ({
   x: Math.min(a.x, b.x),
   y: Math.min(a.y, b.y),
@@ -147,13 +147,13 @@ export interface Guides {
 }
 
 export interface SnapOptions {
-  /** Distanza massima di aggancio in px della tela. */
+  /** Maximum snapping distance in canvas px. */
   threshold: number;
-  /** Passo della griglia (px), se attiva. */
+  /** Grid step (px), if enabled. */
   grid?: number | null;
 }
 
-/** Linee di aggancio: bordi e centro della tela e degli altri livelli. */
+/** Snap lines: edges and center of the canvas and of the other layers. */
 export function snapLines(canvas: { width: number; height: number }, others: Rect[]): Guides {
   const x = [0, canvas.width / 2, canvas.width];
   const y = [0, canvas.height / 2, canvas.height];
@@ -178,8 +178,8 @@ function nearest(values: number[], lines: number[], threshold: number) {
 }
 
 /**
- * Aggancia lo spostamento di un riquadro: prima alle linee (bordi/centri), poi alla griglia.
- * Restituisce la correzione da applicare e le guide da mostrare.
+ * Snaps the movement of a box: first to the lines (edges/centers), then to the grid.
+ * Returns the correction to apply and the guides to show.
  */
 export function snapMove(box: Rect, lines: Guides, opts: SnapOptions) {
   const xs = [box.x, box.x + box.w / 2, box.x + box.w];
@@ -193,9 +193,9 @@ export function snapMove(box: Rect, lines: Guides, opts: SnapOptions) {
   return { dx, dy, guides: { x: sx ? [sx.line] : [], y: sy ? [sy.line] : [] } };
 }
 
-// ── Ridimensionamento e rotazione ───────────────────────────────────────────
+// ── Resize and rotation ─────────────────────────────────────────────────────
 
-/** Maniglia: -1/0/1 sugli assi locali (es. {x: 1, y: 1} = angolo in basso a destra). */
+/** Handle: -1/0/1 on the local axes (e.g. {x: 1, y: 1} = bottom-right corner). */
 export interface Handle {
   x: -1 | 0 | 1;
   y: -1 | 0 | 1;
@@ -215,9 +215,9 @@ export const HANDLES: Handle[] = [
 export const MIN_SIZE = 4;
 
 /**
- * Nuovo rettangolo trascinando una maniglia di `delta` (px della tela, assi del mondo).
- * Funziona anche con il livello ruotato: il punto opposto alla maniglia resta fermo
- * (o il centro, con `fromCenter`).
+ * New rectangle when dragging a handle by `delta` (canvas px, world axes).
+ * Works with a rotated layer too: the point opposite the handle stays fixed
+ * (or the center, with `fromCenter`).
  */
 export function resizeRect(
   start: Rect,
@@ -237,7 +237,7 @@ export function resizeRect(
   let h = start.h + handle.y * local.y * k;
   const guides: Guides = { x: [], y: [] };
 
-  // Aggancio dei bordi mossi (solo senza rotazione e senza proporzioni bloccate).
+  // Snapping of the moved edges (only without rotation and without locked proportions).
   if (opts.lines && !rotation && !opts.keepRatio && !opts.fromCenter) {
     const t = opts.threshold ?? 0;
     if (handle.x) {
@@ -261,7 +261,7 @@ export function resizeRect(
   if (opts.keepRatio && start.w > 0 && start.h > 0) {
     const ratio = start.w / start.h;
     if (handle.x && handle.y) {
-      // Angolo: vince la dimensione che è cambiata di più.
+      // Corner: the dimension that changed the most wins.
       if (Math.abs(w / start.w) >= Math.abs(h / start.h)) h = w / ratio;
       else w = h * ratio;
     } else if (handle.x) h = w / ratio;
@@ -273,7 +273,7 @@ export function resizeRect(
   const c0 = center(start);
   let c = c0;
   if (!opts.fromCenter) {
-    // Il punto opposto alla maniglia resta fermo nel mondo.
+    // The point opposite the handle stays fixed in the world.
     const anchorOld = rotatePoint(
       { x: (-handle.x * start.w) / 2, y: (-handle.y * start.h) / 2 },
       rotation,
@@ -284,12 +284,12 @@ export function resizeRect(
   return { rect: { x: c.x - w / 2, y: c.y - h / 2, w, h }, guides };
 }
 
-/** Angolo (gradi) per la maniglia di rotazione che punta verso `pointer`. */
+/** Angle (degrees) for the rotation handle pointing towards `pointer`. */
 export function rotationFor(c: Point, pointer: Point, step: number | null): number {
   let deg = (Math.atan2(pointer.y - c.y, pointer.x - c.x) * 180) / Math.PI + 90;
   if (step) deg = Math.round(deg / step) * step;
   else {
-    // Aggancio leggero agli angoli retti.
+    // Light snapping to right angles.
     const right = Math.round(deg / 90) * 90;
     if (Math.abs(deg - right) < 4) deg = right;
   }
@@ -297,11 +297,11 @@ export function rotationFor(c: Point, pointer: Point, step: number | null): numb
   return deg > 180 ? deg - 360 : deg;
 }
 
-// ── Allinea e distribuisci ──────────────────────────────────────────────────
+// ── Align and distribute ────────────────────────────────────────────────────
 
 export type AlignMode = 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom';
 
-/** Nuove posizioni allineando i riquadri a `ref` (tela o selezione). */
+/** New positions aligning the boxes to `ref` (canvas or selection). */
 export function align(rects: Rect[], mode: AlignMode, ref: Rect): Point[] {
   return rects.map((r) => {
     switch (mode) {
@@ -321,7 +321,7 @@ export function align(rects: Rect[], mode: AlignMode, ref: Rect): Point[] {
   });
 }
 
-/** Spazi uguali tra i riquadri (almeno 3), mantenendo il primo e l'ultimo. */
+/** Equal gaps between the boxes (at least 3), keeping the first and the last. */
 export function distribute(rects: Rect[], axis: 'x' | 'y'): Point[] {
   const out = rects.map((r) => ({ x: r.x, y: r.y }));
   if (rects.length < 3) return out;
@@ -340,17 +340,17 @@ export function distribute(rects: Rect[], axis: 'x' | 'y'): Point[] {
   return out;
 }
 
-// ── Strumento griglia ───────────────────────────────────────────────────────
+// ── Grid tool ───────────────────────────────────────────────────────────────
 
 export interface GridSpec {
   cols: number;
   rows: number;
-  /** Spazio tra le celle e margine esterno, in px della tela. */
+  /** Gap between cells and outer margin, in canvas px. */
   gap: number;
   margin: number;
 }
 
-/** Celle di una griglia regolare dentro `area`. */
+/** Cells of a regular grid inside `area`. */
 export function gridCells(area: Rect, g: GridSpec): Rect[] {
   const innerW = area.w - 2 * g.margin - (g.cols - 1) * g.gap;
   const innerH = area.h - 2 * g.margin - (g.rows - 1) * g.gap;
@@ -370,7 +370,7 @@ export function gridCells(area: Rect, g: GridSpec): Rect[] {
   return out;
 }
 
-/** Preset: celle in frazioni dell'area (prima della sottrazione di margini e spazi). */
+/** Preset: cells as fractions of the area (before subtracting margins and gaps). */
 export const GRID_PRESETS: { id: string; label: string; cells: Rect[] }[] = [
   {
     id: 'cols2',
@@ -408,7 +408,7 @@ export const GRID_PRESETS: { id: string; label: string; cells: Rect[] }[] = [
   },
 ];
 
-/** Celle di un preset dentro `area`, con margine esterno e spazio tra le celle. */
+/** Cells of a preset inside `area`, with outer margin and gap between cells. */
 export function presetCells(area: Rect, cells: Rect[], gap: number, margin: number): Rect[] {
   const inner = {
     x: area.x + margin,
@@ -419,7 +419,7 @@ export function presetCells(area: Rect, cells: Rect[], gap: number, margin: numb
   const half = gap / 2;
   const eps = 1e-6;
   return cells.map((c) => {
-    // Metà spazio sui lati interni, nessuno sui lati che toccano il bordo.
+    // Half a gap on inner sides, none on sides touching the edge.
     const left = c.x > eps ? half : 0;
     const top = c.y > eps ? half : 0;
     const right = c.x + c.w < 1 - eps ? half : 0;

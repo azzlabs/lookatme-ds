@@ -16,7 +16,7 @@ const control = cn(
   'aria-invalid:border-danger aria-invalid:focus:ring-danger/25',
 );
 
-/** Etichetta, campo, suggerimento ed errore. Collega automaticamente id e aria. */
+/** Label, field, hint and error. Wires up id and aria automatically. */
 export function Field({
   label,
   error,

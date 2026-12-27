@@ -21,7 +21,7 @@ const Ctx = createContext<NotificationsApi | null>(null);
 const MAX = 30;
 let seq = 0;
 
-/** Notifiche della sessione (campanella della topbar): non vengono salvate sul server. */
+/** Session notifications (topbar bell): they are not stored on the server. */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<AppNotification[]>([]);
   const push = useCallback<NotificationsApi['push']>((n) => {

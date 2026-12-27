@@ -21,7 +21,7 @@ afterEach(() => t.close());
 
 describe('backup', () => {
   it("archivia database, media e miniature e si ripristina in un'altra cartella", async () => {
-    // Nei test il database è in memoria: lo si scrive dove lo cerca il backup.
+    // In tests the database is in memory: write it where the backup looks for it.
     await t.db.$client.backup(t.ctx.config.databasePath);
     const r = await createBackup(t.ctx.config, { now: new Date('2026-11-16T03:30:00Z') });
     expect(path.basename(r.file)).toBe('lookatme-2026-11-16T03-30-00.tar.gz');

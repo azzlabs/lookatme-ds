@@ -4,7 +4,7 @@ import { createTestApp, createUser, TestClient, type TestApp } from '../../test/
 
 let t: TestApp;
 let editor: TestClient;
-/** Pagina dell'operatore: nessuna sessione, solo il token nell'URL. */
+/** Operator page: no session, only the token in the URL. */
 let operator: TestClient;
 
 beforeEach(async () => {
@@ -78,7 +78,7 @@ describe('contatori', () => {
     expect(r.json()).toMatchObject({ value: 1, lastCall: { number: 1 } });
     expect((await editor.get(`/api/counters/${c.id}`)).json().callCount).toBe(1);
     await prev(c.publicToken);
-    expect((await prev(c.publicToken)).json().value).toBe(0); // non va sotto zero
+    expect((await prev(c.publicToken)).json().value).toBe(0); // doesn't go below zero
   });
 
   it('riparte da 1 dopo il numero massimo e può non tenere lo storico', async () => {
@@ -140,7 +140,7 @@ describe('contatori', () => {
     expect((await data()).data).toMatchObject({ id: c.id, value: 0, calls: [] });
 
     let nextMsg: ReturnType<typeof queue> = () => Promise.reject(new Error('non collegato'));
-    // Il server manda lo stato appena collegati: l'ascoltatore va agganciato subito.
+    // The server sends the state as soon as you connect: the listener must be attached right away.
     const ws = await t.app.injectWS(
       `/api/ws/call?token=${c.publicToken}`,
       {},
@@ -154,7 +154,7 @@ describe('contatori', () => {
 
     await next(c.publicToken, 'Sportello 3');
     expect(await nextMsg()).toMatchObject({ type: 'state', state: { value: 1 } });
-    // La cache della sorgente è stata aggiornata subito, senza aspettare la scadenza.
+    // The source cache was updated immediately, without waiting for it to expire.
     expect((await data()).data).toMatchObject({
       value: 1,
       calls: [{ number: 1, label: 'Sportello 3' }],

@@ -39,12 +39,12 @@ interface RunnerDeps {
   log: FastifyBaseLogger;
 }
 
-/** Errore che fa fallire l'intera importazione (non il singolo elemento). */
+/** Error that makes the whole import fail (not the single item). */
 class FatalImportError extends Error {}
 
 /**
- * Coda delle importazioni: una alla volta, elemento per elemento.
- * Lo stato è nel database, quindi dopo un riavvio si riprende dal primo elemento non elaborato.
+ * Import queue: one at a time, item by item.
+ * The state is in the database, so after a restart it resumes from the first unprocessed item.
  */
 export class ImportRunner {
   private readonly queue: number[] = [];
@@ -63,7 +63,7 @@ export class ImportRunner {
     this.cancelRequested.add(id);
   }
 
-  /** Riprende le importazioni rimaste in coda o interrotte da un riavvio. */
+  /** Resumes imports left queued or interrupted by a restart. */
   resumePending(): void {
     const rows = this.deps.db
       .select({ id: imports.id })
@@ -74,7 +74,7 @@ export class ImportRunner {
     for (const r of rows) this.enqueue(r.id);
   }
 
-  /** Attende la fine dell'elaborazione in corso (test e arresto del server). */
+  /** Waits for the processing in progress to finish (tests and server shutdown). */
   async idle(): Promise<void> {
     while (this.running) await this.running;
   }
@@ -168,7 +168,7 @@ export class ImportRunner {
     });
   }
 
-  /** Tag da assegnare: quello dell'importazione + gli extra ancora esistenti. */
+  /** Tags to assign: the import's one + the extra ones that still exist. */
   private tagIds(row: ImportRow): number[] {
     const wanted = [row.tagId, ...row.options.extraTagIds].filter((x): x is number => x !== null);
     if (!wanted.length) return [];
@@ -186,7 +186,7 @@ export class ImportRunner {
     );
   }
 
-  /** Crea media + slide per un file; aggiorna i contatori. */
+  /** Creates media + slide for a file; updates the counters. */
   private async addItem(
     row: ImportRow,
     file: string,
@@ -227,7 +227,7 @@ export class ImportRunner {
           userId: row.createdBy,
           importId: row.id,
         });
-        // Aggiunta al canale scelto (se esiste ancora), nell'ordine dell'importazione.
+        // Added to the chosen channel (if it still exists), in import order.
         if (
           o.channelId &&
           tx.select({ id: channels.id }).from(channels).where(eq(channels.id, o.channelId)).get()

@@ -7,10 +7,10 @@ import type {
 import { useEffect, useMemo, useState } from 'react';
 import { playableItems } from '../sequence.js';
 
-/** Ricontrollo della validità degli elementi (un elemento può iniziare o finire). */
+/** Recheck of item validity (an item may start or end). */
 const RECHECK_MS = 30_000;
 
-/** Elementi riproducibili adesso; si aggiorna da solo quando la validità cambia. */
+/** Items playable now; updates itself when validity changes. */
 export function usePlayable(
   items: ManifestItem[],
   slides: Record<number, RenderSlideDto>,
@@ -23,11 +23,11 @@ export function usePlayable(
   }, []);
   const list = useMemo(
     () => playableItems(items, now(), (id) => !!slides[id]),
-    // `tick` forza il ricalcolo periodico.
+    // `tick` forces the periodic recomputation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [items, slides, now, tick],
   );
-  // Stessa lista (stessi elementi) = stesso riferimento, per non far ripartire le animazioni.
+  // Same list (same items) = same reference, so animations don't restart.
   const [stable, setStable] = useState(list);
   const key = list.map((i) => `${i.itemId}:${i.slideId}:${i.durationMs}`).join(',');
   const [lastKey, setLastKey] = useState(key);
@@ -39,8 +39,8 @@ export function usePlayable(
 }
 
 /**
- * Slide adattata a una cella o a una striscia: i video sono muti e ripetono
- * (la durata la decide il layout), immagini e video usano l'adattamento indicato.
+ * Slide fitted to a cell or a strip: videos are muted and loop
+ * (the layout decides the duration), images and videos use the given fit.
  */
 export function cellSlide(slide: RenderSlideDto, fit?: 'cover' | 'contain'): RenderSlideDto {
   if (slide.type !== 'image' && slide.type !== 'video') return slide;
@@ -54,7 +54,7 @@ export function cellSlide(slide: RenderSlideDto, fit?: 'cover' | 'contain'): Ren
   return { ...slide, config: config as RenderSlideDto['config'] };
 }
 
-/** Proporzioni (larghezza / altezza) naturali di una slide, se note. */
+/** Natural aspect ratio (width / height) of a slide, if known. */
 export function slideAspect(
   slide: RenderSlideDto | undefined,
   media: Record<number, RenderMediaDto>,
@@ -71,14 +71,14 @@ export function slideAspect(
   return null;
 }
 
-/** Divide in pagine da `size` elementi. */
+/** Splits into pages of `size` items. */
 export function chunk<T>(list: T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
   return out;
 }
 
-/** Posizioni di inizio degli elementi di una striscia e lunghezza totale (con gli spazi). */
+/** Start positions of the items of a strip and total length (with gaps). */
 export function stripLayout(lengths: number[], gap: number): { starts: number[]; total: number } {
   const starts: number[] = [];
   let pos = 0;
@@ -90,8 +90,8 @@ export function stripLayout(lengths: number[], gap: number): { starts: number[];
 }
 
 /**
- * Avanzamento della striscia: nuova posizione partendo da `from` di `delta` px.
- * Con `stopAtStarts` si ferma al primo inizio di elemento attraversato (per la pausa).
+ * Strip advance: new position moving from `from` by `delta` px.
+ * With `stopAtStarts` it stops at the first item start crossed (for the pause).
  */
 export function advanceStrip(
   from: number,
@@ -120,7 +120,7 @@ export function advanceStrip(
   return { pos: to % total, stopped };
 }
 
-/** Indice dell'elemento all'inizio dell'area (ricerca binaria sugli inizi). */
+/** Index of the item at the start of the area (binary search over the starts). */
 export function itemAt(pos: number, starts: number[]): number {
   let lo = 0;
   let hi = starts.length - 1;

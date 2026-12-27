@@ -13,8 +13,8 @@ import {
 } from './common.js';
 
 /**
- * Layout "scroll" (vedi specs/07-canali.md#2-scroll): le slide in una striscia che scorre
- * in continuo. La striscia è ripetuta quanto basta a riempire l'area senza salti.
+ * "scroll" layout (see specs/07-channels.md#2-scroll): slides in a strip that scrolls
+ * continuously. The strip is repeated as many times as needed to fill the area seamlessly.
  */
 export function ScrollRenderer({
   channel,
@@ -33,7 +33,7 @@ export function ScrollRenderer({
   const [boxRef, { w, h }] = useBoxSize<HTMLDivElement>();
   const items = usePlayable(channel.items, slides, now);
 
-  // Lunghezza di ogni elemento lungo la direzione di scorrimento.
+  // Length of each item along the scrolling direction.
   const lengths = useMemo(
     () =>
       items.map((i) => {
@@ -59,7 +59,7 @@ export function ScrollRenderer({
     el.style.transform = vertical ? `translate3d(0, ${d}px, 0)` : `translate3d(${d}px, 0, 0)`;
   };
 
-  // Valori sempre aggiornati per il ciclo di animazione.
+  // Always up-to-date values for the animation loop.
   const latest = useRef({ items, starts, total, onSlideChange });
   useLayoutEffect(() => {
     latest.current = { items, starts, total, onSlideChange };
@@ -173,7 +173,7 @@ export function ScrollRenderer({
   );
 }
 
-/** Un elemento della striscia: attivo (video in riproduzione, widget aggiornati) solo se visibile. */
+/** An item of the strip: active (video playing, widgets updating) only while visible. */
 function ScrollItem({
   item,
   slide,

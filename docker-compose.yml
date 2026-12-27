@@ -1,14 +1,14 @@
-# LookAtMe-DS — avvio rapido con Docker Compose.
+# LookAtMe-DS — quick start with Docker Compose.
 #
-#   cp .env.example .env        # poi imposta almeno SESSION_SECRET
+#   cp .env.example .env        # then set at least SESSION_SECRET
 #   docker compose up -d --build
 #
-# Dashboard: http://<host>:3000  (al primo accesso si crea l'amministratore)
+# Dashboard: http://<host>:3000  (the administrator is created on first access)
 #
-# Con HTTPS automatico (Let's Encrypt) tramite Caddy, impostare DOMAIN in .env e:
+# With automatic HTTPS (Let's Encrypt) via Caddy, set DOMAIN in .env and:
 #   docker compose --profile https up -d --build
 #
-# Tutte le variabili sono documentate in .env.example e in specs/01-architettura.md.
+# All variables are documented in .env.example and in specs/01-architecture.md.
 
 name: lookatme
 
@@ -20,43 +20,43 @@ services:
         WITH_FFMPEG: ${WITH_FFMPEG:-true}
     image: lookatme-ds:${IMAGE_TAG:-latest}
     restart: unless-stopped
-    # Processo init minimale: inoltra i segnali e raccoglie i processi figli (ffmpeg).
+    # Minimal init process: forwards signals and reaps child processes (ffmpeg).
     init: true
     ports:
       - '${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-3000}:3000'
     environment:
-      # ── Obbligatorie ────────────────────────────────────────────────────────
-      # Firma dei cookie di sessione: almeno 32 caratteri casuali (openssl rand -hex 32).
+      # ── Required ────────────────────────────────────────────────────────────
+      # Session cookie signing: at least 32 random characters (openssl rand -hex 32).
       SESSION_SECRET: ${SESSION_SECRET:?Imposta SESSION_SECRET nel file .env (almeno 32 caratteri)}
 
-      # ── Indirizzo pubblico e rete ─────────────────────────────────────────
-      # URL con cui dashboard e schermi raggiungono il server (link degli schermi, QR).
+      # ── Public address and network ────────────────────────────────────────
+      # URL dashboard and screens use to reach the server (screen links, QR codes).
       PUBLIC_URL: ${PUBLIC_URL:-}
-      # true se davanti c'è un reverse proxy (Caddy, nginx, Traefik…).
+      # true if there is a reverse proxy in front (Caddy, nginx, Traefik…).
       TRUST_PROXY: ${TRUST_PROXY:-false}
-      # Cookie solo su HTTPS. Vuoto = automatico (true se PUBLIC_URL inizia con https://).
+      # Cookies over HTTPS only. Empty = automatic (true if PUBLIC_URL starts with https://).
       COOKIE_SECURE: ${COOKIE_SECURE:-}
 
-      # ── Limiti ────────────────────────────────────────────────────────────
+      # ── Limits ────────────────────────────────────────────────────────────
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-500}
       IMPORT_MAX_PDF_PAGES: ${IMPORT_MAX_PDF_PAGES:-300}
       IMPORT_MAX_FILES: ${IMPORT_MAX_FILES:-500}
 
-      # ── Widget ────────────────────────────────────────────────────────────
-      # true = i widget possono leggere da indirizzi della rete locale (es. WordPress interno).
-      # Disattiva la protezione anti-SSRF: abilitare solo se serve.
+      # ── Widgets ───────────────────────────────────────────────────────────
+      # true = widgets may read from local network addresses (e.g. an internal WordPress).
+      # Disables the anti-SSRF protection: enable only if needed.
       OUTBOUND_ALLOW_PRIVATE: ${OUTBOUND_ALLOW_PRIVATE:-false}
 
       # ── Backup ────────────────────────────────────────────────────────────
-      # Backup automatico ogni giorno a quest'ora (HH:MM, fuso TZ). Vuoto = disattivato.
-      # Gli archivi vanno in /data/backups: copiali anche fuori dalla macchina.
+      # Automatic backup every day at this time (HH:MM, TZ time zone). Empty = disabled.
+      # Archives go to /data/backups: copy them off the machine too.
       BACKUP_DAILY_AT: ${BACKUP_DAILY_AT:-03:30}
-      # Archivi da conservare (0 = tutti).
+      # Archives to keep (0 = all).
       BACKUP_KEEP: ${BACKUP_KEEP:-7}
 
-      # ── Varie ─────────────────────────────────────────────────────────────
+      # ── Miscellaneous ─────────────────────────────────────────────────────
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      # Fuso del container (log). Il fuso degli schermi si imposta dalla dashboard.
+      # Container time zone (logs). The screens' time zone is set from the dashboard.
       TZ: ${TZ:-Europe/Rome}
     volumes:
       - lookatme-data:/data
@@ -66,7 +66,7 @@ services:
         max-size: 10m
         max-file: '5'
 
-  # Reverse proxy facoltativo con certificati HTTPS automatici.
+  # Optional reverse proxy with automatic HTTPS certificates.
   # caddy:
   #   image: caddy:2.10-alpine
   #   profiles: [https]
@@ -79,7 +79,7 @@ services:
   #     - '443:443'
   #     - '443:443/udp'
   #   environment:
-  #     # Dominio pubblico (in .env). Senza, Caddy usa localhost con un certificato interno.
+  #     # Public domain (in .env). Without it, Caddy uses localhost with an internal certificate.
   #     DOMAIN: ${DOMAIN:-localhost}
   #     MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-500}
   #   volumes:

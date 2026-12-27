@@ -30,7 +30,7 @@ const rule = (p: Partial<ScheduleRule>): ScheduleRule => ({
   ...p,
 });
 
-// 16/11/2026 è un lunedì.
+// 16/11/2026 is a Monday.
 describe('resolveChannel', () => {
   it('senza regole: canale predefinito, ricontrollo a mezzanotte', () => {
     const r = resolveChannel(at('2026-11-16T10:00'), TZ, [], 1);
@@ -56,18 +56,18 @@ describe('resolveChannel', () => {
       until: at('2026-11-16T11:00'),
     });
     expect(resolveChannel(at('2026-11-16T11:00'), TZ, rules, 1).channelId).toBe(1);
-    // Sabato 21/11 non vale.
+    // Saturday 21/11 does not match.
     expect(resolveChannel(at('2026-11-21T08:00'), TZ, rules, 1).channelId).toBe(1);
   });
 
   it('la parte dopo mezzanotte appartiene al giorno di inizio', () => {
-    // Solo il venerdì, 22:00–06:00.
+    // Fridays only, 22:00–06:00.
     const notte = rule({ channelId: 3, daysOfWeek: 1 << 4, startTime: '22:00', endTime: '06:00' });
     const rules = [notte];
-    expect(resolveChannel(at('2026-11-20T23:00'), TZ, rules, 1).channelId).toBe(3); // venerdì sera
-    const sabatoNotte = resolveChannel(at('2026-11-21T02:00'), TZ, rules, 1); // sabato mattina presto
+    expect(resolveChannel(at('2026-11-20T23:00'), TZ, rules, 1).channelId).toBe(3); // Friday evening
+    const sabatoNotte = resolveChannel(at('2026-11-21T02:00'), TZ, rules, 1); // early Saturday morning
     expect(sabatoNotte).toMatchObject({ channelId: 3, until: at('2026-11-21T06:00') });
-    expect(resolveChannel(at('2026-11-22T02:00'), TZ, rules, 1).channelId).toBe(1); // domenica: sabato non è nei giorni
+    expect(resolveChannel(at('2026-11-22T02:00'), TZ, rules, 1).channelId).toBe(1); // Sunday: Saturday is not among the days
   });
 
   it('il periodo di validità si controlla sul giorno di inizio (estremi inclusi)', () => {
@@ -80,7 +80,7 @@ describe('resolveChannel', () => {
     });
     expect(resolveChannel(at('2026-11-26T21:00'), TZ, [promo], 1).channelId).toBe(1);
     expect(resolveChannel(at('2026-11-29T21:00'), TZ, [promo], 1).channelId).toBe(4);
-    // La notte del 29 sconfina nel 30: vale ancora perché è partita il 29.
+    // The night of the 29th spills into the 30th: it still applies because it started on the 29th.
     expect(resolveChannel(at('2026-11-30T01:00'), TZ, [promo], 1).channelId).toBe(4);
     expect(resolveChannel(at('2026-11-30T21:00'), TZ, [promo], 1).channelId).toBe(1);
   });
@@ -106,16 +106,16 @@ describe('resolveChannel', () => {
   });
 
   it("passaggio all'ora legale: l'orario che non esiste slitta avanti di un'ora", () => {
-    // 29/03/2026: alle 02:00 si passa alle 03:00.
+    // 29/03/2026: at 02:00 clocks go forward to 03:00.
     const r = rule({ channelId: 2, startTime: '02:30', endTime: '05:00' });
     const before = resolveChannel(at('2026-03-29T01:00'), TZ, [r], 1);
     expect(before.channelId).toBe(1);
-    expect(iso(before.until)).toBe('2026-03-29T01:30:00.000Z'); // 03:30 ora legale
+    expect(iso(before.until)).toBe('2026-03-29T01:30:00.000Z'); // 03:30 summer time
     expect(resolveChannel(Date.parse('2026-03-29T01:45:00Z'), TZ, [r], 1).channelId).toBe(2);
   });
 
   it("passaggio all'ora solare: la fascia dura un'ora in più", () => {
-    // 25/10/2026: alle 03:00 si torna alle 02:00.
+    // 25/10/2026: at 03:00 clocks go back to 02:00.
     const r = rule({ channelId: 2, startTime: '01:00', endTime: '04:00' });
     const segs = computeTimeline(at('2026-10-25T00:00'), at('2026-10-25T06:00'), TZ, [r], 1);
     const lungo = segs.find((s) => s.channelId === 2)!;
@@ -156,7 +156,7 @@ describe('timeline e regole coperte', () => {
 describe('calendario', () => {
   it('tratti di una regola in un giorno, comprese le code della notte prima', async () => {
     const { ruleSegmentsOnDay, addDays, weekdayOf } = await import('./schedule.js');
-    const notte = rule({ daysOfWeek: 1 << 4, startTime: '22:00', endTime: '06:00' }); // venerdì
+    const notte = rule({ daysOfWeek: 1 << 4, startTime: '22:00', endTime: '06:00' }); // Friday
     expect(ruleSegmentsOnDay(notte, '2026-11-20')).toEqual([{ start: 1320, end: 1440 }]);
     expect(ruleSegmentsOnDay(notte, '2026-11-21')).toEqual([{ start: 0, end: 360 }]);
     expect(ruleSegmentsOnDay(notte, '2026-11-22')).toEqual([]);

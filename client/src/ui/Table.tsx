@@ -31,7 +31,7 @@ export function TH({ className, ...rest }: ThHTMLAttributes<HTMLTableCellElement
   );
 }
 
-/** Intestazione ordinabile: indica l'ordinamento corrente e lo cambia al click. */
+/** Sortable header: shows the current sorting and changes it on click. */
 export function SortableTH({
   column,
   sort,

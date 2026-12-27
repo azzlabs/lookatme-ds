@@ -26,7 +26,7 @@ describe('cronologia', () => {
     h = historyReducer(h, { type: 'end' });
     expect(h.present).toBe(20);
     expect(h.past).toEqual([0]);
-    // Gesto senza modifiche: nessun passo.
+    // Gesture without changes: no step.
     h = historyReducer(h, { type: 'begin' });
     h = historyReducer(h, { type: 'end' });
     expect(h.past).toEqual([0]);

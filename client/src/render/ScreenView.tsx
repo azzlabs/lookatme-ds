@@ -5,14 +5,14 @@ import { ChannelView } from './ChannelView.js';
 import { RenderEnvProvider } from './widgets/context.js';
 import { realId } from './widgets/expand.js';
 
-/** Ricontrollo della programmazione almeno ogni minuto (rete di sicurezza). */
+/** Check the schedule again at least every minute (safety net). */
 const MAX_CHECK_MS = 60_000;
 
 /**
- * Ciò che uno schermo mostra: il canale in onda secondo la programmazione (o il predefinito),
- * oppure una schermata neutra con nome e orologio se non c'è nulla da mostrare.
- * La scelta avviene sul dispositivo, quindi i cambi di canale avvengono anche senza rete.
- * Usato dal player e dall'anteprima degli schermi in dashboard.
+ * What a screen shows: the channel on air according to the schedule (or the default one),
+ * or a neutral page with name and clock if there is nothing to show.
+ * The choice happens on the device, so channel switches happen even without a network.
+ * Used by the player and by the screen preview in the dashboard.
  */
 export function ScreenView({
   manifest,
@@ -31,7 +31,7 @@ export function ScreenView({
   onSlideChange?: (channelId: number | null, item: ManifestItem | null) => void;
   onError?: (err: Error, slideId: number) => void;
 }) {
-  // Istante di valutazione: aggiornato al prossimo cambio previsto e a ogni nuovo manifest.
+  // Evaluation instant: updated at the next expected change and on every new manifest.
   const [time, setTime] = useState(() => now());
   const [lastManifest, setLastManifest] = useState(manifest);
   if (manifest !== lastManifest) {
@@ -70,7 +70,7 @@ export function ScreenView({
         playing={playing}
         preview={preview}
         controlRef={controlRef}
-        // Gli elementi espansi dei widget hanno id virtuali: fuori si usano quelli reali.
+        // Expanded widget items have virtual ids: outside, the real ones are used.
         onSlideChange={(item) =>
           onSlideChange?.(
             channel.id,
@@ -84,7 +84,7 @@ export function ScreenView({
   );
 }
 
-/** Nessun contenuto programmato: nome dello schermo e orologio, discreti. */
+/** No content scheduled: screen name and clock, discreet. */
 export function IdleScreen({
   name,
   timezone,
@@ -128,5 +128,5 @@ export function IdleScreen({
   );
 }
 
-/** Solo la prima lettera maiuscola: "domenica 15 novembre" → "Domenica 15 novembre". */
+/** Only the first letter uppercase: "domenica 15 novembre" → "Domenica 15 novembre". */
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

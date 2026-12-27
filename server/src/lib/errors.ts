@@ -14,7 +14,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   INTERNAL_ERROR: 500,
 };
 
-/** Errore applicativo: viene serializzato nel formato standard dell'API. */
+/** Application error: serialized in the API's standard format. */
 export class AppError extends Error {
   readonly statusCode: number;
 
@@ -35,7 +35,7 @@ function body(code: ErrorCode, message: string, details?: unknown): ApiErrorBody
   return { error: details === undefined ? { code, message } : { code, message, details } };
 }
 
-/** Errori di validazione zod → `{ campo: [messaggi] }`. */
+/** zod validation errors → `{ field: [messages] }`. */
 function zodDetails(err: ZodError): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const issue of err.issues) {

@@ -21,7 +21,7 @@ export function ImportStatusBadge({ status }: { status: ImportStatus }) {
   return <Badge tone={STATUS_TONE[status]}>{IMPORT_STATUS_LABELS[status]}</Badge>;
 }
 
-/** Barra e testo di avanzamento ("Pagina 12 di 40"). */
+/** Progress bar and text ("Pagina 12 di 40"). */
 export function ImportProgress({
   imp,
 }: {

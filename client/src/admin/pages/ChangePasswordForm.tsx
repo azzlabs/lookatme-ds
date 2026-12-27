@@ -17,7 +17,7 @@ const formSchema = changePasswordSchema
   });
 type FormValues = z.input<typeof formSchema>;
 
-/** Form di cambio password, usato nel profilo e nel cambio obbligatorio. */
+/** Password change form, used in the profile and in the mandatory change. */
 export function ChangePasswordForm({
   onDone,
   submitLabel = 'Cambia password',

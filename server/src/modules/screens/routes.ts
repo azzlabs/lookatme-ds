@@ -64,7 +64,7 @@ function toScreenDto(row: ScreenRow, channelName: string | null, players: Player
   };
 }
 
-/** Lista di id in SQL (sempre almeno un valore, così `IN ()` resta valido). */
+/** List of ids in SQL (always at least one value, so `IN ()` stays valid). */
 const idList = (ids: number[]) =>
   sql.join(
     (ids.length ? ids : [-1]).map((id) => sql`${id}`),
@@ -183,7 +183,7 @@ export function screensRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.get('/api/screens/:id', viewer, async (request) => detail(idParams.parse(request.params).id));
 
-  /** Manifest dello schermo per l'anteprima in dashboard (non registra il player come online). */
+  /** The screen's manifest for the dashboard preview (doesn't mark the player as online). */
   app.get('/api/screens/:id/manifest', viewer, async (request) => {
     const { id } = idParams.parse(request.params);
     return buildManifest(db, getScreen(db, id));

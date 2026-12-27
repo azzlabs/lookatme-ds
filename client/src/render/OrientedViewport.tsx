@@ -2,8 +2,8 @@ import { ORIENTATION_DEGREES, type Orientation } from '@lookatme/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 
 /**
- * Riempie la finestra ruotando il contenuto secondo l'orientamento dello schermo,
- * per i dispositivi montati in verticale che non possono ruotare l'immagine dal sistema.
+ * Fills the window rotating the content according to the screen orientation,
+ * for devices mounted vertically that can't rotate the image from the system.
  */
 export function OrientedViewport({
   orientation,

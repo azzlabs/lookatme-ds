@@ -3,8 +3,8 @@ import type { Transition } from '@lookatme/shared';
 type Frames = Keyframe[] | null;
 
 /**
- * Animazioni di ingresso e uscita per ogni transizione (solo transform e opacity,
- * così restano fluide anche su hardware modesto). `null` = l'elemento resta fermo.
+ * Entering and leaving animations for each transition (transform and opacity only,
+ * so they stay smooth even on modest hardware). `null` = the element stays still.
  */
 const TRANSITIONS: Record<
   Exclude<Transition, 'none' | 'flip'>,
@@ -51,7 +51,7 @@ const TRANSITIONS: Record<
   },
 };
 
-/** Esegue la transizione tra due elementi; si risolve quando è finita. */
+/** Runs the transition between two elements; resolves when it is done. */
 export async function runTransition(
   type: Transition,
   enter: HTMLElement,
@@ -62,7 +62,7 @@ export async function runTransition(
   if (type === 'none' || durationMs <= 0 || typeof enter.animate !== 'function') return;
 
   if (type === 'flip') {
-    // Prima metà: la vecchia ruota fino a sparire; seconda metà: entra la nuova.
+    // First half: the old one rotates until it disappears; second half: the new one enters.
     const half = durationMs / 2;
     enter.style.opacity = '0';
     if (leave) {
@@ -92,7 +92,7 @@ export async function runTransition(
   if (t.enter) animations.push(enter.animate(t.enter, opts));
   if (leave && t.leave) animations.push(leave.animate(t.leave, opts));
   await Promise.all(animations.map((a) => a.finished.catch(() => undefined)));
-  // Le animazioni di ingresso non devono lasciare trasformazioni residue.
+  // Entering animations must not leave residual transforms.
   for (const a of animations)
     if (a.effect && (a.effect as KeyframeEffect).target === enter) a.cancel();
 }

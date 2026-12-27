@@ -19,7 +19,7 @@ import { ProgressBar } from '../../ui/Upload.js';
 import { lastSeenLabel, useChannelOptions } from './screens/screenMeta.js';
 import { StatusDot } from './screens/screenUi.js';
 
-/** Dashboard: statistiche e stato degli schermi, aggiornati in tempo reale via WebSocket. */
+/** Dashboard: statistics and screen status, updated in real time via WebSocket. */
 export function DashboardPage() {
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => apiFetch<StatsDto>('/api/stats') });
   const screens = useQuery({

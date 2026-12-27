@@ -39,7 +39,7 @@ beforeEach(async () => {
 });
 afterEach(() => t.close());
 
-/** La miniatura si genera in background: si attende che cambi. */
+/** The thumbnail is generated in the background: wait for it to change. */
 async function waitThumb(id: number, until: (thumb: string | null) => boolean) {
   for (let i = 0; i < 50; i++) {
     const thumb = (await editor.get(`/api/slides/${id}`)).json().thumbUrl as string | null;

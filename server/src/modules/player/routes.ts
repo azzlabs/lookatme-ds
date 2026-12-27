@@ -9,7 +9,7 @@ import { buildManifest } from './manifest.js';
 
 const keySchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
 
-/** API del player: autenticate solo dalla chiave pubblica dello schermo, senza sessione. */
+/** Player API: authenticated only by the screen's public key, without a session. */
 export function playerRoutes(app: FastifyInstance, { db, players }: AppContext): void {
   const findScreen = (key: string) => {
     if (!keySchema.safeParse(key).success) return undefined;

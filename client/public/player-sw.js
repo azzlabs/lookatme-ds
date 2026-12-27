@@ -1,12 +1,12 @@
-/* LookAtMe-DS — Service Worker del player (vedi specs/06-schermi-player.md#offline).
+/* LookAtMe-DS — player Service Worker (see specs/06-screens-player.md#offline).
  *
- * Registrato con scope /play/: controlla solo le pagine del player, mai la dashboard.
- * - pagina del player: prima la rete, poi la copia in cache (avvio senza rete);
- * - script e stili (/assets/, nomi con hash): cache, poi rete;
- * - media e miniature (/media/, /thumbs/, nomi immutabili): cache, poi rete, con supporto
- *   alle richieste Range dei video;
- * - manifest dello schermo: prima la rete, poi l'ultima copia.
- * Il player comunica quali media servono ancora ("keep-media"): gli altri vengono eliminati.
+ * Registered with scope /play/: it controls only the player pages, never the dashboard.
+ * - player page: network first, then the cached copy (startup without network);
+ * - scripts and styles (/assets/, hashed names): cache, then network;
+ * - media and thumbnails (/media/, /thumbs/, immutable names): cache, then network, with support
+ *   for video Range requests;
+ * - screen manifest: network first, then the last copy.
+ * The player says which media are still needed ("keep-media"): the others are deleted.
  */
 const VERSION = 1;
 const SHELL = `lam-shell-v${VERSION}`;
@@ -43,7 +43,7 @@ self.addEventListener('fetch', (event) => {
   } else if (/^\/api\/player\/[^/]+\/manifest$/.test(url.pathname)) {
     event.respondWith(networkFirst(req, API));
   }
-  // Tutto il resto (WebSocket, altre API) va in rete senza passare dalla cache.
+  // Everything else (WebSocket, other APIs) goes to the network without touching the cache.
 });
 
 self.addEventListener('message', (event) => {
@@ -60,7 +60,7 @@ function withTimeout(promise, ms) {
   ]);
 }
 
-/** Pagina del player: la stessa per tutti gli schermi (la chiave è nell'URL). */
+/** Player page: the same for all screens (the key is in the URL). */
 async function shell(req) {
   const cache = await caches.open(SHELL);
   try {
@@ -81,7 +81,7 @@ async function shell(req) {
   }
 }
 
-/** Nuova versione del player: via gli script della versione precedente non più usati. */
+/** New player version: drop the previous version's scripts that are no longer used. */
 async function pruneAssets(cache, html, previousHtml) {
   if (html === previousHtml) return;
   const used = new Set(html.match(/\/assets\/[^"'\s)]+/g) ?? []);
@@ -113,14 +113,14 @@ async function networkFirst(req, name) {
   }
 }
 
-/** Media: file interi in cache; le richieste Range si servono tagliando la copia locale. */
+/** Media: whole files cached; Range requests are served by slicing the local copy. */
 async function media(req) {
   const cache = await caches.open(MEDIA);
   const key = new URL(req.url).pathname;
   let res = await cache.match(key);
   if (!res) {
     try {
-      // Si scarica sempre il file intero (senza Range), così può essere messo in cache.
+      // Always download the whole file (without Range), so it can be cached.
       const full = await fetch(key, { credentials: 'same-origin' });
       if (!full.ok || full.status !== 200) return full;
       await cache.put(key, full.clone());

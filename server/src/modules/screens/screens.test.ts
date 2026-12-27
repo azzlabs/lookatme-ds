@@ -191,7 +191,7 @@ describe('WebSocket del player', () => {
     expect(updated.type).toBe('manifest:updated');
     expect(updated.version).not.toBe(manifestVersion);
 
-    // Un tag non cambia il manifest: nessun messaggio.
+    // A tag doesn't change the manifest: no message.
     await editor.post('/api/tags', { name: 'Nuovo' });
     await expect(next()).rejects.toThrow('Nessun messaggio');
     ws.terminate();

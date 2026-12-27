@@ -1,6 +1,6 @@
 import type { WidgetProps, WordPressData, WordPressPost } from '@lookatme/shared';
 
-/** Famiglie di caratteri disponibili per widget e livelli testo. */
+/** Font families available for widgets and text layers. */
 export const FONTS: Record<'Nunito' | 'system-ui' | 'Georgia' | 'monospace', string> = {
   Nunito: 'Nunito, system-ui, sans-serif',
   'system-ui': 'system-ui, -apple-system, "Segoe UI", sans-serif',
@@ -8,7 +8,7 @@ export const FONTS: Record<'Nunito' | 'system-ui' | 'Georgia' | 'monospace', str
   monospace: 'ui-monospace, "SF Mono", Menlo, monospace',
 };
 
-/** Dimensione del testo che entra nel riquadro: il minimo tra i limiti in altezza e in larghezza. */
+/** Text size that fits the box: the minimum between the height and width limits. */
 export function fitFont(
   w: number,
   h: number,
@@ -39,7 +39,7 @@ export const formatDateIt = (
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-/** Articoli da mostrare in modalità "immagine" (senza immagine: saltati o mostrati come articolo). */
+/** Posts to show in "image" mode (without an image: skipped or shown as a post). */
 export function wordpressPosts(
   props: WidgetProps<'wordpress'>,
   data: WordPressData,

@@ -2,10 +2,10 @@ import type { Manifest, WidgetDataEnvelope } from '@lookatme/shared';
 import { storage } from '../lib/storage.js';
 
 /**
- * Funzionamento senza rete (vedi specs/06-schermi-player.md#offline).
- * - Service Worker (solo HTTPS o localhost): pagina, script e media restano in cache.
- * - Sempre: ultimo manifest e ultimi dati dei widget in localStorage, così il player
- *   riparte con i contenuti anche se il server non risponde.
+ * Operation without a network (see specs/06-screens-player.md#offline).
+ * - Service Worker (HTTPS or localhost only): page, scripts and media stay cached.
+ * - Always: last manifest and latest widget data in localStorage, so the player
+ *   starts again with the content even if the server doesn't answer.
  */
 
 const manifestKey = (screenKey: string) => `lam:manifest:${screenKey}`;
@@ -17,7 +17,7 @@ export function registerServiceWorker(onControllerChange: () => void): void {
   navigator.serviceWorker.register('/player-sw.js', { scope: '/play/' }).catch(() => undefined);
 }
 
-/** Dice al Service Worker quali media servono ancora: gli altri si possono eliminare. */
+/** Tells the Service Worker which media are still needed: the others can be deleted. */
 export function keepOnlyMedia(manifest: Manifest): void {
   const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker?.controller : null;
   if (!sw) return;

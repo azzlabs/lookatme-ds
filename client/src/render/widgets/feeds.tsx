@@ -25,7 +25,7 @@ const clamp = (lines: number): CSSProperties => ({
   overflow: 'hidden',
 });
 
-/** Indice che avanza ogni `ms` (rotazione interna quando il widget non è espanso). */
+/** Index that advances every `ms` (internal rotation when the widget is not expanded). */
 function useRotation(count: number, ms: number, active: boolean): number {
   const [i, setI] = useState(0);
   useEffect(() => {
@@ -218,7 +218,7 @@ export function FeedWidget({ props, active }: WidgetComponentProps<WidgetProps<'
 
 // ── WordPress ───────────────────────────────────────────────────────────────
 
-/** Immagine più adatta alla larghezza richiesta tra le dimensioni disponibili. */
+/** Image best suited to the requested width among the available sizes. */
 function bestImage(post: WordPressPost, width: number): string | null {
   const img = post.image;
   if (!img) return null;
@@ -365,7 +365,7 @@ export function WordPressWidget({ props, active }: WidgetComponentProps<WidgetPr
   const qr = qrOf(fs * 6);
   const date = props.showDate ? shortDate(post.date, timezone) : '';
 
-  // Immagine a tutto schermo (o articolo se manca l'immagine e il fallback lo prevede).
+  // Full-screen image (or post if the image is missing and the fallback allows it).
   if (props.mode === 'image' && post.image) {
     return (
       <WidgetBox
@@ -407,9 +407,9 @@ export function WordPressWidget({ props, active }: WidgetComponentProps<WidgetPr
     );
   }
 
-  // Articolo: immagine e testo.
+  // Post: image and text.
   const img = bestImage(post, w * 0.5);
-  // Nei riquadri verticali l'immagine laterale diventa in alto.
+  // In vertical boxes the side image moves to the top.
   const pos = !img
     ? 'none'
     : h > w && (props.imagePosition === 'left' || props.imagePosition === 'right')
@@ -418,7 +418,7 @@ export function WordPressWidget({ props, active }: WidgetComponentProps<WidgetPr
   const text = props.textSource === 'content' ? post.content : post.excerpt;
   const meta = [date, props.showAuthor ? post.author : null].filter(Boolean).join(' · ');
 
-  // Impaginazione sul riquadro del testo: righe intere, mai tagliate a metà.
+  // Layout on the text box: whole lines, never cut in half.
   const side = pos === 'left' || pos === 'right';
   const bodyW = side ? w / 2 : w;
   const bodyH = pos === 'top' ? h * 0.55 : h;

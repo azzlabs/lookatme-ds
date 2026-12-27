@@ -2,7 +2,7 @@ import type { CompositionConfig, Layer, LayerContent } from '@lookatme/shared';
 import { FONTS } from '../widgets/layout.js';
 import type { CSSProperties } from 'react';
 
-/** Rettangolo di un livello in px della tela di riferimento. */
+/** A layer's rectangle in px of the reference canvas. */
 export interface Rect {
   x: number;
   y: number;
@@ -10,7 +10,7 @@ export interface Rect {
   h: number;
 }
 
-/** Percentuali salvate → px della tela. */
+/** Saved percentages → canvas px. */
 export const layerRect = (
   l: Pick<Layer, 'x' | 'y' | 'w' | 'h'>,
   canvas: CompositionConfig['canvas'],
@@ -21,7 +21,7 @@ export const layerRect = (
   h: (l.h / 100) * canvas.height,
 });
 
-/** Stile del riquadro di un livello (posizione, rotazione, aspetto). */
+/** Style of a layer's box (position, rotation, appearance). */
 export function layerFrameStyle(
   rect: Rect,
   l: Pick<Layer, 'rotation' | 'opacity' | 'radius' | 'shadow'>,
@@ -42,7 +42,7 @@ export function layerFrameStyle(
   };
 }
 
-/** Livelli visibili dal basso verso l'alto (zIndex, poi ordine nell'elenco). */
+/** Visible layers from bottom to top (zIndex, then list order). */
 export function layersInPaintOrder<T extends Pick<Layer, 'zIndex' | 'hidden'>>(layers: T[]): T[] {
   return layers
     .map((l, i) => ({ l, i }))
@@ -50,7 +50,7 @@ export function layersInPaintOrder<T extends Pick<Layer, 'zIndex' | 'hidden'>>(l
     .map((x) => x.l);
 }
 
-/** Stile del riquadro di un livello testo (usato anche dall'editor in linea). */
+/** Style of a text layer's box (also used by the inline editor). */
 export function textBoxStyle(c: Extract<LayerContent, { type: 'text' }>): CSSProperties {
   return {
     position: 'absolute',

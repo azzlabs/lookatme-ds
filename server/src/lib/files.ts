@@ -38,14 +38,14 @@ async function looksLikeSvg(file: string): Promise<boolean> {
 }
 
 /**
- * Tipo del file dal contenuto (non dall'estensione). `null` se non è tra quelli ammessi.
+ * File type from the content (not from the extension). `null` if it is not one of the allowed ones.
  */
 export async function detectMediaType(
   file: string,
 ): Promise<{ mime: MediaMime; kind: MediaKind } | null> {
   const detected = await fileTypeFromFile(file);
   let mime: string | undefined = detected?.mime;
-  // Gli SVG sono testo: file-type non li riconosce o li vede come XML generico.
+  // SVGs are text: file-type doesn't recognize them or sees them as generic XML.
   if ((!mime || mime === 'application/xml') && (await looksLikeSvg(file))) mime = 'image/svg+xml';
   if (!mime || !(mime in MEDIA_MIME_TYPES)) return null;
   return { mime: mime as MediaMime, kind: mime.startsWith('video/') ? 'video' : 'image' };
@@ -56,7 +56,7 @@ export interface ImageInfo {
   height: number | null;
 }
 
-/** Dimensioni dell'immagine tenendo conto della rotazione EXIF. */
+/** Image dimensions taking the EXIF rotation into account. */
 export async function imageInfo(file: string): Promise<ImageInfo> {
   const meta = await sharp(file, { animated: false }).metadata();
   const rotated = (meta.orientation ?? 1) >= 5;
@@ -65,7 +65,7 @@ export async function imageInfo(file: string): Promise<ImageInfo> {
   return rotated ? { width: h, height: w } : { width: w, height: h };
 }
 
-/** Thumbnail WebP (lato massimo THUMB_SIZE), raddrizzata secondo l'EXIF. */
+/** WebP thumbnail (longest side THUMB_SIZE), straightened according to EXIF. */
 export async function writeImageThumb(input: string | Buffer, out: string): Promise<void> {
   await sharp(input, { animated: false })
     .rotate()
@@ -74,7 +74,7 @@ export async function writeImageThumb(input: string | Buffer, out: string): Prom
     .toFile(out);
 }
 
-// ── Video: ffprobe/ffmpeg opzionali ─────────────────────────────────────────
+// ── Video: optional ffprobe/ffmpeg ──────────────────────────────────────────
 
 let ffmpegAvailable: Promise<boolean> | undefined;
 
@@ -123,7 +123,7 @@ export async function videoInfo(file: string): Promise<VideoInfo> {
   }
 }
 
-/** Thumbnail di un video (fotogramma a 1 s, o al primo se più corto). False se ffmpeg manca. */
+/** Thumbnail of a video (frame at 1 s, or the first one if shorter). False if ffmpeg is missing. */
 export async function writeVideoThumb(
   file: string,
   out: string,
@@ -158,7 +158,7 @@ export async function writeVideoThumb(
   }
 }
 
-/** Sposta un file anche tra filesystem diversi. */
+/** Moves a file, even across different filesystems. */
 export async function moveFile(from: string, to: string): Promise<void> {
   try {
     await rename(from, to);
@@ -174,6 +174,6 @@ export async function removeQuietly(file: string | null | undefined): Promise<vo
   try {
     await unlink(file);
   } catch {
-    // già rimosso
+    // already removed
   }
 }

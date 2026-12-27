@@ -96,8 +96,8 @@ describe('programmazione', () => {
 
   it('il manifest contiene le regole e i canali programmati', async () => {
     const r = await createRule({ channelId: promo.id, startTime: '07:00', endTime: '11:00' });
-    await createRule({ channelId: promo.id, endDate: '2020-01-01' }); // scaduta: esclusa
-    await createRule({ channelId: promo.id, isEnabled: false }); // sospesa: esclusa
+    await createRule({ channelId: promo.id, endDate: '2020-01-01' }); // expired: excluded
+    await createRule({ channelId: promo.id, isEnabled: false }); // suspended: excluded
     const manifest = (
       await t.app.inject({ url: `/api/player/${screen.publicKey}/manifest` })
     ).json() as Manifest;
@@ -147,7 +147,7 @@ describe('programmazione', () => {
   });
 
   it('prossimi cambi di canale per la dashboard', async () => {
-    // Fascia di un'ora che inizia tra due ore (ora di Roma), tutti i giorni.
+    // One-hour window starting in two hours (Rome time), every day.
     const fmt = (ms: number) =>
       new Intl.DateTimeFormat('it-IT', {
         timeZone: 'Europe/Rome',

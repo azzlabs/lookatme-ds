@@ -21,7 +21,7 @@ interface Block {
   lanes: number;
 }
 
-/** Blocchi delle regole in un giorno, affiancati in corsie quando si sovrappongono. */
+/** Rule blocks in a day, placed side by side in lanes when they overlap. */
 function layoutDay(rules: ScheduleDto[], date: string): Block[] {
   const pieces = rules
     .flatMap((rule) => ruleSegmentsOnDay(rule, date).map((s) => ({ rule, ...s })))
@@ -36,7 +36,7 @@ function layoutDay(rules: ScheduleDto[], date: string): Block[] {
   return placed.map((p) => ({ ...p, lanes: laneEnds.length }));
 }
 
-/** Tratti della timeline effettiva in un giorno (minuti locali). */
+/** Spans of the effective timeline in a day (local minutes). */
 function effectiveOnDay(timeline: TimelineSegment[], date: string, tz: string) {
   const out: { start: number; end: number; channelId: number | null; scheduleId: number | null }[] =
     [];
@@ -52,8 +52,8 @@ function effectiveOnDay(timeline: TimelineSegment[], date: string, tz: string) {
 }
 
 /**
- * Calendario settimanale di uno schermo: le regole come blocchi colorati per canale,
- * e una fascia sottile a destra di ogni giorno con ciò che va davvero in onda.
+ * Weekly calendar of a screen: rules as blocks colored by channel,
+ * and a thin band to the right of each day with what actually goes on air.
  */
 export function WeekCalendar({
   weekStart,
@@ -162,7 +162,7 @@ export function WeekCalendar({
                     </button>
                   );
                 })}
-                {/* Fascia di ciò che va in onda davvero */}
+                {/* Band of what actually goes on air */}
                 {effective.map((s, i) => (
                   <div
                     key={i}

@@ -46,7 +46,7 @@ export function mediaRoutes(app: FastifyInstance, ctx: AppContext): void {
     return getMediaDetail(db, id);
   });
 
-  /** Upload di uno o più file: crea solo media (le slide si creano a parte o con le importazioni). */
+  /** Upload of one or more files: creates media only (slides are created separately or by imports). */
   app.post('/api/media', editor, async (request, reply): Promise<UploadedMediaDto[]> => {
     const me = currentUser(request);
     const uploads = await saveUploads(request, config.tmpDir);

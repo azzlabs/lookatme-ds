@@ -3,7 +3,7 @@ import { bulkSelectionSchema, csvParam, listQuerySchema } from './api.js';
 import { durationMsSchema, type SlideDto } from './slides.js';
 import { colorSchema } from './tags.js';
 
-/** Layout dei canali (vedi specs/07-canali.md). */
+/** Channel layouts (see specs/07-channels.md). */
 export const CHANNEL_LAYOUTS = ['slideshow', 'scroll', 'grid'] as const;
 export type ChannelLayout = (typeof CHANNEL_LAYOUTS)[number];
 
@@ -58,12 +58,12 @@ export const SCROLL_DIRECTIONS = ['up', 'down', 'left', 'right'] as const;
 
 export const scrollOptionsSchema = z.object({
   direction: z.enum(SCROLL_DIRECTIONS).default('up'),
-  /** px al secondo sulla risoluzione di riferimento. */
+  /** Pixels per second at the reference resolution. */
   speed: z.number().min(5).max(2000).default(60),
   gap: z.number().int().min(0).max(1000).default(0),
   itemSize: z.enum(['fit', 'fixed']).default('fit'),
   itemSizePx: z.number().int().min(50).max(8000).default(540),
-  /** Pausa (ms) quando una slide è inquadrata all'inizio dell'area; 0 = scorrimento continuo. */
+  /** Pause (ms) when a slide is framed at the start of the area; 0 = continuous scrolling. */
   pauseOnEachMs: z.number().int().min(0).max(600_000).default(0),
 });
 export type ScrollOptions = z.output<typeof scrollOptionsSchema>;
@@ -95,7 +95,7 @@ export const LAYOUT_OPTIONS_SCHEMAS = {
   grid: gridOptionsSchema,
 } as const;
 
-/** Opzioni predefinite di un layout (es. quando si cambia layout). */
+/** Default options of a layout (e.g. when switching layout). */
 export const defaultLayoutOptions = (layout: ChannelLayout): LayoutOptions =>
   LAYOUT_OPTIONS_SCHEMAS[layout].parse({});
 
@@ -106,7 +106,7 @@ export const channelLayoutSchema = z.discriminatedUnion('layout', [
 ]);
 export type ChannelLayoutConfig = z.output<typeof channelLayoutSchema>;
 
-/** Slug: minuscole, numeri e trattini. */
+/** Slug: lowercase letters, digits and hyphens. */
 export const slugSchema = z
   .string()
   .trim()
@@ -140,7 +140,7 @@ export const channelItemInputSchema = z
   .object({
     id: z.number().int().positive().optional(),
     slideId: z.number().int().positive(),
-    /** null = durata predefinita della slide (o del video, se "fino alla fine"). */
+    /** null = the slide's default duration (or the video's, if "until the end"). */
     durationMs: durationMsSchema.nullable().default(null),
     isEnabled: z.boolean().default(true),
     validFrom: z.number().int().nullable().default(null),
@@ -162,7 +162,7 @@ export interface ChannelDto {
   slug: string;
   description: string;
   layout: ChannelLayout;
-  /** Opzioni del layout (lo schema dipende da `layout`). */
+  /** Layout options (the schema depends on `layout`). */
   layoutOptions: LayoutOptions;
   background: string;
   itemCount: number;
@@ -206,7 +206,7 @@ export const channelsBulkSchema = z.object({
 });
 export type ChannelsBulkInput = z.input<typeof channelsBulkSchema>;
 
-/** La slide video dura quanto il video (nessuna durata esplicita sull'elemento). */
+/** The video slide lasts as long as the video (no explicit duration on the item). */
 export function playsUntilEnd(
   item: { durationMs: number | null },
   slide: Pick<SlideDto, 'type' | 'config'>,
@@ -220,8 +220,8 @@ export function playsUntilEnd(
 }
 
 /**
- * Durata effettiva di un elemento: esplicita, poi quella del video (se "fino alla fine"
- * e nota), poi la predefinita della slide.
+ * Effective duration of an item: explicit, then the video's (if "until the end"
+ * and known), then the slide's default.
  */
 export function effectiveDurationMs(
   item: { durationMs: number | null },
@@ -233,7 +233,7 @@ export function effectiveDurationMs(
   return slide.defaultDurationMs;
 }
 
-/** L'elemento è valido nell'istante indicato (finestra di validità). */
+/** The item is valid at the given instant (validity window). */
 export function isItemValidAt(
   item: { validFrom: number | null; validTo: number | null },
   at: number,

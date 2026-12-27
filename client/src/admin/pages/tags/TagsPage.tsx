@@ -60,7 +60,7 @@ export function TagsPage() {
   );
   const [editingId, setEditingId] = useState<number | null>(null);
   const [newOpen, setNewOpen] = useState(false);
-  // Unione: un tag singolo (id) oppure la selezione ('bulk').
+  // Merge: a single tag (id) or the selection ('bulk').
   const [mergeSource, setMergeSource] = useState<TagWithCountDto | 'bulk' | null>(null);
 
   const refresh = () => {

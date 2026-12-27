@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 
 const API_TARGET = process.env.API_TARGET ?? 'http://localhost:3000';
 
-/** In sviluppo `/play/<chiave>` e `/call/<token>` servono le loro pagine, come in produzione. */
+/** In development `/play/<key>` and `/call/<token>` serve their own pages, as in production. */
 function playerRoute(): Plugin {
   return {
     name: 'lookatme-player-route',

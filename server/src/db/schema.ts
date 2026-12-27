@@ -24,16 +24,16 @@ import {
 import { sql } from 'drizzle-orm';
 
 /**
- * Schema del database (vedi specs/02-modello-dati.md).
- * Le tabelle vengono aggiunte milestone dopo milestone, ognuna con la sua migrazione.
- * Date: epoch ms UTC.
+ * Database schema (see specs/02-data-model.md).
+ * Tables are added milestone after milestone, each with its own migration.
+ * Dates: UTC epoch ms.
  */
 
 const now = () => Date.now();
 
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
-  /** Valore JSON. */
+  /** JSON value. */
   value: text('value', { mode: 'json' }).notNull(),
 });
 
@@ -64,7 +64,7 @@ export const users = sqliteTable(
 export const sessions = sqliteTable(
   'sessions',
   {
-    /** sha256 del token del cookie: il token in chiaro non viene salvato. */
+    /** sha256 of the cookie token: the plain token is never stored. */
     id: text('id').primaryKey(),
     userId: integer('user_id')
       .notNull()
@@ -97,7 +97,7 @@ export const auditLog = sqliteTable(
   ],
 );
 
-// ── M2: media, tag, slide, importazioni ──────────────────────────────────────
+// ── M2: media, tags, slides, imports ─────────────────────────────────────────
 
 export const imports = sqliteTable(
   'imports',
@@ -108,7 +108,7 @@ export const imports = sqliteTable(
     status: text('status').$type<ImportStatus>().notNull(),
     tagId: integer('tag_id').references((): AnySQLiteColumn => tags.id, { onDelete: 'set null' }),
     options: text('options', { mode: 'json' }).$type<ImportOptions>().notNull(),
-    /** Ordine dei file scelto dall'utente (nomi salvati su disco). */
+    /** File order chosen by the user (names stored on disk). */
     fileOrder: text('file_order', { mode: 'json' }).$type<string[]>(),
     totalItems: integer('total_items').notNull().default(0),
     processedItems: integer('processed_items').notNull().default(0),
@@ -162,7 +162,7 @@ export const tags = sqliteTable(
     createdAt: integer('created_at').notNull().$defaultFn(now),
     updatedAt: integer('updated_at').notNull().$defaultFn(now),
   },
-  // Nomi unici senza distinzione di maiuscole.
+  // Case-insensitive unique names.
   (t) => [uniqueIndex('tags_name_lower_idx').on(sql`lower(${t.name})`)],
 );
 
@@ -221,7 +221,7 @@ export const slideMedia = sqliteTable(
   ],
 );
 
-/** Slide incluse nelle composizioni (livelli `slide`): per cicli, utilizzo ed eliminazione. */
+/** Slides included in compositions (`slide` layers): for cycles, usage and deletion. */
 export const slideRefs = sqliteTable(
   'slide_refs',
   {
@@ -231,7 +231,7 @@ export const slideRefs = sqliteTable(
     refSlideId: integer('ref_slide_id')
       .notNull()
       .references(() => slides.id, { onDelete: 'restrict' }),
-    /** Livelli che la includono. */
+    /** Layers that include it. */
     count: integer('count').notNull().default(1),
   },
   (t) => [
@@ -240,7 +240,7 @@ export const slideRefs = sqliteTable(
   ],
 );
 
-// ── M3: canali e schermi ─────────────────────────────────────────────────────
+// ── M3: channels and screens ─────────────────────────────────────────────────
 
 export const channels = sqliteTable(
   'channels',
@@ -310,7 +310,7 @@ export const screens = sqliteTable(
   ],
 );
 
-// ── M4: programmazione ───────────────────────────────────────────────────────
+// ── M4: scheduling ───────────────────────────────────────────────────────────
 
 export const schedules = sqliteTable(
   'schedules',
@@ -341,7 +341,7 @@ export const schedules = sqliteTable(
   ],
 );
 
-// ── Contatori "chiama numero" ────────────────────────────────────────────────
+// ── "Call number" counters ───────────────────────────────────────────────────
 
 export const counters = sqliteTable(
   'counters',
@@ -349,7 +349,7 @@ export const counters = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     name: text('name').notNull(),
     searchText: text('search_text').notNull().default(''),
-    /** Token della pagina degli operatori: chi lo conosce può far avanzare il contatore. */
+    /** Operator page token: whoever knows it can advance the counter. */
     publicToken: text('public_token').notNull().unique(),
     value: integer('value').notNull().default(0),
     keepHistory: integer('keep_history', { mode: 'boolean' }).notNull().default(true),

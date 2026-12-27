@@ -6,8 +6,8 @@ import type { Config } from './config.js';
 import { apiNotFoundBody } from './lib/errors.js';
 
 /**
- * File caricati: nomi casuali e immutabili, quindi cache lunghissima.
- * La CSP impedisce l'esecuzione di script se un SVG viene aperto direttamente.
+ * Uploaded files: random, immutable names, hence a very long cache.
+ * The CSP prevents script execution if an SVG is opened directly.
  */
 const MEDIA_HEADERS: Record<string, string> = {
   'Cache-Control': 'public, max-age=31536000, immutable',
@@ -27,7 +27,7 @@ export async function registerMediaFiles(app: FastifyInstance, config: Config): 
       decorateReply: false,
       index: false,
       list: false,
-      // Range abilitato di default: necessario per i video.
+      // Range enabled by default: required for videos.
       setHeaders: (res) => {
         for (const [k, v] of Object.entries(MEDIA_HEADERS)) res.header(k, v);
       },
@@ -36,18 +36,18 @@ export async function registerMediaFiles(app: FastifyInstance, config: Config): 
 }
 
 /**
- * Serve il build del client:
+ * Serves the client build:
  * - /play/*  → play.html (player)
- * - /call/*  → call.html (operatori dei contatori)
+ * - /call/*  → call.html (counter operators)
  * - /api/*   → 404 JSON
- * - il resto → index.html (SPA dashboard)
+ * - everything else → index.html (dashboard SPA)
  */
 export async function registerClient(app: FastifyInstance, distDir: string): Promise<void> {
   const hasClient = existsSync(path.join(distDir, 'index.html'));
 
   if (hasClient) {
     await app.register(fastifyStatic, { root: distDir, index: false });
-    // La radice è una cartella per @fastify/static (risponderebbe 403): serve la dashboard.
+    // The root is a folder for @fastify/static (it would answer 403): serve the dashboard.
     app.get('/', (_request, reply) => reply.type('text/html').sendFile('index.html'));
   } else {
     app.log.warn({ distDir }, 'Build del client non trovato: servo solo le API');
@@ -66,7 +66,7 @@ export async function registerClient(app: FastifyInstance, distDir: string): Pro
     if (url === '/play' || url.startsWith('/play/')) {
       return reply.type('text/html').sendFile('play.html');
     }
-    // Pagina degli operatori dei contatori.
+    // Counter operator page.
     if (url === '/call' || url.startsWith('/call/')) {
       return reply.type('text/html').sendFile('call.html');
     }

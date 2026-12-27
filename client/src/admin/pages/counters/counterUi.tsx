@@ -6,7 +6,7 @@ export interface CounterForm {
   wrapAt: number | null;
 }
 
-/** Campi del contatore (creazione e modifica). */
+/** Counter fields (creation and editing). */
 export function CounterFields({
   value,
   onChange,

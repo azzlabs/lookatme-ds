@@ -9,8 +9,8 @@ import {
 } from './selection.js';
 
 /**
- * Selezione multipla di una lista. Si azzera quando cambiano ricerca o filtri
- * (`filterKey`), resta valida cambiando pagina o ordinamento.
+ * Multiple selection of a list. It is cleared when search or filters change
+ * (`filterKey`), and stays valid when changing page or sorting.
  */
 export function useSelection(opts: {
   filterKey: string;
@@ -36,7 +36,7 @@ export function useSelection(opts: {
     count,
     isAll: state.mode === 'all',
     pageState: page,
-    /** Tutta la pagina selezionata ma non ancora "tutti i risultati". */
+    /** Whole page selected but not yet "all results". */
     canSelectAll: state.mode === 'ids' && page === 'all' && opts.total > opts.pageIds.length,
     isSelected: (id: number) => isSelected(state, id),
     toggle: (id: number, shift = false) =>

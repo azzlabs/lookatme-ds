@@ -29,13 +29,13 @@ const formSchema = z.object({
   email: createUserSchema.shape.email,
   role: z.enum(ROLES),
   isActive: z.boolean(),
-  /** Solo in creazione: vuota = password temporanea generata. */
+  /** Creation only: empty = generated temporary password. */
   password: z.union([z.literal(''), createUserSchema.shape.password.unwrap()]),
   mustChangePassword: z.boolean(),
 });
 type FormValues = z.input<typeof formSchema>;
 
-/** Creazione o modifica di un utente. */
+/** Creation or editing of a user. */
 export function UserFormModal({
   user,
   open,

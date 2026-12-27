@@ -68,7 +68,7 @@ function nowLabel(): string {
   );
 }
 
-/** Importazione di un PDF o di immagini in blocco (vedi specs/13-importazioni.md). */
+/** Import of a PDF or of images in bulk (see specs/13-imports.md). */
 export function ImportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [kind, setKind] = useState<ImportKind>('pdf');
   const [importId, setImportId] = useState<number | null>(null);
@@ -128,7 +128,7 @@ function ImportForm({
   const [phase, setPhase] = useState<'idle' | 'uploading'>('idle');
   const [uploaded, setUploaded] = useState(0);
 
-  // URL delle anteprime: liberati tutti quando la finestra si chiude.
+  // Preview URLs: all released when the dialog closes.
   const previews = useRef<string[]>([]);
   useEffect(() => () => previews.current.forEach((u) => URL.revokeObjectURL(u)), []);
 

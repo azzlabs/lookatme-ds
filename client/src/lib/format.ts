@@ -16,7 +16,7 @@ function formatter(tz: string, withTime: boolean): Intl.DateTimeFormat {
   return f;
 }
 
-/** `15/11/2026, 14:30` nel fuso globale. */
+/** `15/11/2026, 14:30` in the global time zone. */
 export function formatDateTime(ms: number | null | undefined, tz: string): string {
   return ms == null ? '—' : formatter(tz, true).format(ms);
 }
@@ -27,7 +27,7 @@ export function formatDate(ms: number | null | undefined, tz: string): string {
 
 const relative = new Intl.RelativeTimeFormat('it-IT', { numeric: 'auto' });
 
-/** `5 minuti fa`, `ieri`… */
+/** `5 minuti fa`, `ieri`… (relative time) */
 export function formatRelative(ms: number | null | undefined, now = Date.now()): string {
   if (ms == null) return 'mai';
   const diffSec = Math.round((ms - now) / 1000);
@@ -41,14 +41,14 @@ export function formatRelative(ms: number | null | undefined, now = Date.now()):
 
 export const formatNumber = (n: number) => new Intl.NumberFormat('it-IT').format(n);
 
-/** Iniziali per l'avatar: "Mario Rossi" → "MR". */
+/** Initials for the avatar: "Mario Rossi" → "MR". */
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   const letters = parts.length > 1 ? [parts[0]![0], parts.at(-1)![0]] : [parts[0]?.[0]];
   return letters.join('').toUpperCase() || '?';
 }
 
-/** Descrizione sintetica di uno user agent: "Chrome su macOS". */
+/** Short description of a user agent: "Chrome su macOS". */
 export function describeUserAgent(ua: string | null): string {
   if (!ua) return 'Dispositivo sconosciuto';
   const browser = /Edg\//.test(ua)

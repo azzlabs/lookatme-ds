@@ -25,7 +25,7 @@ type State =
   | { kind: 'error'; message: string }
   | { kind: 'ready'; manifest: Manifest };
 
-/** Ora di ricarica giornaliera della pagina (libera memoria sui dispositivi sempre accesi). */
+/** Daily page reload time (frees memory on always-on devices). */
 const DAILY_RELOAD_HOUR = 4;
 
 async function fetchManifest(key: string): Promise<Manifest | null> {
@@ -38,13 +38,13 @@ async function fetchManifest(key: string): Promise<Manifest | null> {
   return (await res.json()) as Manifest;
 }
 
-/** Player a schermo intero (vedi specs/06-schermi-player.md). */
+/** Full-screen player (see specs/06-screens-player.md). */
 export function Player() {
   const key = screenKeyFromPath(window.location.pathname);
   const [state, setState] = useState<State>(key ? { kind: 'loading' } : { kind: 'unconfigured' });
   const [connected, setConnected] = useState(false);
   const [identify, setIdentify] = useState(false);
-  // Dati dei widget ricevuti via WebSocket (restano in memoria anche senza rete).
+  // Widget data received via WebSocket (stays in memory even without a network).
   const [widgetData, setWidgetData] = useState<Record<string, WidgetDataEnvelope>>(() =>
     key ? loadWidgetData(key) : {},
   );
@@ -58,7 +58,7 @@ export function Player() {
 
   const load = useCallback(async () => {
     if (!key) return;
-    // Più notifiche ravvicinate: un solo download alla volta.
+    // Several close-together notifications: one download at a time.
     if (loadingManifest.current) return loadingManifest.current;
     loadingManifest.current = (async () => {
       try {
@@ -74,8 +74,8 @@ export function Player() {
         keepOnlyMedia(manifest);
         void prefetchMedia(manifest);
       } catch (err) {
-        // Senza rete si continua con il manifest che si ha (anche quello salvato
-        // sul dispositivo dall'ultimo avvio); altrimenti si riprova.
+        // Without a network we carry on with the manifest we have (including the one saved
+        // on the device at the last startup); otherwise we retry.
         const saved = version.current ? null : loadManifest(key);
         if (saved) {
           version.current = saved.version;
@@ -130,7 +130,7 @@ export function Player() {
       onWidgetData: (k, env) =>
         setWidgetData((d) => ({
           ...d,
-          // In caso di errore si tengono i dati precedenti.
+          // On error the previous data is kept.
           [k]: env.data == null && d[k]?.data != null ? { ...d[k]!, error: env.error } : env,
         })),
       onConnectionChange: setConnected,
@@ -141,12 +141,12 @@ export function Player() {
     return () => c.stop();
   }, [key, load, onCommand]);
 
-  // Dati dei widget salvati sul dispositivo: disponibili anche dopo un riavvio senza rete.
+  // Widget data saved on the device: available even after a restart without a network.
   useEffect(() => {
     if (key) saveWidgetData(key, widgetData);
   }, [key, widgetData]);
 
-  // Service Worker: quando prende il controllo i media si riscaricano attraverso di lui.
+  // Service Worker: when it takes control the media are downloaded again through it.
   const current = useRef<Manifest | null>(null);
   const readyManifest = state.kind === 'ready' ? state.manifest : null;
   useLayoutEffect(() => {
@@ -162,7 +162,7 @@ export function Player() {
     });
   }, []);
 
-  // Ricarica giornaliera alle 4:00 (ora del dispositivo).
+  // Daily reload at 4:00 (device time).
   useEffect(() => {
     const next = new Date();
     next.setHours(DAILY_RELOAD_HOUR, 0, 0, 0);
@@ -225,7 +225,7 @@ function Message({ text, detail }: { text: string; detail?: string }) {
   );
 }
 
-/** Comando "identifica": nome e posizione dello schermo con una cornice evidente. */
+/** "Identify" command: the screen's name and location with a prominent frame. */
 function IdentifyOverlay({ manifest, connected }: { manifest: Manifest; connected: boolean }) {
   return (
     <div

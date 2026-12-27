@@ -1,9 +1,9 @@
 import type { BulkSelection } from '@lookatme/shared';
 
 /**
- * Selezione di una lista per le azioni bulk.
- * - `ids`: elementi spuntati a mano (anche su più pagine);
- * - `all`: tutti i risultati dei filtri correnti, tranne `excluded`.
+ * Selection of a list for bulk actions.
+ * - `ids`: items ticked by hand (even across several pages);
+ * - `all`: all results of the current filters, except `excluded`.
  */
 export type SelectionState =
   | { mode: 'ids'; ids: ReadonlySet<number>; anchor: number | null }
@@ -54,7 +54,7 @@ export function selectionReducer(s: SelectionState, a: SelectionAction): Selecti
   switch (a.type) {
     case 'toggle': {
       const target = !isSelected(s, a.id);
-      // Shift+click: applica lo stesso stato a tutto l'intervallo dall'ultimo click.
+      // Shift+click: applies the same state to the whole range from the last click.
       if (a.shift && s.anchor !== null) {
         const from = a.pageIds.indexOf(s.anchor);
         const to = a.pageIds.indexOf(a.id);
@@ -76,7 +76,7 @@ export function selectionReducer(s: SelectionState, a: SelectionAction): Selecti
   }
 }
 
-/** Selezione nel formato dell'API bulk. */
+/** Selection in the bulk API format. */
 export function toBulkSelection(s: SelectionState, filter: Record<string, string>): BulkSelection {
   return s.mode === 'all' ? { filter, excludeIds: [...s.excluded] } : { ids: [...s.ids] };
 }

@@ -3,8 +3,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '../lib/cn.js';
 
 /**
- * Finestra modale basata su <dialog>: focus intrappolato, Esc per chiudere,
- * resto della pagina inerte.
+ * Modal dialog based on <dialog>: trapped focus, Esc to close,
+ * rest of the page inert.
  */
 export function Modal({
   open,
@@ -38,7 +38,7 @@ export function Modal({
         onClose();
       }}
       onClick={(e) => {
-        // Click sullo sfondo (fuori dal contenuto) chiude la finestra.
+        // Click on the backdrop (outside the content) closes the dialog.
         if (e.target === ref.current) onClose();
       }}
       className={cn(

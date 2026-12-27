@@ -8,7 +8,7 @@ export function lastSeenLabel(s: Pick<ScreenDto, 'online' | 'lastSeenAt'>): stri
   return s.lastSeenAt ? formatRelative(s.lastSeenAt) : 'mai collegato';
 }
 
-/** Indirizzo completo del player di uno schermo. */
+/** Full address of a screen's player. */
 export const playerUrl = (publicKey: string) => `${location.origin}/play/${publicKey}`;
 
 export function useChannelOptions() {

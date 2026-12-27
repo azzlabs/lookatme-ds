@@ -1,7 +1,7 @@
 import type { Db } from './index.js';
 import { settings } from './schema.js';
 
-/** Impostazioni iniziali; non sovrascrive valori già presenti. */
+/** Initial settings; does not overwrite values already present. */
 export const DEFAULT_SETTINGS: Record<string, unknown> = {
   site_name: 'LookAtMe-DS',
   timezone: 'Europe/Rome',

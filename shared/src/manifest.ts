@@ -5,13 +5,13 @@ import { resolveChannel, type Resolution, type ScheduleRule } from './schedule.j
 import type { RenderSlideDto } from './slides.js';
 import type { DataSourceRef } from './widgets.js';
 
-/** Elemento di un canale nel manifest: durata già risolta. */
+/** Channel item in the manifest: duration already resolved. */
 export interface ManifestItem {
   itemId: number;
   slideId: number;
-  /** Durata effettiva in ms (per i video "fino alla fine": durata del video se nota, altrimenti la predefinita). */
+  /** Effective duration in ms (for "until the end" videos: the video's duration if known, otherwise the default). */
   durationMs: number;
-  /** Il video va mostrato fino alla fine: `durationMs` è solo un limite di sicurezza. */
+  /** The video must be shown until the end: `durationMs` is only a safety limit. */
   untilEnd: boolean;
   validFrom: number | null;
   validTo: number | null;
@@ -21,15 +21,15 @@ export interface ManifestChannel {
   id: number;
   name: string;
   layout: ChannelLayout;
-  /** Opzioni del layout (lo schema dipende da `layout`). */
+  /** Layout options (the schema depends on `layout`). */
   layoutOptions: LayoutOptions;
   background: string;
   items: ManifestItem[];
 }
 
 /**
- * Tutto ciò che serve al player per riprodurre uno schermo (vedi specs/06-schermi-player.md#manifest).
- * Il canale in onda lo sceglie il player con `activeChannel`, anche senza rete.
+ * Everything the player needs to play a screen (see specs/06-screens-player.md#manifest).
+ * The player picks the channel on air with `activeChannel`, even without a network.
  */
 export interface Manifest {
   version: string;
@@ -48,13 +48,13 @@ export interface Manifest {
   channels: Record<number, ManifestChannel>;
   slides: Record<number, RenderSlideDto>;
   media: Record<number, RenderMediaDto>;
-  /** Sorgenti di dati dei widget: i dati arrivano via WebSocket (`widget:data`). */
+  /** Widget data sources: the data arrives via WebSocket (`widget:data`). */
   dataSources: Record<string, DataSourceRef>;
 }
 
 /**
- * Canale da mostrare nell'istante `now` secondo programmazione e canale predefinito.
- * Un canale programmato ma assente dal manifest viene ignorato (nessun canale).
+ * Channel to show at instant `now` according to the schedule and the default channel.
+ * A scheduled channel missing from the manifest is ignored (no channel).
  */
 export function activeChannel(
   manifest: Pick<Manifest, 'defaultChannelId' | 'channels' | 'schedules' | 'timezone'>,
@@ -66,7 +66,7 @@ export function activeChannel(
 
 export const PLAYER_VERSION = '0.3.0';
 
-/** Messaggi server → player (`/api/ws/player`). */
+/** Server → player messages (`/api/ws/player`). */
 export type PlayerServerMessage =
   | { type: 'welcome'; serverTime: number; manifestVersion: string }
   | { type: 'manifest:updated'; version: string }
@@ -75,7 +75,7 @@ export type PlayerServerMessage =
   | { type: 'widget:data'; key: string; data: unknown; fetchedAt: number; error: string | null }
   | { type: 'screen:revoked' };
 
-/** Messaggi player → server. */
+/** Player → server messages. */
 export type PlayerClientMessage =
   | {
       type: 'hello';
@@ -88,7 +88,7 @@ export type PlayerClientMessage =
   | { type: 'status'; channelId: number | null; slideId: number | null }
   | { type: 'error'; message: string; slideId?: number };
 
-/** Codici di chiusura del WebSocket del player. */
+/** Player WebSocket close codes. */
 export const WS_CLOSE = {
   unknownScreen: 4404,
   revoked: 4410,

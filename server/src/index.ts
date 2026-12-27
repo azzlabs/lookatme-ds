@@ -13,14 +13,14 @@ seed(db);
 
 const { app, ctx } = await buildApp({ config, db });
 
-// Pulizia periodica di sessioni scadute e contatori dei tentativi di login.
+// Periodic cleanup of expired sessions and login attempt counters.
 const housekeeping = setInterval(() => {
   ctx.sessions.purgeExpired();
   ctx.loginLimiter.prune();
 }, 3600_000);
 housekeeping.unref();
 ctx.sessions.purgeExpired();
-// Riprende le importazioni interrotte da un riavvio.
+// Resumes imports interrupted by a restart.
 ctx.importRunner.resumePending();
 const stopBackups = scheduleDailyBackup(config, app.log);
 

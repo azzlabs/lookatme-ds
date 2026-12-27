@@ -11,7 +11,7 @@ import {
   type LayoutOptions,
 } from '@lookatme/shared';
 
-/** Elemento del canale nell'editor (modifiche locali fino al salvataggio). */
+/** Channel item in the editor (local changes until saved). */
 export interface EditorItem {
   key: string;
   slide: SlideDto;
@@ -58,8 +58,8 @@ export const itemDuration = (i: EditorItem) =>
 export const itemUntilEnd = (i: EditorItem) => playsUntilEnd(i, i.slide);
 
 /**
- * "Applica a tutte": imposta la durata sugli elementi indicati. I video che durano fino
- * alla fine vengono lasciati com'erano, salvo `includeVideos`.
+ * "Apply to all": sets the duration on the given items. Videos that play until
+ * the end are left as they were, unless `includeVideos`.
  */
 export function applyDuration(
   items: EditorItem[],
@@ -74,11 +74,11 @@ export function applyDuration(
   });
 }
 
-/** Totale di un giro (solo elementi attivi). */
+/** Total of one loop (enabled items only). */
 export const totalDuration = (items: EditorItem[]) =>
   items.filter((i) => i.isEnabled).reduce((sum, i) => sum + itemDuration(i), 0);
 
-/** Canale "da manifest" con le modifiche locali, per l'anteprima. */
+/** "Manifest-style" channel with the local changes, for the preview. */
 export function toPreviewChannel(
   id: number,
   name: string,

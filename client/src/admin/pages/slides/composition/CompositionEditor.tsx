@@ -91,7 +91,7 @@ export interface CompositionEditorProps {
   updatedAt: number | null;
   media: Record<number, RenderMediaDto>;
   slides: Record<number, RenderSlideDto>;
-  /** Composizioni che includono questa (non includibili). */
+  /** Compositions that include this one (cannot be included). */
   ancestors: number[];
 }
 
@@ -128,7 +128,7 @@ const toRenderMedia = (m: MediaDto): RenderMediaDto => ({
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
-/** Editor visuale delle composizioni (vedi specs/09-editor-composizione.md). */
+/** Visual editor for compositions (see specs/09-composition-editor.md). */
 export function CompositionEditor(props: CompositionEditorProps) {
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -178,7 +178,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
     byLayer: Map<string, Record<string, string>>;
     other: Record<string, string>;
   }>({ byLayer: new Map(), other: {} });
-  // Fine della modifica di un testo: via la selezione rimasta sulla tela.
+  // End of a text edit: clear the selection left on the canvas.
   useEffect(() => {
     if (!editingId) window.getSelection()?.removeAllRanges();
   }, [editingId]);
@@ -195,7 +195,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
 
   const byId = useMemo(() => new Map(doc.layers.map((l) => [l.id, l])), [doc.layers]);
   const selectedLayers = selected.map((id) => byId.get(id)).filter(Boolean) as EditorLayer[];
-  // La selezione segue i livelli che esistono ancora (dopo annulla, elimina…).
+  // The selection follows the layers that still exist (after undo, delete…).
   const liveSelected = selectedLayers.map((l) => l.id);
   if (liveSelected.length !== selected.length) setSelected(liveSelected);
 
@@ -204,7 +204,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
     [fitZoom],
   );
 
-  // ── Modifiche al documento ────────────────────────────────────────────────
+  // ── Document changes ──────────────────────────────────────────────────────
 
   const apply = useCallback(
     (update: (d: EditorDoc) => EditorDoc, mergeKey?: string) =>
@@ -246,7 +246,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
     return rd.slide;
   };
 
-  /** Contenuto predefinito di un tipo; immagini, video e slide si scelgono prima. */
+  /** Default content of a type; images, videos and slides are chosen first. */
   const withContent = (
     type: LayerType,
     done: (content: LayerContent, aspect: number | null) => void,
@@ -335,8 +335,8 @@ export function CompositionEditor(props: CompositionEditorProps) {
   };
 
   /**
-   * Doppio clic: i testi si scrivono sulla tela; per gli altri livelli si va al campo
-   * principale nel pannello proprietà (es. il testo del widget Testo).
+   * Double click: texts are typed on the canvas; for other layers it jumps to the main
+   * field in the properties panel (e.g. the Text widget's text).
    */
   const editLayer = (id: string | null) => {
     const l = id ? byId.get(id) : undefined;
@@ -346,7 +346,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
     }
     setEditingId(null);
     requestAnimationFrame(() => {
-      // Prima i campi di testo (es. il testo del widget), poi gli altri.
+      // Text fields first (e.g. the widget's text), then the others.
       const scope = '[data-properties] [data-content]';
       const field = [
         `${scope} textarea`,
@@ -360,7 +360,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
     });
   };
 
-  // ── Azioni sulla selezione ────────────────────────────────────────────────
+  // ── Selection actions ─────────────────────────────────────────────────────
 
   const removeSelected = () => {
     if (!selected.length) return;
@@ -382,7 +382,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
     }
     if (!clip?.layers.length || !canEdit) return;
     const offset = clip.layers.some((l) => byId.has(l.id)) ? 24 : 0;
-    // Le slide incluse che creerebbero un ciclo non si incollano.
+    // Included slides that would create a cycle are not pasted.
     const forbidden = new Set([...(props.slideId ? [props.slideId] : []), ...props.ancestors]);
     const copies = cloneLayers(
       clip.layers.filter((l) => !(l.content.type === 'slide' && forbidden.has(l.content.slideId))),
@@ -407,7 +407,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
       ls.length > 1
         ? unionRect(ls.map((l) => boundsOf(l, l.rotation)))!
         : { x: 0, y: 0, w: doc.canvas.width, h: doc.canvas.height };
-    // Si allinea il riquadro (anche ruotato), poi si sposta il livello di conseguenza.
+    // Align the box (rotated too), then move the layer accordingly.
     const boxes = ls.map((l) => boundsOf(l, l.rotation));
     const pos = align(boxes, mode, ref);
     apply((d) =>
@@ -451,7 +451,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
     apply((d) => {
       const c = fn(d.canvas);
       if (c === d.canvas) return d;
-      // Cambiando risoluzione i livelli restano in proporzione.
+      // When the resolution changes layers stay proportional.
       const sx = c.width / d.canvas.width;
       const sy = c.height / d.canvas.height;
       const layers =
@@ -478,7 +478,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
     remove: removeSelected,
   };
 
-  // ── Salvataggio ───────────────────────────────────────────────────────────
+  // ── Saving ────────────────────────────────────────────────────────────────
 
   const showErrors = (details: Record<string, string>, layersAtSave: EditorLayer[]) => {
     const byLayer = new Map<string, Record<string, string>>();
@@ -531,7 +531,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
         qc.setQueryData(['slide', detail.id], detail);
         void qc.invalidateQueries({ queryKey: ['slides'] });
         toast.success(props.slideId ? 'Composizione salvata' : 'Composizione creata');
-        // La navigazione aspetta che lo stato "salvato" sia applicato (niente avviso di uscita).
+        // Navigation waits for the "saved" state to be applied (no leave warning).
         if (!props.slideId) setCreatedId(detail.id);
       },
       onError: (err) => {
@@ -552,7 +552,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
     });
   };
 
-  // ── Bozza locale e uscita con modifiche ───────────────────────────────────
+  // ── Local draft and leaving with changes ──────────────────────────────────
 
   const latest = useRef({ dirty, doc, name, durationSec });
   useEffect(() => {
@@ -583,12 +583,12 @@ export function CompositionEditor(props: CompositionEditorProps) {
   }, [dirty]);
 
   const blocker = useBlocker(dirty && !createdId);
-  // Dopo useBlocker: il blocco deve già sapere che le modifiche sono salvate.
+  // After useBlocker: the blocker must already know the changes are saved.
   useEffect(() => {
     if (createdId) void navigate(`/admin/slides/${createdId}`, { replace: true });
   }, [createdId, navigate]);
 
-  // ── Scorciatoie ───────────────────────────────────────────────────────────
+  // ── Shortcuts ─────────────────────────────────────────────────────────────
 
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => undefined);
   const handleKey = (e: KeyboardEvent) => {
@@ -650,7 +650,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // ── Menu contestuale ──────────────────────────────────────────────────────
+  // ── Context menu ──────────────────────────────────────────────────────────
 
   const menuItems = (): MenuEntry[] => {
     const has = selected.length > 0;
@@ -741,7 +741,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
     ];
   };
 
-  // ── Griglia ───────────────────────────────────────────────────────────────
+  // ── Grid ──────────────────────────────────────────────────────────────────
 
   const gridTarget = selectedLayers.length === 1 ? selectedLayers[0]! : null;
   const gridArea: Rect = gridTarget
@@ -763,7 +763,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
     setSelected(layers.map((l) => l.id));
   };
 
-  // ── Interfaccia ───────────────────────────────────────────────────────────
+  // ── Interface ─────────────────────────────────────────────────────────────
 
   const forbiddenSlides = useMemo(
     () => new Set([...(props.slideId ? [props.slideId] : []), ...props.ancestors]),
@@ -776,7 +776,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
   return (
     <RenderEnvProvider value={env}>
       <div className="fixed inset-0 z-40 flex flex-col bg-gray-100 max-lg:hidden">
-        {/* Barra superiore */}
+        {/* Top bar */}
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-white px-3 shadow-sm">
           <Link
             to="/admin/slides"
@@ -1074,7 +1074,7 @@ function ToolButton({
   );
 }
 
-/** Anteprima a tutto schermo con il renderer del player (video e widget attivi). */
+/** Full-screen preview with the player's renderer (videos and widgets active). */
 function PreviewOverlay({
   doc,
   media,

@@ -13,7 +13,7 @@ import { Spinner } from '../../../../ui/Spinner.js';
 import { SlideThumb } from '../slideUi.js';
 import { GRID_PRESETS, gridCells, presetCells, type Rect } from './model.js';
 
-// ── Menu contestuale ────────────────────────────────────────────────────────
+// ── Context menu ────────────────────────────────────────────────────────────
 
 export interface MenuItem {
   label: string;
@@ -37,7 +37,7 @@ export function ContextMenu({
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState(at);
 
-  // Resta dentro la finestra.
+  // Stay inside the window.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -135,7 +135,7 @@ function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
   );
 }
 
-// ── Strumento griglia ───────────────────────────────────────────────────────
+// ── Grid tool ───────────────────────────────────────────────────────────────
 
 export function GridToolModal({
   open,
@@ -146,7 +146,7 @@ export function GridToolModal({
 }: {
   open: boolean;
   onClose: () => void;
-  /** Area da dividere: la tela o il livello selezionato. */
+  /** Area to split: the canvas or the selected layer. */
   area: Rect;
   areaLabel: string;
   onCreate: (cells: Rect[]) => void;
@@ -261,9 +261,9 @@ export function GridToolModal({
   );
 }
 
-// ── Scelta di una slide da includere ────────────────────────────────────────
+// ── Choosing a slide to include ─────────────────────────────────────────────
 
-/** Una delle dimensioni di pagina ammesse dalle liste (PAGE_SIZES). */
+/** One of the page sizes allowed by lists (PAGE_SIZES). */
 const PICK_PAGE_SIZE = 25;
 
 export function SlidePickModal({
@@ -274,7 +274,7 @@ export function SlidePickModal({
 }: {
   open: boolean;
   onClose: () => void;
-  /** Slide non includibili (la composizione stessa e quelle che la includono). */
+  /** Slides that can't be included (the composition itself and those that include it). */
   exclude: Set<number>;
   onPick: (slide: SlideDto) => void;
 }) {

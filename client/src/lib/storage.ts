@@ -1,4 +1,4 @@
-/** localStorage che non lancia eccezioni (navigazione privata, storage bloccato). */
+/** localStorage that doesn't throw (private browsing, blocked storage). */
 export const storage = {
   get(key: string): string | null {
     try {
@@ -11,14 +11,14 @@ export const storage = {
     try {
       localStorage.setItem(key, value);
     } catch {
-      // ignorato
+      // ignored
     }
   },
   remove(key: string): void {
     try {
       localStorage.removeItem(key);
     } catch {
-      // ignorato
+      // ignored
     }
   },
 };

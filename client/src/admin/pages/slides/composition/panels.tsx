@@ -34,7 +34,7 @@ export function PanelTitle({ children, actions }: { children: ReactNode; actions
   );
 }
 
-/** Tipi di livello: clic = aggiunge al centro, trascinamento = aggiunge nel punto di rilascio. */
+/** Layer types: click = adds at the center, drag = adds at the drop point. */
 export function Palette({
   onAdd,
   onGrid,
@@ -84,7 +84,7 @@ export function Palette({
   );
 }
 
-/** Elenco dei livelli, dal più alto al più basso; trascinabili per cambiare l'ordine. */
+/** List of layers, from topmost to bottommost; draggable to change the order. */
 export function LayersPanel({
   layers,
   selected,
@@ -99,7 +99,7 @@ export function LayersPanel({
   selected: string[];
   errorIds: Set<string>;
   onSelect: (id: string, additive: boolean) => void;
-  /** Nuova posizione nell'ordine di disegno (0 = in fondo). */
+  /** New position in the drawing order (0 = bottom). */
   onReorder: (id: string, paintIndex: number) => void;
   onToggle: (id: string, key: 'hidden' | 'locked') => void;
   onRename: (id: string, name: string) => void;
@@ -282,7 +282,7 @@ function IconToggle({
   );
 }
 
-/** Campo numerico che accetta stati intermedi durante la digitazione. */
+/** Numeric field that accepts intermediate states while typing. */
 export function NumField({
   label,
   value,

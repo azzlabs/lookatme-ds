@@ -40,7 +40,7 @@ describe('time', () => {
   });
 
   it("gestisce i giorni di cambio dell'ora", () => {
-    // 29/03/2026: in Italia si passa all'ora legale alle 02:00
+    // 29/03/2026: in Italy clocks go forward at 02:00
     expect(new Date(zonedDayStart('2026-03-29', 'Europe/Rome')).toISOString()).toBe(
       '2026-03-28T23:00:00.000Z',
     );

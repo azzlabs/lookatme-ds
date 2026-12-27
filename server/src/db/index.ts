@@ -9,8 +9,8 @@ import * as schema from './schema.js';
 export type Db = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
 
 /**
- * Normalizza un testo per la ricerca: minuscolo e senza accenti.
- * Registrata in SQLite come funzione `normalize(text)`.
+ * Normalizes a text for search: lowercase and without accents.
+ * Registered in SQLite as the `normalize(text)` function.
  */
 export function normalizeSearchText(value: string): string {
   return value
@@ -19,7 +19,7 @@ export function normalizeSearchText(value: string): string {
     .toLowerCase();
 }
 
-/** Apre (o crea) il database. Usare `':memory:'` per i test. */
+/** Opens (or creates) the database. Use `':memory:'` for tests. */
 export function openDatabase(file: string): Db {
   if (file !== ':memory:') mkdirSync(path.dirname(file), { recursive: true });
 

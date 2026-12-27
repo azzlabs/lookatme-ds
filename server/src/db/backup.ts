@@ -9,9 +9,9 @@ import type { Config } from '../config.js';
 const run = promisify(execFile);
 
 /**
- * Backup e ripristino (vedi specs/01-architettura.md#deploy).
- * Archivio .tar.gz con una copia consistente del database (API di backup di SQLite,
- * anche a server acceso), i media e le miniature.
+ * Backup and restore (see specs/01-architecture.md#deploy).
+ * A .tar.gz archive with a consistent copy of the database (SQLite backup API,
+ * also while the server is running), the media and the thumbnails.
  */
 
 export const backupDir = (config: Config) => config.backupDir;
@@ -61,7 +61,7 @@ export async function createBackup(
   return { file, bytes: (await stat(file)).size, removed };
 }
 
-/** Tiene solo gli ultimi `keep` archivi (0 = tutti). */
+/** Keeps only the last `keep` archives (0 = all). */
 export async function pruneBackups(dir: string, keep: number): Promise<string[]> {
   if (keep <= 0) return [];
   const files = (await readdir(dir)).filter((f) => NAME.test(f)).sort();
@@ -71,8 +71,8 @@ export async function pruneBackups(dir: string, keep: number): Promise<string[]>
 }
 
 /**
- * Ripristina un archivio nella cartella dei dati. Il server deve essere fermo.
- * Il database attuale viene conservato come database.sqlite.before-restore-<data>.
+ * Restores an archive into the data folder. The server must be stopped.
+ * The current database is kept as database.sqlite.before-restore-<date>.
  */
 export async function restoreBackup(config: Config, archive: string): Promise<{ kept: string }> {
   const { stdout } = await run('tar', ['-tzf', archive]);
@@ -96,7 +96,7 @@ export async function restoreBackup(config: Config, archive: string): Promise<{ 
   return { kept };
 }
 
-/** Prossimo istante (ora locale del server) alle `hh:mm`. */
+/** Next instant (server local time) at `hh:mm`. */
 export function nextDailyRun(at: string, from: Date = new Date()): Date {
   const [h, m] = at.split(':').map(Number) as [number, number];
   const next = new Date(from);
@@ -105,7 +105,7 @@ export function nextDailyRun(at: string, from: Date = new Date()): Date {
   return next;
 }
 
-/** Backup giornaliero automatico (BACKUP_DAILY_AT). Restituisce la funzione per fermarlo. */
+/** Automatic daily backup (BACKUP_DAILY_AT). Returns the function that stops it. */
 export function scheduleDailyBackup(
   config: Config,
   log: { info: (o: object, m: string) => void; error: (o: object, m: string) => void },

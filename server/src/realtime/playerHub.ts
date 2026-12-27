@@ -20,7 +20,7 @@ interface Conn {
   socket: WebSocket;
   screenId: number;
   alive: boolean;
-  /** Ultima versione del manifest che il player conosce (null finché non manda `hello`). */
+  /** Latest manifest version the player knows (null until it sends `hello`). */
   lastVersion: string | null;
   greeted: boolean;
 }
@@ -36,9 +36,9 @@ const MAX_ERRORS = 10;
 const LAST_SEEN_RESOLUTION_MS = 60_000;
 
 /**
- * Connessioni WebSocket dei player (`/api/ws/player`).
- * Presenza tramite ping-pong, aggiornamenti del manifest, comandi, ora del server.
- * Nessun polling: il player chiede il manifest via REST solo quando gli viene detto.
+ * Player WebSocket connections (`/api/ws/player`).
+ * Presence via ping-pong, manifest updates, commands, server time.
+ * No polling: the player requests the manifest via REST only when told to.
  */
 export class PlayerHub {
   private readonly conns = new Set<Conn>();
@@ -59,7 +59,7 @@ export class PlayerHub {
     },
     opts: PlayerHubOptions = {},
   ) {
-    // Dati di una sorgente cambiati: vanno ai soli player che la usano.
+    // A source's data changed: it goes only to the players that use it.
     deps.sources.onUpdate = (key, envelope) => {
       for (const c of this.conns) {
         if (deps.sources.isSubscribed(c, key)) this.sendData(c, key, envelope);
@@ -94,7 +94,7 @@ export class PlayerHub {
     for (const c of this.conns) c.socket.close(1001, 'Server in arresto');
   }
 
-  // ── Connessioni ───────────────────────────────────────────────────────────
+  // ── Connections ───────────────────────────────────────────────────────────
 
   add(socket: WebSocket, screenId: number, ip: string): void {
     const conn: Conn = { socket, screenId, alive: true, lastVersion: null, greeted: false };
@@ -111,7 +111,7 @@ export class PlayerHub {
       try {
         this.onMessage(conn, JSON.parse(String(data)) as PlayerClientMessage, ip);
       } catch {
-        // messaggio non valido: ignorato
+        // invalid message: ignored
       }
     });
     const drop = () => {
@@ -198,7 +198,7 @@ export class PlayerHub {
     this.offlineTimers.set(screenId, timer);
   }
 
-  /** Aggiorna last_seen_at al massimo una volta al minuto per schermo. */
+  /** Updates last_seen_at at most once a minute per screen. */
   private touch(screenId: number, force = false): void {
     const now = Date.now();
     const last = this.lastSeenWritten.get(screenId) ?? 0;
@@ -243,7 +243,7 @@ export class PlayerHub {
     });
   }
 
-  // ── Stato per la dashboard ────────────────────────────────────────────────
+  // ── Status for the dashboard ──────────────────────────────────────────────
 
   isOnline(screenId: number): boolean {
     for (const c of this.conns) if (c.screenId === screenId) return true;
@@ -262,9 +262,9 @@ export class PlayerHub {
     return this.errors.get(screenId) ?? [];
   }
 
-  // ── Comandi e aggiornamenti ───────────────────────────────────────────────
+  // ── Commands and updates ──────────────────────────────────────────────────
 
-  /** Invia un comando a tutti i player di uno schermo; restituisce quanti lo hanno ricevuto. */
+  /** Sends a command to all players of a screen; returns how many received it. */
   command(screenId: number, command: ScreenCommand): number {
     let n = 0;
     for (const c of this.conns) {
@@ -275,7 +275,7 @@ export class PlayerHub {
     return n;
   }
 
-  /** Chiave rigenerata o schermo eliminato: i player tornano a "non configurato". */
+  /** Key regenerated or screen deleted: players go back to "not configured". */
   revoke(screenId: number): void {
     for (const c of this.conns) {
       if (c.screenId !== screenId) continue;
@@ -299,7 +299,7 @@ export class PlayerHub {
     });
   }
 
-  /** Iscrive il player alle sorgenti dei suoi widget e gli manda subito i dati disponibili. */
+  /** Subscribes the player to its widgets' sources and immediately sends it the available data. */
   private syncSources(conn: Conn, manifest: Manifest): void {
     const refs = Object.values(manifest.dataSources);
     const keys = this.deps.sources.subscribe(conn, refs);
@@ -314,14 +314,14 @@ export class PlayerHub {
     });
   }
 
-  /** Contenuti cambiati: ricalcola i manifest (raggruppando le modifiche ravvicinate). */
+  /** Content changed: recomputes the manifests (grouping close-together changes). */
   scheduleRefresh(): void {
     clearTimeout(this.refreshTimer);
     this.refreshTimer = setTimeout(() => this.refresh(), this.opts.refreshDebounceMs);
     this.refreshTimer.unref();
   }
 
-  /** Avvisa i player il cui manifest è cambiato rispetto all'ultima versione nota. */
+  /** Notifies the players whose manifest changed compared to the latest known version. */
   refresh(): void {
     const ids = this.onlineIds();
     if (!ids.length) return;
@@ -330,7 +330,7 @@ export class PlayerHub {
     for (const c of this.conns) {
       const manifest = manifests.get(c.screenId);
       const version = manifest?.version;
-      // Prima di `hello` il player non conosce ancora la versione: la riceverà nel `welcome`.
+      // Before `hello` the player doesn't know the version yet: it will get it in the `welcome`.
       if (!c.greeted || !manifest || version === c.lastVersion) continue;
       c.lastVersion = version!;
       this.send(c, { type: 'manifest:updated', version: version! });

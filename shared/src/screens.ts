@@ -17,7 +17,7 @@ export const ORIENTATION_LABELS: Record<Orientation, string> = {
   'portrait-flipped': 'Verticale (ruotato di 270°)',
 };
 
-/** Rotazione da applicare al contenuto per ogni orientamento. */
+/** Rotation to apply to the content for each orientation. */
 export const ORIENTATION_DEGREES: Record<Orientation, number> = {
   landscape: 0,
   portrait: 90,
@@ -65,7 +65,7 @@ export interface ScreenDto {
   defaultChannel: { id: number; name: string } | null;
   online: boolean;
   lastSeenAt: number | null;
-  /** Ciò che il player dichiara di mostrare in questo momento (solo se online). */
+  /** What the player says it is showing right now (only if online). */
   currentChannelId: number | null;
   currentSlideId: number | null;
   playerInfo: PlayerInfo | null;
@@ -75,7 +75,7 @@ export interface ScreenDto {
 
 export interface ScreenDetailDto extends ScreenDto {
   currentSlideName: string | null;
-  /** Cosa prevede la programmazione adesso. */
+  /** What the schedule says right now. */
   scheduled: {
     channel: { id: number; name: string } | null;
     schedule: { id: number; name: string } | null;
@@ -117,7 +117,7 @@ export interface StatsDto {
   media: { count: number; bytes: number };
 }
 
-/** Indirizzo del player di uno schermo. */
+/** Address of a screen's player. */
 export function playerPath(publicKey: string): string {
   return `/play/${publicKey}`;
 }

@@ -1,16 +1,16 @@
 import { z } from 'zod';
 
 /**
- * Widget (vedi specs/10-widget.md). Gli schemi delle proprietà sono condivisi: il server li usa
- * per validare, la dashboard per generare il form (via JSON Schema e i metadati `meta`).
+ * Widgets (see specs/10-widgets.md). The property schemas are shared: the server uses them
+ * to validate, the dashboard to generate the form (via JSON Schema and the `meta` metadata).
  *
- * Metadati usati dal form:
- * - `title`, `description`: etichetta e suggerimento;
- * - `options`: etichette dei valori di un'enum;
- * - `ui`: controllo speciale (`color`, `colorOrTransparent`, `textarea`, `timezone`, `datetime`,
+ * Metadata used by the form:
+ * - `title`, `description`: label and hint;
+ * - `options`: labels for an enum's values;
+ * - `ui`: special control (`color`, `colorOrTransparent`, `textarea`, `timezone`, `datetime`,
  *   `location`, `wpCategories`, `url`);
- * - `group`: sezione del form (`Stile` per le proprietà comuni);
- * - `showIf`: mostra il campo solo se un altro campo ha uno dei valori indicati.
+ * - `group`: form section (`Stile` for the common properties);
+ * - `showIf`: shows the field only if another field has one of the given values.
  */
 
 const color = (title: string, def: string) =>
@@ -20,7 +20,7 @@ const color = (title: string, def: string) =>
     .default(def)
     .meta({ title, ui: 'color' });
 
-/** Proprietà di stile comuni a tutti i widget. */
+/** Style properties common to all widgets. */
 const styleShape = {
   fontFamily: z
     .enum(['Nunito', 'system-ui', 'Georgia', 'monospace'])
@@ -276,7 +276,7 @@ export const wordpressPropsSchema = z.object({
         image: 'Immagine a tutto schermo',
       },
     }),
-  // Elenco
+  // List
   title: z
     .string()
     .max(100)
@@ -298,7 +298,7 @@ export const wordpressPropsSchema = z.object({
     .boolean()
     .default(true)
     .meta({ title: 'Mostra le immagini', showIf: { mode: ['list'] } }),
-  // Articolo
+  // Post
   imagePosition: z
     .enum(['left', 'right', 'top', 'background'])
     .default('left')
@@ -324,7 +324,7 @@ export const wordpressPropsSchema = z.object({
     .boolean()
     .default(false)
     .meta({ title: "Mostra l'autore", showIf: { mode: ['article'] } }),
-  // Immagine
+  // Image
   fit: z
     .enum(['cover', 'contain'])
     .default('cover')
@@ -345,7 +345,7 @@ export const wordpressPropsSchema = z.object({
       options: { skip: 'Saltali', article: 'Mostrali come articolo' },
       showIf: { mode: ['image'] },
     }),
-  // Comuni
+  // Common
   showDate: z.boolean().default(true).meta({ title: 'Mostra la data' }),
   showQr: z
     .boolean()
@@ -369,7 +369,7 @@ export const wordpressPropsSchema = z.object({
     .max(1440)
     .default(10)
     .meta({ title: 'Aggiorna ogni (minuti)' }),
-  /** Uso interno: articolo mostrato quando lo slideshow espande il widget. */
+  /** Internal use: post shown when the slideshow expands the widget. */
   postIndex: z.number().int().min(0).nullable().default(null).meta({ ui: 'hidden' }),
   ...styleShape,
 });
@@ -457,7 +457,7 @@ export const WIDGET_LABELS: Record<WidgetId, { name: string; description: string
   },
 };
 
-/** Config di una slide (o di un livello) widget. */
+/** Config of a widget slide (or layer). */
 export const widgetConfigSchema = z.discriminatedUnion('widget', [
   z.object({
     widget: z.literal('clock'),
@@ -501,7 +501,7 @@ export type WidgetConfig = z.output<typeof widgetConfigSchema>;
 export const defaultWidgetConfig = (widget: WidgetId): WidgetConfig =>
   widgetConfigSchema.parse({ widget, props: {} });
 
-// ── Sorgenti di dati ────────────────────────────────────────────────────────
+// ── Data sources ────────────────────────────────────────────────────────────
 
 export const DATA_SOURCES = ['weather', 'feed', 'wordpress', 'counter'] as const;
 export type DataSourceType = (typeof DATA_SOURCES)[number];
@@ -511,7 +511,7 @@ export interface DataSourceRef {
   params: Record<string, string | number>;
 }
 
-/** Chiave stabile di una sorgente: stesso tipo e parametri → stessa cache, stessi dati. */
+/** Stable key of a source: same type and parameters → same cache, same data. */
 export function dataSourceKey(ref: DataSourceRef): string {
   const params = Object.keys(ref.params)
     .sort()
@@ -520,7 +520,7 @@ export function dataSourceKey(ref: DataSourceRef): string {
   return `${ref.source}:${params}`;
 }
 
-/** Sorgente di dati usata da un widget (null se non ne usa o non è configurato). */
+/** Data source used by a widget (null if it uses none or is not configured). */
 export function widgetDataSource(config: WidgetConfig): DataSourceRef | null {
   switch (config.widget) {
     case 'weather': {
@@ -561,7 +561,7 @@ export function widgetDataSource(config: WidgetConfig): DataSourceRef | null {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-/** Parametri di una sorgente ricevuti in query string. */
+/** Source parameters received in the query string. */
 export const dataSourceParamsSchemas = {
   counter: z.object({ id: z.coerce.number().int().positive() }),
   weather: z.object({
@@ -592,7 +592,7 @@ export const dataSourceParamsSchemas = {
   }),
 } as const;
 
-/** Dati normalizzati delle sorgenti. */
+/** Normalized source data. */
 export interface WeatherData {
   units: 'metric' | 'imperial';
   current: {
@@ -653,7 +653,7 @@ export interface WidgetDataEnvelope {
   error: string | null;
 }
 
-/** Codici meteo WMO → descrizione italiana e tipo di icona. */
+/** WMO weather codes → Italian description and icon type. */
 export function weatherDescription(code: number): {
   label: string;
   icon: 'sun' | 'partly' | 'cloud' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'storm';

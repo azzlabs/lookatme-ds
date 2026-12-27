@@ -29,7 +29,7 @@ import {
 
 export type SlideRow = typeof slides.$inferSelect;
 
-/** Media principale di più slide in una sola query. */
+/** Main media of several slides in a single query. */
 export function mediaForSlides(db: Tx, slideIds: number[]): Map<number, RenderMediaDto> {
   if (!slideIds.length) return new Map();
   return new Map(
@@ -63,7 +63,7 @@ export function toSlideDto(
   };
 }
 
-/** Media usati dal contenuto di una slide. */
+/** Media used by a slide's content. */
 export function mediaIdsOf(content: SlideContent): number[] {
   switch (content.type) {
     case 'image':
@@ -77,7 +77,7 @@ export function mediaIdsOf(content: SlideContent): number[] {
   }
 }
 
-/** Media di una composizione: esistono e sono del tipo giusto (errore sul livello). */
+/** Media of a composition: they exist and are of the right type (error on the layer). */
 function checkCompositionMedia(db: Tx, config: CompositionConfig): void {
   const ids = compositionMediaIds(config);
   if (!ids.length) return;
@@ -110,13 +110,13 @@ function checkCompositionMedia(db: Tx, config: CompositionConfig): void {
 }
 
 /**
- * Verifica che i media referenziati esistano e siano del tipo giusto;
- * restituisce la thumbnail da usare per la slide.
+ * Checks that the referenced media exist and are of the right type;
+ * returns the thumbnail to use for the slide.
  */
 export function checkContentMedia(db: Tx, content: SlideContent): { thumbPath: string | null } {
   if (content.type === 'composition') {
     checkCompositionMedia(db, content.config);
-    // Miniatura: quella dell'immagine di sfondo (lo schema dei livelli lo disegna il client).
+    // Thumbnail: the background image's (the client draws the layer sketch).
     const bg = content.config.canvas.background.mediaId;
     const row = bg
       ? db.select({ thumbPath: media.thumbPath }).from(media).where(eq(media.id, bg)).get()
@@ -140,7 +140,7 @@ export function checkContentMedia(db: Tx, content: SlideContent): { thumbPath: s
   return { thumbPath: row.thumbPath };
 }
 
-/** Riallinea l'indice slide → media. */
+/** Realigns the slide → media index. */
 export function syncSlideMedia(db: Tx, slideId: number, content: SlideContent): void {
   db.delete(slideMedia).where(eq(slideMedia.slideId, slideId)).run();
   const ids = mediaIdsOf(content);
@@ -170,7 +170,7 @@ export interface NewSlide {
   importId?: number | null;
 }
 
-/** Crea una slide con tag e indice dei media (da usare dentro una transazione). */
+/** Creates a slide with tags and media index (to be used inside a transaction). */
 export function insertSlide(db: Tx, s: NewSlide): SlideRow {
   const { thumbPath } = checkContentMedia(db, s.content);
   checkSlideRefs(db, null, s.content);
@@ -255,7 +255,7 @@ export function listSlides(db: Db, q: SlidesListQuery) {
   return { items: rows.map((r) => toSlideDto(r, tagMap.get(r.id), mediaMap.get(r.id))), total };
 }
 
-/** Id delle slide che rispettano i filtri, nell'ordine della lista. */
+/** Ids of the slides matching the filters, in list order. */
 export function slideIdsForFilter(db: Db, filter: Record<string, string>, limit: number): number[] {
   const q = slidesListQuerySchema.parse(filter);
   return db
@@ -278,7 +278,7 @@ function mediaForSlide(db: Tx, slideId: number) {
   return mediaOfSlides(db, [slideId]);
 }
 
-/** Media (distinti) usati dalle slide indicate. */
+/** (Distinct) media used by the given slides. */
 export function mediaOfSlides(db: Tx, slideIds: number[]): RenderMediaDto[] {
   if (!slideIds.length) return [];
   const rows = db
@@ -290,7 +290,7 @@ export function mediaOfSlides(db: Tx, slideIds: number[]): RenderMediaDto[] {
   return [...new Map(rows.map((r) => [r.m.id, toRenderMedia(r.m)])).values()];
 }
 
-/** Slide indicate più tutte quelle che includono (per renderer e manifest). */
+/** The given slides plus all those they include (for renderer and manifest). */
 export function renderBundle(db: Tx, slideIds: number[]) {
   const ids = [...new Set([...slideIds, ...includedClosure(db, slideIds)])];
   const rows = ids.length ? db.select().from(slides).where(inArray(slides.id, ids)).all() : [];
@@ -302,7 +302,7 @@ export function renderBundle(db: Tx, slideIds: number[]) {
   };
 }
 
-/** Canali che usano le slide indicate (le composizioni: `compositionUsage`). */
+/** Channels using the given slides (for compositions: `compositionUsage`). */
 export function slideUsage(db: Tx, slideIds: number[]) {
   if (!slideIds.length) return [];
   return db

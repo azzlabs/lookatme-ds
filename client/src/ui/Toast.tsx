@@ -24,7 +24,7 @@ const ICON_COLOR = { success: 'text-success', danger: 'text-danger', info: 'text
 
 let nextId = 1;
 
-/** Notifiche temporanee in basso a destra. */
+/** Temporary notifications at the bottom right. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
 

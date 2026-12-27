@@ -32,10 +32,10 @@ import {
 const idParams = z.object({ id: z.coerce.number().int().positive() });
 const tokenParams = z.object({ token: z.string().min(1).max(100) });
 
-/** Codici di chiusura del WebSocket degli operatori. */
+/** Close codes of the operators' WebSocket. */
 export const COUNTER_WS_CLOSE = { unknown: 4404, revoked: 4403 } as const;
 
-/** Azioni al secondo ammesse per contatore dalla pagina degli operatori. */
+/** Actions per second allowed per counter from the operator page. */
 const MAX_ACTIONS_PER_SECOND = 5;
 
 export function countersRoutes(app: FastifyInstance, ctx: AppContext): void {
@@ -43,7 +43,7 @@ export function countersRoutes(app: FastifyInstance, ctx: AppContext): void {
   const viewer = { preHandler: requireRole('viewer') };
   const editor = { preHandler: requireRole('editor') };
 
-  /** Il contatore è cambiato: schermi, operatori collegati e dashboard si aggiornano subito. */
+  /** The counter changed: screens, connected operators and the dashboard update immediately. */
   const changed = (id: number) => {
     void ctx.sources.push({ source: 'counter', params: { id } });
     const row = db.select().from(counters).where(eq(counters.id, id)).get();
@@ -127,7 +127,7 @@ export function countersRoutes(app: FastifyInstance, ctx: AppContext): void {
     return reply.status(204).send();
   });
 
-  /** Imposta il valore (di solito 0, es. a inizio giornata) ed eventualmente svuota lo storico. */
+  /** Sets the value (usually 0, e.g. at the start of the day) and optionally clears the history. */
   app.post('/api/counters/:id/reset', editor, async (request): Promise<CounterDto> => {
     const me = currentUser(request);
     const { id } = idParams.parse(request.params);
@@ -148,7 +148,7 @@ export function countersRoutes(app: FastifyInstance, ctx: AppContext): void {
     return counterDetail(db, id);
   });
 
-  /** Nuovo link per gli operatori: quello vecchio smette subito di funzionare. */
+  /** New link for operators: the old one stops working immediately. */
   app.post('/api/counters/:id/regenerate-token', editor, async (request): Promise<CounterDto> => {
     const me = currentUser(request);
     const { id } = idParams.parse(request.params);
@@ -200,7 +200,7 @@ export function countersRoutes(app: FastifyInstance, ctx: AppContext): void {
     return reply.status(204).send();
   });
 
-  // ── Pagina degli operatori (autenticata dal token nell'URL) ───────────────
+  // ── Operator page (authenticated by the token in the URL) ─────────────────
 
   const recent = new Map<number, number[]>();
   const throttle = (id: number) => {

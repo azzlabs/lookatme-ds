@@ -12,7 +12,7 @@ import { Alert } from '../../../../ui/Feedback.js';
 import { Spinner } from '../../../../ui/Spinner.js';
 import { CompositionEditor } from './CompositionEditor.js';
 
-/** Carica slide incluse e media della composizione, poi apre l'editor. */
+/** Loads the composition's included slides and media, then opens the editor. */
 export function CompositionEditorPage({ detail }: { detail: SlideDetailDto | null }) {
   const render = useQuery({
     queryKey: ['slide-render', detail?.id],

@@ -1,7 +1,7 @@
 import type { CompositionConfig, LayerContent, SlideType } from './slides.js';
 import type { WidgetConfig } from './widgets.js';
 
-/** Una slide qualsiasi, nella forma minima che serve agli aiuti qui sotto. */
+/** Any slide, in the minimal shape needed by the helpers below. */
 interface AnySlide {
   type: SlideType;
   config: unknown;
@@ -10,7 +10,7 @@ interface AnySlide {
 const layersOf = (s: AnySlide) =>
   s.type === 'composition' ? (s.config as CompositionConfig).layers : [];
 
-/** Media usati da una composizione: sfondo della tela e livelli immagine/video. */
+/** Media used by a composition: canvas background and image/video layers. */
 export function compositionMediaIds(config: CompositionConfig): number[] {
   const ids = new Set<number>();
   if (config.canvas.background.mediaId) ids.add(config.canvas.background.mediaId);
@@ -20,7 +20,7 @@ export function compositionMediaIds(config: CompositionConfig): number[] {
   return [...ids];
 }
 
-/** Slide incluse direttamente (livelli `slide`). */
+/** Directly included slides (`slide` layers). */
 export function includedSlideIds(slide: AnySlide): number[] {
   return [
     ...new Set(
@@ -29,7 +29,7 @@ export function includedSlideIds(slide: AnySlide): number[] {
   ];
 }
 
-/** Configurazioni dei widget di una slide (la slide stessa o i suoi livelli). */
+/** Widget configs of a slide (the slide itself or its layers). */
 export function widgetConfigsOf(slide: AnySlide): WidgetConfig[] {
   if (slide.type === 'widget') return [slide.config as WidgetConfig];
   return layersOf(slide).flatMap((l) =>
@@ -39,13 +39,13 @@ export function widgetConfigsOf(slide: AnySlide): WidgetConfig[] {
   );
 }
 
-/** Contenuto di un livello come config di una slide del tipo corrispondente. */
+/** A layer's content as the config of a slide of the matching type. */
 export function layerAsSlideConfig(content: LayerContent): unknown {
   const { type: _type, ...rest } = content;
   return rest;
 }
 
-/** Etichette dei tipi di livello. */
+/** Layer type labels. */
 export const LAYER_TYPE_LABELS: Record<LayerContent['type'], string> = {
   image: 'Immagine',
   video: 'Video',

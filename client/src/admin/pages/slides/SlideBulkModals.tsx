@@ -27,7 +27,7 @@ const TITLES: Record<Exclude<BulkDialog, null>, string> = {
   removeFromChannel: 'Togli da un canale',
 };
 
-/** Finestre di configurazione delle azioni bulk sulle slide. */
+/** Configuration dialogs for the bulk actions on slides. */
 export function SlideBulkModal({
   dialog,
   count,

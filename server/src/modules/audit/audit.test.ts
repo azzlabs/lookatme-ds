@@ -26,7 +26,7 @@ describe('registro attività', () => {
     t.db
       .insert(auditLog)
       .values([
-        // 14/11 alle 23:30 UTC = 15/11 alle 00:30 a Roma
+        // 14/11 at 23:30 UTC = 15/11 at 00:30 in Rome
         {
           action: 'delete',
           entity: 'user',

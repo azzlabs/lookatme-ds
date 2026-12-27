@@ -1,8 +1,8 @@
 let audio: AudioContext | null = null;
 
 /**
- * "Din-don" sintetizzato (nessun file audio da scaricare). Se il browser blocca l'audio
- * automatico non suona nulla: in kiosk va permesso (vedi docs/kiosk.md).
+ * Synthesized "ding-dong" (no audio file to download). If the browser blocks automatic
+ * audio nothing plays: in kiosk mode it must be allowed (see docs/kiosk.md).
  */
 export function playChime(): void {
   try {
@@ -25,6 +25,6 @@ export function playChime(): void {
       osc.stop(start + at + 0.75);
     }
   } catch {
-    // Audio non disponibile.
+    // Audio not available.
   }
 }

@@ -21,9 +21,9 @@ import { Checkbox, Select } from './Form.js';
 import { Spinner } from './Spinner.js';
 
 /**
- * Contenitore standard di ogni lista (vedi specs/05-dashboard-ui.md#liste):
- * barra di ricerca e filtri, chip dei filtri attivi, barra delle azioni bulk,
- * contenuto e paginazione.
+ * Standard container of every list (see specs/05-dashboard-ui.md#lists):
+ * search and filter bar, active filter chips, bulk action bar,
+ * content and pagination.
  */
 export function DataList({
   toolbar,
@@ -60,7 +60,7 @@ export function DataList({
   );
 }
 
-/** Campo di ricerca con ritardo di 300 ms. */
+/** Search field with a 300 ms delay. */
 export function SearchInput({
   value,
   onChange,
@@ -74,7 +74,7 @@ export function SearchInput({
   const [lastValue, setLastValue] = useState(value);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // Allinea il campo quando il valore cambia dall'esterno (es. "Azzera filtri").
+  // Syncs the field when the value changes from outside (e.g. "Clear filters").
   if (value !== lastValue) {
     setLastValue(value);
     setText(value);
@@ -111,7 +111,7 @@ export interface FilterOption {
   label: string;
 }
 
-/** Filtro a scelta multipla in un menu a tendina. */
+/** Multiple-choice filter in a dropdown menu. */
 export function FilterMenu({
   label,
   options,
@@ -123,7 +123,7 @@ export function FilterMenu({
   options: FilterOption[];
   values: string[];
   onChange: (values: string[]) => void;
-  /** Una sola scelta (es. attivo/disattivo). */
+  /** Single choice (e.g. active/inactive). */
   single?: boolean;
 }) {
   const toggle = (v: string) =>
@@ -181,7 +181,7 @@ export interface ActiveChip {
   onRemove: () => void;
 }
 
-/** Chip dei filtri attivi con "Azzera filtri". */
+/** Active filter chips with "Clear filters". */
 export function FilterChips({
   chips,
   onClearAll,
@@ -216,7 +216,7 @@ export function FilterChips({
   );
 }
 
-/** Chip di filtri dai parametri della lista: ricerca + filtri con le loro etichette. */
+/** Filter chips from the list parameters: search + filters with their labels. */
 export function chipsFromParams(
   list: ListParams,
   labels: Record<string, { name: string; options?: FilterOption[] }>,
@@ -239,7 +239,7 @@ export function chipsFromParams(
   return chips;
 }
 
-/** Casella di intestazione: seleziona/deseleziona la pagina. */
+/** Header checkbox: selects/deselects the page. */
 export function SelectPageCheckbox({ selection }: { selection: Selection }) {
   return (
     <Checkbox
@@ -270,7 +270,7 @@ export function SelectRowCheckbox({
   );
 }
 
-/** Barra visibile quando ci sono elementi selezionati. */
+/** Bar visible when there are selected items. */
 export function BulkActionBar({
   selection,
   total,
@@ -280,9 +280,9 @@ export function BulkActionBar({
 }: {
   selection: Selection;
   total: number;
-  /** Es. ["utente", "utenti"]. */
+  /** E.g. ["utente", "utenti"]. */
   noun: [string, string];
-  /** Nome femminile (slide): "selezionate", "tutte le". */
+  /** Feminine noun (slide): "selezionate", "tutte le". */
   feminine?: boolean;
   children: ReactNode;
 }) {
@@ -317,7 +317,7 @@ export function BulkActionBar({
   );
 }
 
-/** Paginazione con scelta della dimensione di pagina. */
+/** Pagination with page size choice. */
 export function Pagination({
   page,
   pageSize,

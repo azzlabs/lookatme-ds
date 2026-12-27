@@ -10,7 +10,7 @@ import { Topbar } from './Topbar.js';
 
 const SIDEBAR_KEY = 'lam:sidebarCollapsed';
 
-/** Struttura delle pagine della dashboard: sidebar, topbar, contenuto, footer. */
+/** Dashboard page structure: sidebar, topbar, content, footer. */
 export function AppLayout() {
   useAdminSocket();
   const [collapsed, setCollapsed] = useState(() => storage.get(SIDEBAR_KEY) === '1');
@@ -21,8 +21,8 @@ export function AppLayout() {
     });
 
   const { pathname } = useLocation();
-  // Corpo tra graffe: nei browser recenti scrollTo() restituisce una Promise, che React
-  // scambierebbe per la funzione di cleanup dell'effect.
+  // Body in braces: in recent browsers scrollTo() returns a Promise, which React
+  // would mistake for the effect's cleanup function.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -33,7 +33,7 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col bg-gray-100">
         <Topbar onToggleSidebar={toggle} />
         <main className="flex-1 px-4 md:px-6">
-          {/* Dati dei widget per anteprime ed editor, condivisi tra le pagine. */}
+          {/* Widget data for previews and editor, shared across pages. */}
           <RestWidgetDataProvider>
             <Outlet />
           </RestWidgetDataProvider>

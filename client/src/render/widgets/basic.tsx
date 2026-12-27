@@ -10,7 +10,7 @@ export interface WidgetComponentProps<P> {
   active: boolean;
 }
 
-// ── Orologio ────────────────────────────────────────────────────────────────
+// ── Clock ───────────────────────────────────────────────────────────────────
 
 function timeParts(ms: number, tz: string) {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -126,7 +126,7 @@ export function ClockWidget({ props, active }: WidgetComponentProps<WidgetProps<
   );
 }
 
-// ── Data ────────────────────────────────────────────────────────────────────
+// ── Date ────────────────────────────────────────────────────────────────────
 
 export function DateWidget({ props, active }: WidgetComponentProps<WidgetProps<'date'>>) {
   const env = useRenderEnv();
@@ -140,7 +140,7 @@ export function DateWidget({ props, active }: WidgetComponentProps<WidgetProps<'
   );
 }
 
-// ── Testo ───────────────────────────────────────────────────────────────────
+// ── Text ────────────────────────────────────────────────────────────────────
 
 export function TextWidget({ props, active }: WidgetComponentProps<WidgetProps<'text'>>) {
   const [ref, { w, h }] = useBoxSize<HTMLDivElement>();
@@ -169,7 +169,7 @@ export function TextWidget({ props, active }: WidgetComponentProps<WidgetProps<'
   }
 
   const longest = Math.max(...lines.map((l) => l.length), 1);
-  // Righe lunghe vanno a capo: si stima quante righe occuperanno davvero.
+  // Long lines wrap: estimate how many lines they will actually take.
   const size = (() => {
     if (!w || !h) return 0;
     for (let fs = Math.min(h, w) * 0.5; fs > 8; fs *= 0.92) {
@@ -196,7 +196,7 @@ export function TextWidget({ props, active }: WidgetComponentProps<WidgetProps<'
   );
 }
 
-// ── Conto alla rovescia ─────────────────────────────────────────────────────
+// ── Countdown ───────────────────────────────────────────────────────────────
 
 const UNIT_LABELS = {
   days: 'giorni',

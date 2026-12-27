@@ -130,7 +130,7 @@ export function getChannelDetail(db: Db, id: number): ChannelDetailDto {
   };
 }
 
-/** Sostituisce tutti gli elementi del canale nell'ordine dato. */
+/** Replaces all items of the channel in the given order. */
 export function replaceItems(
   db: Tx,
   channelId: number,
@@ -153,7 +153,7 @@ export function normalizeItems(items: ChannelItemInput[]) {
   }));
 }
 
-/** Verifica che tutte le slide esistano. */
+/** Checks that all slides exist. */
 export function checkSlidesExist(db: Tx, slideIds: number[]): void {
   const ids = [...new Set(slideIds)];
   if (!ids.length) return;
@@ -163,7 +163,7 @@ export function checkSlidesExist(db: Tx, slideIds: number[]): void {
   }
 }
 
-/** Aggiunge slide a un canale, all'inizio o alla fine, nell'ordine dato. */
+/** Adds slides to a channel, at the start or at the end, in the given order. */
 export function addSlidesToChannel(
   db: Tx,
   channelId: number,
@@ -202,7 +202,7 @@ export function addSlidesToChannel(
   }
 }
 
-/** Inserisce una slide nella posizione indicata, spostando avanti le successive. */
+/** Inserts a slide at the given position, shifting the following ones forward. */
 export function insertSlideAt(db: Tx, channelId: number, slideId: number, position: number): void {
   db.update(channelSlides)
     .set({ position: sql`${channelSlides.position} + 1` })
@@ -213,7 +213,7 @@ export function insertSlideAt(db: Tx, channelId: number, slideId: number, positi
   db.insert(channelSlides).values({ channelId, slideId, position }).run();
 }
 
-/** Esegue una scrittura trasformando lo slug duplicato in 409. */
+/** Runs a write turning a duplicate slug into a 409. */
 export function withSlugConflict<T>(fn: () => T): T {
   try {
     return fn();
@@ -227,7 +227,7 @@ export function withSlugConflict<T>(fn: () => T): T {
   }
 }
 
-/** Primo slug libero: "hall", "hall-2", "hall-3"… */
+/** First free slug: "hall", "hall-2", "hall-3"… */
 export function freeSlug(db: Tx, base: string, table: typeof channels | typeof screens): string {
   const root = base || 'nuovo';
   for (let i = 1; ; i++) {

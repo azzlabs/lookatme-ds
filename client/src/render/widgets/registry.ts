@@ -29,15 +29,15 @@ export interface WidgetDefinition<W extends WidgetId> {
   icon: LucideIcon;
   Component: ComponentType<WidgetComponentProps<WidgetProps<W>>>;
   /**
-   * Nello slideshow il widget diventa più slide (es. un articolo per slide):
-   * restituisce le props di ciascuna, oppure null se non si espande.
+   * In the slideshow the widget becomes several slides (e.g. one post per slide):
+   * returns the props of each one, or null if it doesn't expand.
    */
   expand?: (props: WidgetProps<W>, data: unknown) => WidgetProps<W>[] | null;
 }
 
 type Registry = { [W in WidgetId]: WidgetDefinition<W> };
 
-/** Registro dei widget (vedi specs/10-widget.md#registro-dei-widget). */
+/** Widget registry (see specs/10-widgets.md#widget-registry). */
 export const WIDGETS: Registry = {
   clock: { icon: Clock, Component: ClockWidget },
   date: { icon: CalendarDays, Component: DateWidget },
@@ -58,7 +58,7 @@ export const WIDGETS: Registry = {
   },
 };
 
-/** Espansione di un widget configurato (tipizzata sul widget specifico). */
+/** Expansion of a configured widget (typed on the specific widget). */
 export function expandWidget(config: WidgetConfig, data: unknown): WidgetConfig[] | null {
   const def = WIDGETS[config.widget] as WidgetDefinition<WidgetId>;
   const out = def.expand?.(config.props as never, data);

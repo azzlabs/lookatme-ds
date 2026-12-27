@@ -15,17 +15,17 @@ export async function verifyPassword(passwordHash: string, password: string): Pr
 
 let dummyHash: Promise<string> | undefined;
 
-/** Verifica fittizia per utenti inesistenti: stessi tempi di risposta di una verifica vera. */
+/** Dummy verification for nonexistent users: same response time as a real verification. */
 export async function verifyDummy(password: string): Promise<false> {
   dummyHash ??= hash('lookatme-dummy-password');
   await verifyPassword(await dummyHash, password);
   return false;
 }
 
-// Senza caratteri ambigui (0/O, 1/l/I).
+// Without ambiguous characters (0/O, 1/l/I).
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 
-/** Password temporanea leggibile, es. `kX7m-Pq3r-Zt9w`. */
+/** Readable temporary password, e.g. `kX7m-Pq3r-Zt9w`. */
 export function generateTemporaryPassword(): string {
   const groups = Array.from({ length: 3 }, () =>
     Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join(''),

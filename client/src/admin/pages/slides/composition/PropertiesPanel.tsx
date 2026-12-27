@@ -131,7 +131,7 @@ function Section({
 }: {
   title: string;
   children: ReactNode;
-  /** Sezione del contenuto del livello (destinazione del doppio clic sulla tela). */
+  /** Section of the layer's content (target of the double click on the canvas). */
   content?: boolean;
 }) {
   return (
@@ -292,7 +292,7 @@ function AlignTools({ actions, distribute }: { actions: PropertiesActions; distr
   );
 }
 
-// ── Tela ─────────────────────────────────────────────────────────────────────
+// ── Canvas ───────────────────────────────────────────────────────────────────
 
 function CanvasProperties({
   doc,
@@ -456,7 +456,7 @@ function CanvasProperties({
   );
 }
 
-// ── Livello ──────────────────────────────────────────────────────────────────
+// ── Layer ────────────────────────────────────────────────────────────────────
 
 function LayerProperties({
   layer: l,
@@ -808,7 +808,7 @@ function MediaForm({
   );
 }
 
-/** Formattazione del testo selezionato durante la modifica in linea. */
+/** Formatting of the selected text during inline editing. */
 function TextForm({
   c,
   editing,
@@ -852,7 +852,7 @@ function TextForm({
             title={t.title}
             aria-label={t.title}
             disabled={!editing}
-            // Il clic non deve togliere il fuoco (e la selezione) dal testo.
+            // The click must not take focus (and the selection) away from the text.
             onMouseDown={(e) => e.preventDefault()}
             onClick={t.run}
             className="rounded p-1 text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed"

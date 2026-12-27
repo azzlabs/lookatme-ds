@@ -11,7 +11,7 @@ import { fetchFeed, fetchWeather, fetchWordPress } from './providers.js';
 interface Entry {
   ref: DataSourceRef;
   envelope: WidgetDataEnvelope | null;
-  /** Firma dei dati, per inviare aggiornamenti solo quando cambiano. */
+  /** Data signature, to send updates only when they change. */
   signature: string;
   inflight: Promise<WidgetDataEnvelope> | null;
   lastAttempt: number;
@@ -19,19 +19,19 @@ interface Entry {
 
 const WEATHER_TTL_MS = 15 * 60_000;
 const LOCAL_TTL_MS = 24 * 3600_000;
-/** Dopo un errore si riprova al massimo ogni… */
+/** After an error, retry at most every… */
 const RETRY_AFTER_ERROR_MS = 2 * 60_000;
 
 /**
- * Sorgenti di dati dei widget (vedi specs/03-api-server.md#dati-dei-widget):
- * il server scarica i dati una volta per tutti gli schermi, li tiene in cache e li aggiorna
- * solo finché qualcuno li usa. I player li ricevono via WebSocket, senza polling.
+ * Widget data sources (see specs/03-server-api.md#widget-data):
+ * the server fetches the data once for all screens, caches it and refreshes it
+ * only while someone uses it. Players receive it via WebSocket, without polling.
  */
 export class DataSourceManager {
   private readonly entries = new Map<string, Entry>();
   private readonly subscriptions = new Map<object, Set<string>>();
   private timer: ReturnType<typeof setInterval> | undefined;
-  /** Chiamata quando i dati di una sorgente cambiano. */
+  /** Called when a source's data changes. */
   onUpdate?: (key: string, envelope: WidgetDataEnvelope) => void;
 
   constructor(
@@ -39,7 +39,7 @@ export class DataSourceManager {
       fetcher: Fetcher;
       log: FastifyBaseLogger;
       now?: () => number;
-      /** Sorgenti interne all'applicazione (es. i contatori), lette dal database. */
+      /** Sources internal to the application (e.g. counters), read from the database. */
       local?: (ref: DataSourceRef) => unknown;
     },
   ) {}
@@ -59,7 +59,7 @@ export class DataSourceManager {
 
   private ttl(ref: DataSourceRef): number {
     if (ref.source === 'weather') return WEATHER_TTL_MS;
-    // Le sorgenti interne si aggiornano con `push` quando cambiano: la cache non scade.
+    // Internal sources are refreshed with `push` when they change: the cache doesn't expire.
     if (ref.source === 'counter') return LOCAL_TTL_MS;
     return Math.max(5, Number(ref.params.refreshMinutes) || 10) * 60_000;
   }
@@ -97,7 +97,7 @@ export class DataSourceManager {
     return this.now() - e.envelope.fetchedAt > this.ttl(e.ref);
   }
 
-  /** Scarica (una sola richiesta alla volta per sorgente) e aggiorna la cache. */
+  /** Fetches (a single request at a time per source) and updates the cache. */
   private refresh(e: Entry): Promise<WidgetDataEnvelope> {
     if (e.inflight) return e.inflight;
     const key = dataSourceKey(e.ref);
@@ -109,7 +109,7 @@ export class DataSourceManager {
       } catch (err) {
         const message = (err as Error).message;
         this.deps.log.warn({ source: key, err: message }, 'Sorgente dati non disponibile');
-        // Se c'erano dati validi si continua a mostrarli, segnalando l'errore.
+        // If there was valid data we keep showing it, reporting the error.
         envelope = e.envelope?.data
           ? { ...e.envelope, error: message }
           : { data: null, fetchedAt: this.now(), error: message };
@@ -125,7 +125,7 @@ export class DataSourceManager {
     return e.inflight;
   }
 
-  /** Dati di una sorgente: dalla cache se ancora freschi, altrimenti scaricati. */
+  /** A source's data: from the cache if still fresh, otherwise fetched. */
   async get(ref: DataSourceRef): Promise<WidgetDataEnvelope> {
     const e = this.entry(ref);
     if (!this.stale(e) && e.envelope) return e.envelope;
@@ -133,8 +133,8 @@ export class DataSourceManager {
   }
 
   /**
-   * La sorgente è cambiata (es. un contatore avanzato): si rilegge subito e, se i dati
-   * sono diversi, i player abbonati li ricevono.
+   * The source changed (e.g. a counter advanced): it is reread immediately and, if the data
+   * differs, subscribed players receive it.
    */
   async push(ref: DataSourceRef): Promise<void> {
     const e = this.entry(ref);
@@ -142,7 +142,7 @@ export class DataSourceManager {
     await this.refresh(e);
   }
 
-  /** Sorgenti usate da un abbonato (un player collegato); sostituisce le precedenti. */
+  /** Sources used by a subscriber (a connected player); replaces the previous ones. */
   subscribe(subscriber: object, refs: DataSourceRef[]): string[] {
     const keys = refs.map((r) => {
       this.entry(r);
@@ -160,13 +160,13 @@ export class DataSourceManager {
     return this.subscriptions.get(subscriber)?.has(key) ?? false;
   }
 
-  /** Aggiorna le sorgenti scadute che qualcuno sta usando; le altre si eliminano dalla cache. */
+  /** Refreshes expired sources that someone is using; the others are evicted from the cache. */
   async tick(): Promise<void> {
     const used = new Set([...this.subscriptions.values()].flatMap((s) => [...s]));
     const jobs: Promise<unknown>[] = [];
     for (const [key, e] of this.entries) {
       if (!used.has(key)) {
-        // Le sorgenti non usate restano solo il tempo della loro validità (anteprime in dashboard).
+        // Unused sources stay only for their validity time (dashboard previews).
         if (!e.inflight && e.envelope && this.now() - e.envelope.fetchedAt > this.ttl(e.ref))
           this.entries.delete(key);
         continue;

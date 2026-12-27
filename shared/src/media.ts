@@ -6,7 +6,7 @@ export type MediaKind = (typeof MEDIA_KINDS)[number];
 
 export const MEDIA_KIND_LABELS: Record<MediaKind, string> = { image: 'Immagine', video: 'Video' };
 
-/** Tipi accettati (controllati sul contenuto del file) → estensione salvata. */
+/** Accepted types (checked on the file content) → stored extension. */
 export const MEDIA_MIME_TYPES = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -42,7 +42,7 @@ export interface MediaDetailDto extends MediaDto {
   usedBy: { id: number; name: string }[];
 }
 
-/** Risposta dell'upload: `duplicate` = file identico già presente, riusato. */
+/** Upload response: `duplicate` = identical file already present, reused. */
 export interface UploadedMediaDto extends MediaDto {
   duplicate: boolean;
 }
@@ -69,7 +69,7 @@ export const mediaBulkSchema = z.object({
 });
 export type MediaBulkInput = z.input<typeof mediaBulkSchema>;
 
-/** Dati di un media necessari al renderer (stesso formato del manifest). */
+/** Media data needed by the renderer (same format as the manifest). */
 export interface RenderMediaDto {
   id: number;
   kind: MediaKind;

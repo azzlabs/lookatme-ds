@@ -1,13 +1,13 @@
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from '@lookatme/shared';
 
-/** Stato di una lista, serializzato nella query string dell'URL. */
+/** State of a list, serialized in the URL query string. */
 export interface ListState {
   page: number;
   pageSize: number;
   q: string;
   sort: string;
   order: 'asc' | 'desc';
-  /** Filtri: valori multipli come array (in URL separati da virgola). */
+  /** Filters: multiple values as arrays (comma-separated in the URL). */
   filters: Record<string, string[]>;
 }
 
@@ -15,7 +15,7 @@ export interface ListDefaults {
   sort: string;
   order: 'asc' | 'desc';
   pageSize?: number;
-  /** Nomi dei filtri ammessi da questa lista. */
+  /** Names of the filters allowed by this list. */
   filterKeys: readonly string[];
 }
 
@@ -40,7 +40,7 @@ export function parseListState(params: URLSearchParams, d: ListDefaults): ListSt
   };
 }
 
-/** Parametri per l'URL: omette i valori di default per tenere l'URL pulito. */
+/** Parameters for the URL: omits default values to keep the URL clean. */
 export function serializeListState(s: ListState, d: ListDefaults): URLSearchParams {
   const p = new URLSearchParams();
   if (s.q.trim()) p.set('q', s.q.trim());
@@ -56,7 +56,7 @@ export function serializeListState(s: ListState, d: ListDefaults): URLSearchPara
   return p;
 }
 
-/** Parametri dei soli filtri (ricerca inclusa): usati per le selezioni bulk "tutti i risultati". */
+/** Parameters of the filters only (search included): used for "all results" bulk selections. */
 export function filterParams(s: ListState): Record<string, string> {
   const out: Record<string, string> = {};
   if (s.q.trim()) out.q = s.q.trim();
@@ -66,7 +66,7 @@ export function filterParams(s: ListState): Record<string, string> {
   return out;
 }
 
-/** Query string completa per l'API (pagina, ordinamento e filtri sempre espliciti). */
+/** Full query string for the API (page, sorting and filters always explicit). */
 export function apiQueryString(s: ListState): string {
   const p = new URLSearchParams(filterParams(s));
   p.set('page', String(s.page));
@@ -76,12 +76,12 @@ export function apiQueryString(s: ListState): string {
   return p.toString();
 }
 
-/** Chiave che cambia quando cambiano ricerca o filtri (non pagina/ordinamento). */
+/** Key that changes when search or filters change (not page/sorting). */
 export function filterKey(s: ListState): string {
   return JSON.stringify(filterParams(s));
 }
 
-/** Ciclo dell'ordinamento sul click di una colonna: asc → desc → default. */
+/** Sorting cycle on a column click: asc → desc → default. */
 export function nextSort(
   s: Pick<ListState, 'sort' | 'order'>,
   column: string,

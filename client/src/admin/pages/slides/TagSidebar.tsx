@@ -8,7 +8,7 @@ import type { ListParams } from '../../../lib/useListParams.js';
 import { Card, CardHeader } from '../../../ui/Card.js';
 import { Checkbox } from '../../../ui/Form.js';
 
-/** Elenco dei tag con il numero di slide: click = filtro. */
+/** List of tags with the number of slides: click = filter. */
 export function TagSidebar({ list }: { list: ListParams }) {
   const tags = useQuery({
     queryKey: ['tags', 'sidebar'],

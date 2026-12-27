@@ -8,12 +8,12 @@ interface Client {
 }
 
 /**
- * Connessioni WebSocket della dashboard (`/api/ws/admin`).
- * Il server le usa per notificare modifiche, avanzamento delle importazioni e notifiche.
+ * Dashboard WebSocket connections (`/api/ws/admin`).
+ * The server uses them to notify changes, import progress and notifications.
  */
 export class AdminHub {
   private readonly clients = new Set<Client>();
-  /** Chiamata a ogni modifica dei dati (il server la usa per aggiornare i player). */
+  /** Called on every data change (the server uses it to update the players). */
   onDataChanged?: (entity: DataEntity) => void;
 
   add(socket: WebSocket, userId: number, sessionId: string): void {
@@ -39,14 +39,14 @@ export class AdminHub {
     this.onDataChanged?.(entity);
   }
 
-  /** Chiude le connessioni di un utente (es. disattivato o uscito). */
+  /** Closes a user's connections (e.g. deactivated or signed out). */
   disconnectUser(userId: number): void {
     for (const c of this.clients) {
       if (c.userId === userId) c.socket.close(4001, 'Sessione chiusa');
     }
   }
 
-  /** Chiude le connessioni aperte con una sessione (logout). */
+  /** Closes the connections opened with a session (logout). */
   disconnectSession(sessionId: string): void {
     for (const c of this.clients) {
       if (c.sessionId === sessionId) c.socket.close(4001, 'Sessione chiusa');

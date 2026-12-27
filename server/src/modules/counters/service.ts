@@ -29,7 +29,7 @@ const toCall = (r: CallRow): CounterCallDto => ({
   at: r.createdAt,
 });
 
-/** Ultime chiamate di più contatori (una query per contatore, sono pochi per pagina). */
+/** Latest calls of several counters (one query per counter, there are few per page). */
 function lastCalls(db: Tx, ids: number[]): Map<number, CounterCallDto> {
   const out = new Map<number, CounterCallDto>();
   for (const id of ids) {
@@ -119,7 +119,7 @@ export function listCounters(db: Db, q: CountersListQuery) {
   };
 }
 
-/** Dati per i widget (sorgente `counter`). */
+/** Data for widgets (`counter` source). */
 export function counterData(db: Tx, id: number): CounterData {
   const row = getCounter(db, id);
   const calls = row.keepHistory
@@ -145,7 +145,7 @@ export function operatorState(db: Tx, row: CounterRow): CounterOperatorState {
   };
 }
 
-/** Chiama il prossimo numero (atomico: due operatori insieme ottengono numeri diversi). */
+/** Calls the next number (atomic: two operators at once get different numbers). */
 export function callNext(db: Db, id: number, label: string): CounterRow {
   return db.transaction((tx) => {
     const row = getCounter(tx, id);
@@ -161,8 +161,8 @@ export function callNext(db: Db, id: number, label: string): CounterRow {
 }
 
 /**
- * Torna indietro di un numero (correzione di una chiamata sbagliata): se l'ultima chiamata
- * registrata è quella del numero attuale, viene tolta dallo storico.
+ * Goes back one number (correcting a wrong call): if the last recorded call
+ * is the one for the current number, it is removed from the history.
  */
 export function callPrevious(db: Db, id: number): CounterRow {
   return db.transaction((tx) => {

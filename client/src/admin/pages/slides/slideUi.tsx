@@ -12,7 +12,7 @@ import { SLIDE_TYPE_ICONS } from './slideMeta.js';
 
 import { cn } from '../../../lib/cn.js';
 
-/** Miniatura 16:9 di una slide (thumbnail del media o icona del tipo). */
+/** 16:9 thumbnail of a slide (media thumbnail or type icon). */
 export function SlideThumb({
   slide,
   className,
@@ -64,7 +64,7 @@ const LAYER_TONES: Record<string, string> = {
   slide: '#e74a3b',
 };
 
-/** Miniatura schematica di una composizione: tela (con lo sfondo) e riquadri dei livelli. */
+/** Schematic thumbnail of a composition: canvas (with its background) and layer boxes. */
 function CompositionThumb({
   slide,
   className,
@@ -123,7 +123,7 @@ function CompositionThumb({
   );
 }
 
-/** Miniatura di un widget: icona e nome sui colori del widget. */
+/** Thumbnail of a widget: icon and name on the widget's colors. */
 function WidgetThumb({ config, className }: { config: WidgetConfig; className?: string }) {
   const Icon = WIDGETS[config.widget]?.icon ?? SLIDE_TYPE_ICONS.widget;
   const { background, color } = config.props as { background: string; color: string };

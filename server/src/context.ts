@@ -9,7 +9,7 @@ import type { Fetcher } from './lib/outbound.js';
 import type { CounterHub } from './modules/counters/hub.js';
 import type { DataSourceManager } from './modules/widgets/sources.js';
 
-/** Dipendenze condivise passate ai moduli delle rotte. */
+/** Shared dependencies passed to the route modules. */
 export interface AppContext {
   config: Config;
   db: Db;
@@ -20,6 +20,6 @@ export interface AppContext {
   players: PlayerHub;
   sources: DataSourceManager;
   fetcher: Fetcher;
-  /** Pagine degli operatori dei contatori collegate. */
+  /** Connected counter operator pages. */
   counters: CounterHub;
 }

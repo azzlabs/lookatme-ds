@@ -1,11 +1,11 @@
 import type { CounterOperatorState, CounterServerMessage } from '@lookatme/shared';
 
-/** Codici con cui il server chiude la connessione quando il link non vale più. */
+/** Codes with which the server closes the connection when the link is no longer valid. */
 const CLOSE_INVALID = new Set([4403, 4404]);
 
 /**
- * WebSocket della pagina dell'operatore: riceve il valore del contatore quando cambia
- * (anche per le chiamate degli altri operatori). Si riconnette da solo.
+ * Operator page WebSocket: receives the counter's value when it changes
+ * (also for other operators' calls). Reconnects by itself.
  */
 export class CounterConnection {
   private ws: WebSocket | null = null;
@@ -37,7 +37,7 @@ export class CounterConnection {
         const msg = JSON.parse(String(e.data)) as CounterServerMessage;
         if (msg.type === 'state') this.h.onState(msg.state);
       } catch {
-        // messaggio non valido: ignorato
+        // invalid message: ignored
       }
     };
     ws.onclose = (e) => {

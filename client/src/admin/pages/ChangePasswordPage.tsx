@@ -7,7 +7,7 @@ import { FullPageSpinner } from '../../ui/Spinner.js';
 import { AuthLayout } from '../layout/AuthLayout.js';
 import { ChangePasswordForm } from './ChangePasswordForm.js';
 
-/** Cambio password obbligatorio (password temporanea impostata da un admin). */
+/** Mandatory password change (temporary password set by an admin). */
 export function ChangePasswordPage() {
   const me = useMe();
   const qc = useQueryClient();

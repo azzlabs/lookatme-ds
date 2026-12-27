@@ -9,7 +9,7 @@ export interface StyleProps {
   scale: number;
 }
 
-/** Contenitore di un widget: riempie il riquadro e applica le proprietà di stile comuni. */
+/** A widget's container: fills the box and applies the common style properties. */
 export function WidgetBox({
   style,
   boxRef,
@@ -46,12 +46,12 @@ export function WidgetBox({
   );
 }
 
-/** Messaggio discreto quando il widget non è configurato o i dati non sono disponibili. */
+/** Discreet message when the widget is not configured or the data is not available. */
 export function WidgetMessage({ text, size }: { text: string; size: number }) {
   return <div style={{ fontSize: Math.max(14, size), opacity: 0.6, padding: '0 5%' }}>{text}</div>;
 }
 
-/** Testo che scorre orizzontalmente a velocità costante (px/s), in continuo. */
+/** Text scrolling horizontally at constant speed (px/s), continuously. */
 export function Ticker({
   text,
   fontSize,
@@ -63,7 +63,7 @@ export function Ticker({
   speed: number;
   active: boolean;
 }) {
-  // La stringa è ripetuta due volte: quando la prima esce, la seconda è al suo posto.
+  // The string is repeated twice: when the first one leaves, the second is in its place.
   const id = `t${Math.abs(hash(text))}`;
   const approxWidth = text.length * fontSize * 0.55 + fontSize * 2;
   const duration = Math.max(2, approxWidth / Math.max(speed, 1));

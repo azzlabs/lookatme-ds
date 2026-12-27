@@ -69,7 +69,7 @@ export function schedulesRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   const changed = (ids?: number[]) => {
     realtime.dataChanged('schedules', ids);
-    // I manifest degli schermi contengono le regole.
+    // The screens' manifests contain the rules.
     realtime.dataChanged('screens');
   };
 
@@ -214,7 +214,7 @@ export function schedulesRoutes(app: FastifyInstance, ctx: AppContext): void {
     return { affected, skipped: [] };
   });
 
-  /** Cosa va in onda su uno schermo giorno per giorno (per il calendario). */
+  /** What goes on air on a screen day by day (for the calendar). */
   app.get('/api/screens/:id/timeline', viewer, async (request): Promise<TimelineSegment[]> => {
     const { id } = idParams.parse(request.params);
     const q = timelineQuerySchema.parse(request.query);
@@ -231,7 +231,7 @@ export function schedulesRoutes(app: FastifyInstance, ctx: AppContext): void {
     );
   });
 
-  /** Prossimi cambi di canale su tutti gli schermi (per la dashboard). */
+  /** Upcoming channel switches on all screens (for the dashboard). */
   app.get('/api/schedules/upcoming', viewer, async (request): Promise<UpcomingChangeDto[]> => {
     const { hours } = z
       .object({ hours: z.coerce.number().int().min(1).max(168).default(24) })

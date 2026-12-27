@@ -4,7 +4,7 @@ import { Button } from '../../../ui/Button.js';
 import { Alert } from '../../../ui/Feedback.js';
 import { Modal } from '../../../ui/Modal.js';
 
-/** Mostra una password temporanea (una sola volta) con il bottone per copiarla. */
+/** Shows a temporary password (only once) with the button to copy it. */
 export function TemporaryPasswordModal({
   info,
   onClose,
@@ -20,7 +20,7 @@ export function TemporaryPasswordModal({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // clipboard non disponibile (es. HTTP non sicuro): l'utente copia a mano
+      // clipboard not available (e.g. insecure HTTP): the user copies by hand
     }
   };
 

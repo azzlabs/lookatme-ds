@@ -33,7 +33,7 @@ export function StatusDot({ online, className }: { online: boolean; className?: 
   );
 }
 
-/** Campi del form di uno schermo (creazione e modifica). */
+/** Fields of a screen's form (creation and editing). */
 export function ScreenFields({
   values,
   onChange,
@@ -183,7 +183,7 @@ export function CopyButton({ text, label = 'Copia' }: { text: string; label?: st
           setCopied(true);
           setTimeout(() => setCopied(false), 2000);
         } catch {
-          // clipboard non disponibile: si copia a mano dal campo
+          // clipboard not available: copy by hand from the field
         }
       }}
     >

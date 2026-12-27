@@ -24,11 +24,11 @@ export const SLIDE_TYPE_HINTS: Record<SlideType, string> = {
   composition: 'Più contenuti liberi su una tela: sfondo, testi, widget, pagine web.',
 };
 
-/** Secondi ↔ millisecondi per i campi durata. */
+/** Seconds ↔ milliseconds for duration fields. */
 export const msToSec = (ms: number) => Math.round(ms / 100) / 10;
 export const secToMs = (sec: number) => Math.round(sec * 1000);
 
-/** Posizioni di immagini e video nel riquadro (object-position). */
+/** Positions of images and videos in the box (object-position). */
 export const POSITIONS = [
   ['center', 'Centro'],
   ['top', 'Alto'],

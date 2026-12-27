@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../lib/cn.js';
 
 /**
- * Menu a tendina. `trigger` riceve le props da applicare al bottone che lo apre.
+ * Dropdown menu. `trigger` receives the props to apply to the button that opens it.
  */
 export function Dropdown({
   trigger,

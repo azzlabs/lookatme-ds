@@ -7,14 +7,14 @@ import {
 import { asc, desc, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import { AppError } from './errors.js';
 
-/** Escape dei caratteri speciali di LIKE (`%`, `_`, `\`). */
+/** Escapes LIKE's special characters (`%`, `_`, `\`). */
 export function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
 /**
- * Condizione di ricerca testuale su una colonna `search_text` già normalizzata:
- * senza distinzione di maiuscole e accenti.
+ * Text search condition on an already normalized `search_text` column:
+ * case- and accent-insensitive.
  */
 export function searchCondition(column: AnyColumn | SQL, q: string | undefined): SQL | undefined {
   const term = q?.trim();
@@ -22,7 +22,7 @@ export function searchCondition(column: AnyColumn | SQL, q: string | undefined):
   return sql`${column} LIKE '%' || normalize(${escapeLike(term)}) || '%' ESCAPE '\\'`;
 }
 
-/** Come `searchCondition`, ma normalizzando la colonna al volo (per colonne non indicizzate). */
+/** Like `searchCondition`, but normalizing the column on the fly (for non-indexed columns). */
 export function searchConditionRaw(
   column: AnyColumn | SQL,
   q: string | undefined,
@@ -33,8 +33,8 @@ export function searchConditionRaw(
 }
 
 /**
- * ORDER BY da una whitelist di colonne; `id` come criterio secondario
- * per una paginazione stabile.
+ * ORDER BY from a whitelist of columns; `id` as the secondary criterion
+ * for stable pagination.
  */
 export function orderBy<K extends string>(
   columns: Record<K, AnyColumn | SQL>,
@@ -59,9 +59,9 @@ export function listResponse<T>(
 }
 
 /**
- * Risolve una selezione bulk in una lista di id.
- * `idsForFilter` riceve i parametri della lista (stesso formato della query string)
- * e restituisce gli id corrispondenti, al massimo `limit`.
+ * Resolves a bulk selection into a list of ids.
+ * `idsForFilter` receives the list parameters (same format as the query string)
+ * and returns the matching ids, at most `limit`.
  */
 export function resolveSelection(
   selection: BulkSelection,

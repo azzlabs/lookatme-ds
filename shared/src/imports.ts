@@ -48,12 +48,12 @@ export const importOptionsSchema = z.object({
   durationMs: durationMsSchema.default(DEFAULT_DURATION_MS),
   fit: z.enum(FITS).default('cover'),
   background: colorSchema.default('#000000'),
-  /** Se indicato, le slide create vengono aggiunte al canale nell'ordine dell'importazione. */
+  /** If set, the created slides are added to the channel in import order. */
   channelId: z.number().int().positive().nullable().default(null),
   channelPosition: z.enum(['start', 'end']).default('end'),
   pdf: z
     .object({
-      /** Intervalli tipo "1-5, 8"; vuoto = tutte. */
+      /** Ranges like "1-5, 8"; empty = all. */
       pages: z.string().trim().max(200).default(''),
       targetWidth: z.number().int().min(320).max(7680).default(1920),
       targetHeight: z.number().int().min(320).max(7680).default(1080),
@@ -72,7 +72,7 @@ export const createImportSchema = z.object({
 export type CreateImportInput = z.input<typeof createImportSchema>;
 
 export const startImportSchema = z.object({
-  /** Ordine dei file (nomi originali) per le importazioni di immagini. */
+  /** File order (original names) for image imports. */
   order: z.array(z.string()).max(10_000).optional(),
 });
 
@@ -116,8 +116,8 @@ export interface ImportProgressEvent {
 }
 
 /**
- * Pagine da intervalli tipo "1-5, 8, 10-12" (1-based, ordinate, senza duplicati).
- * Stringa vuota = tutte. Lancia un errore se l'intervallo non è valido.
+ * Pages from ranges like "1-5, 8, 10-12" (1-based, sorted, without duplicates).
+ * Empty string = all. Throws if the range is invalid.
  */
 export function parsePageRanges(spec: string, pageCount: number): number[] {
   const trimmed = spec.trim();
@@ -138,7 +138,7 @@ export function parsePageRanges(spec: string, pageCount: number): number[] {
 }
 
 /**
- * Nome di una slide da un modello: `{name}`, `{filename}`, `{page}`, `{index}`, `{date}`.
+ * Slide name from a pattern: `{name}`, `{filename}`, `{page}`, `{index}`, `{date}`.
  */
 export function formatSlideName(
   pattern: string,
@@ -151,11 +151,11 @@ export function formatSlideName(
   return out.trim().slice(0, 200) || vars.name;
 }
 
-/** Nome del file senza estensione. */
+/** File name without extension. */
 export function stripExtension(filename: string): string {
   return filename.replace(/\.[^./\\]+$/, '');
 }
 
-/** Ordinamento naturale dei nomi di file: img2 prima di img10. */
+/** Natural sort of file names: img2 before img10. */
 export const naturalCompare = new Intl.Collator('it', { numeric: true, sensitivity: 'base' })
   .compare;

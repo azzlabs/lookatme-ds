@@ -1,6 +1,6 @@
 import { extendTailwindMerge } from 'tailwind-merge';
 
-/** tailwind-merge con i token del tema (vedi ui/theme.css). */
+/** tailwind-merge with the theme tokens (see ui/theme.css). */
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
@@ -25,8 +25,8 @@ const twMerge = extendTailwindMerge({
 });
 
 /**
- * Unisce classi CSS ignorando i valori falsy; in caso di conflitto
- * (es. `w-full` e `w-auto`) vince l'ultima.
+ * Joins CSS classes ignoring falsy values; on conflict
+ * (e.g. `w-full` and `w-auto`) the last one wins.
  */
 export function cn(...classes: (string | false | null | undefined)[]): string {
   return twMerge(classes.filter(Boolean).join(' '));

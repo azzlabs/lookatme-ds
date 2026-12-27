@@ -6,8 +6,8 @@ import { cellSlide, chunk, usePlayable } from './common.js';
 import { TransitionSwitch } from './TransitionSwitch.js';
 
 /**
- * Layout "grid" (vedi specs/07-canali.md#3-grid): più slide contemporaneamente.
- * Con più slide che celle: pagine a rotazione, oppure celle che ruotano ognuna per conto suo.
+ * "grid" layout (see specs/07-channels.md#3-grid): several slides at the same time.
+ * With more slides than cells: rotating pages, or cells that each rotate on their own.
  */
 export function GridRenderer(props: ChannelRendererProps) {
   const { channel, slides, now = Date.now } = props;
@@ -91,7 +91,7 @@ function CellContent({
   );
 }
 
-/** Pagine da colonne × righe che si alternano ogni `pageDurationMs`. */
+/** Pages of columns × rows that alternate every `pageDurationMs`. */
 function PagedGrid({
   o,
   items,
@@ -156,7 +156,7 @@ function PagedGrid({
   );
 }
 
-/** Ogni cella ruota tra le sue slide (slide i → cella i mod celle), con cambi sfalsati. */
+/** Each cell rotates among its slides (slide i → cell i mod cells), with staggered changes. */
 function RotatingGrid({
   o,
   items,
@@ -225,7 +225,7 @@ function RotatingCell({
 
   useEffect(() => {
     if (!playing || list.length < 2) return;
-    // Il primo cambio è sfalsato in base alla posizione della cella.
+    // The first change is staggered based on the cell's position.
     const stagger = step === 0 ? (item.durationMs * cell) / cells : 0;
     const t = setTimeout(() => setStep((s) => s + 1), item.durationMs + stagger);
     return () => clearTimeout(t);

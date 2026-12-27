@@ -1,6 +1,6 @@
 import { newLayerId, type EditorDoc, type EditorLayer, type Point, type Rect } from './model.js';
 
-/** Operazioni pure sul documento dell'editor (restituiscono un nuovo documento). */
+/** Pure operations on the editor document (they return a new document). */
 
 export function patchLayers(
   doc: EditorDoc,
@@ -31,7 +31,7 @@ export function removeLayers(doc: EditorDoc, ids: Iterable<string>): EditorDoc {
   return layers.length === doc.layers.length ? doc : { ...doc, layers };
 }
 
-/** Sposta i livelli non bloccati. */
+/** Moves the unlocked layers. */
 export const moveLayers = (doc: EditorDoc, ids: Iterable<string>, d: Point): EditorDoc =>
   d.x || d.y
     ? patchLayers(doc, ids, (l) => (l.locked ? l : { ...l, x: l.x + d.x, y: l.y + d.y }))
@@ -39,7 +39,7 @@ export const moveLayers = (doc: EditorDoc, ids: Iterable<string>, d: Point): Edi
 
 export type Arrange = 'front' | 'forward' | 'backward' | 'back';
 
-/** Cambia l'ordine di disegno dei livelli indicati, mantenendo il loro ordine relativo. */
+/** Changes the drawing order of the given layers, keeping their relative order. */
 export function arrange(doc: EditorDoc, ids: Iterable<string>, how: Arrange): EditorDoc {
   const set = new Set(ids);
   if (!set.size) return doc;
@@ -65,7 +65,7 @@ export function arrange(doc: EditorDoc, ids: Iterable<string>, how: Arrange): Ed
   return { ...doc, layers: list };
 }
 
-/** Porta un livello in una posizione precisa dell'ordine di disegno. */
+/** Moves a layer to a precise position in the drawing order. */
 export function reorder(doc: EditorDoc, id: string, toIndex: number): EditorDoc {
   const from = doc.layers.findIndex((l) => l.id === id);
   if (from === -1 || from === toIndex) return doc;
@@ -75,7 +75,7 @@ export function reorder(doc: EditorDoc, id: string, toIndex: number): EditorDoc 
   return { ...doc, layers: list };
 }
 
-/** Copie dei livelli con nuovi id, spostate di `offset`. */
+/** Copies of the layers with new ids, shifted by `offset`. */
 export function cloneLayers(layers: EditorLayer[], offset: number): EditorLayer[] {
   return layers.map((l) => ({
     ...structuredClone(l),

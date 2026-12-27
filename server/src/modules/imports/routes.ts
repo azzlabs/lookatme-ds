@@ -111,7 +111,7 @@ export function importsRoutes(app: FastifyInstance, ctx: AppContext): void {
     return toImportDto(db, row);
   });
 
-  /** Caricamento dei file (anche in più richieste). Il tipo viene controllato subito. */
+  /** File upload (possibly over several requests). The type is checked right away. */
   app.post('/api/imports/:id/files', editor, async (request, reply) => {
     const { id } = idParams.parse(request.params);
     const row = getImport(db, id);
@@ -172,7 +172,7 @@ export function importsRoutes(app: FastifyInstance, ctx: AppContext): void {
     const files = await readdir(importDir(config, id)).catch(() => [] as string[]);
     if (!files.length) throw new AppError('VALIDATION_ERROR', 'Nessun file caricato');
 
-    // Ordine scelto dall'utente (nomi originali), altrimenti ordine naturale dei nomi.
+    // Order chosen by the user (original names), otherwise natural order of the names.
     const byName = (a: string, b: string) => naturalCompare(originalNameOf(a), originalNameOf(b));
     let fileOrder = [...files].sort(byName);
     if (order?.length) {
@@ -235,7 +235,7 @@ export function importsRoutes(app: FastifyInstance, ctx: AppContext): void {
     let deletedSlides = 0;
     let deletedMedia = 0;
     if (deleteContent === 'true') {
-      // Da M3: le slide usate in canali o composizioni verranno saltate.
+      // From M3: slides used in channels or compositions will be skipped.
       deletedSlides = db.delete(slides).where(eq(slides.importId, id)).run().changes;
       const unused = db
         .select()

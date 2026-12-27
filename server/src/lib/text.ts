@@ -28,7 +28,7 @@ const NAMED: Record<string, string> = {
   Eacute: 'É',
 };
 
-/** Decodifica le entità HTML più comuni e quelle numeriche. */
+/** Decodes the most common HTML entities and numeric ones. */
 export function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, code: string) => {
     if (code[0] === '#') {
@@ -42,7 +42,7 @@ export function decodeEntities(text: string): string {
   });
 }
 
-/** Testo semplice da HTML: tag rimossi, entità decodificate, spazi compattati. */
+/** Plain text from HTML: tags removed, entities decoded, whitespace collapsed. */
 export function stripHtml(html: string): string {
   return decodeEntities(
     html
@@ -56,7 +56,7 @@ export function stripHtml(html: string): string {
     .trim();
 }
 
-/** Prima immagine (`<img src>`) in un frammento HTML. */
+/** First image (`<img src>`) in an HTML fragment. */
 export function firstImageSrc(html: string): string | null {
   const m = /<img[^>]+src=["']([^"']+)["']/i.exec(html);
   return m ? decodeEntities(m[1]!) : null;

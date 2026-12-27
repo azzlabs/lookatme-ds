@@ -36,7 +36,7 @@ export interface Config {
   host: string;
   dataDir: string;
   databasePath: string;
-  /** Sottocartelle di dataDir. */
+  /** Subfolders of dataDir. */
   mediaDir: string;
   thumbsDir: string;
   importsDir: string;
@@ -47,22 +47,22 @@ export interface Config {
   importMaxPdfPages: number;
   importMaxFiles: number;
   trustProxy: boolean;
-  /** Cookie di sessione con attributo Secure (solo HTTPS). */
+  /** Session cookie with the Secure attribute (HTTPS only). */
   cookieSecure: boolean;
-  /** Permette ai widget e alla verifica dei frame di contattare indirizzi di rete privati. */
+  /** Lets widgets and frame checks contact private network addresses. */
   outboundAllowPrivate: boolean;
   logLevel: string;
   clientDistDir: string;
-  /** Cartella degli archivi di backup. */
+  /** Folder for backup archives. */
   backupDir: string;
-  /** Archivi da conservare (0 = tutti). */
+  /** Archives to keep (0 = all). */
   backupKeep: number;
-  /** Backup automatico giornaliero alle HH:MM (ora del server), se impostato. */
+  /** Automatic daily backup at HH:MM (server time), if set. */
   backupDailyAt: string | undefined;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  // Variabile vuota = non impostata (es. `PUBLIC_URL=` in .env o nel docker-compose).
+  // Empty variable = unset (e.g. `PUBLIC_URL=` in .env or in docker-compose).
   const defined = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== ''));
   const parsed = envSchema.safeParse(defined);
   if (!parsed.success) {
@@ -94,8 +94,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     importMaxPdfPages: e.IMPORT_MAX_PDF_PAGES,
     importMaxFiles: e.IMPORT_MAX_FILES,
     trustProxy: e.TRUST_PROXY,
-    // Default: Secure solo se l'installazione è servita in HTTPS. In LAN via HTTP
-    // un cookie Secure verrebbe scartato dal browser e il login non funzionerebbe.
+    // Default: Secure only if the installation is served over HTTPS. On a LAN over HTTP
+    // a Secure cookie would be dropped by the browser and login would not work.
     cookieSecure: e.COOKIE_SECURE ?? e.PUBLIC_URL?.startsWith('https://') ?? false,
     outboundAllowPrivate: e.OUTBOUND_ALLOW_PRIVATE,
     logLevel: e.LOG_LEVEL,
@@ -110,13 +110,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   };
 }
 
-/** Carica `server/.env` se presente (senza dipendenze esterne). */
+/** Loads `server/.env` if present (without external dependencies). */
 export function loadEnvFile(): void {
   const file = path.join(SERVER_ROOT, '.env');
   if (existsSync(file)) process.loadEnvFile(file);
 }
 
-/** Crea le cartelle dei dati se mancano. */
+/** Creates the data folders if missing. */
 export function ensureDataDirs(config: Config): void {
   for (const dir of [
     config.dataDir,

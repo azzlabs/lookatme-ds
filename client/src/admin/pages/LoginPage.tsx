@@ -10,7 +10,7 @@ import { Checkbox, Field, Input } from '../../ui/Form.js';
 import { FullPageSpinner } from '../../ui/Spinner.js';
 import { AuthLayout } from '../layout/AuthLayout.js';
 
-/** Solo percorsi interni alla dashboard (niente redirect verso altri siti). */
+/** Only paths inside the dashboard (no redirects to other sites). */
 function safeNext(next: string | null): string {
   return next && next.startsWith('/admin') ? next : '/admin';
 }

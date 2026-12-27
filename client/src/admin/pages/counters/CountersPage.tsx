@@ -18,7 +18,7 @@ import { CounterFields, type CounterForm } from './counterUi.js';
 
 const DEFAULTS = { sort: 'name', order: 'asc', filterKeys: [] } as const;
 
-/** Contatori "chiama numero" (vedi specs/14-contatori.md). */
+/** "Call number" counters (see specs/14-counters.md). */
 export function CountersPage() {
   const canEdit = useCan('editor');
   const tz = useTimezone();

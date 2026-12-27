@@ -1,76 +1,76 @@
 # 12 — Roadmap
 
-Milestone in ordine di sviluppo. Ognuna termina con qualcosa di utilizzabile e testato.
+Milestones in development order. Each one ends with something usable and tested.
 
-## M0 — Fondamenta
+## M0 — Foundations
 
-- Monorepo npm workspaces (`server`, `client`, `shared`), TypeScript, ESLint + Prettier, Vitest.
-- Server Fastify con config da env, log, gestione errori uniforme, health check `GET /api/health`.
-- SQLite + Drizzle, prima migrazione, script `db:migrate` e `db:seed`.
-- Client Vite con le due entry (`index.html`, `play.html`), Tailwind v4 con i token SB Admin 2.
-- Script `dev` che avvia server e client insieme.
+- npm workspaces monorepo (`server`, `client`, `shared`), TypeScript, ESLint + Prettier, Vitest.
+- Fastify server with config from env, logging, uniform error handling, `GET /api/health` health check.
+- SQLite + Drizzle, first migration, `db:migrate` and `db:seed` scripts.
+- Vite client with the two entries (`index.html`, `play.html`), Tailwind v4 with the SB Admin 2 tokens.
+- `dev` script that starts server and client together.
 
-## M1 — Utenti e shell della dashboard
+## M1 — Users and dashboard shell
 
-- Configurazione iniziale, login/logout, sessioni, rate limit, cambio password.
-- Layout SB Admin 2: sidebar (con riduzione), topbar con menu utente, footer, pagina dashboard vuota.
-- Componenti base: Card, StatCard, Button, Input, Table, Modal, Toast, ConfirmDialog.
-- Infrastruttura liste: helper server per paginazione/ricerca/filtri/ordinamento con whitelist, `DataList` con stato nell'URL, selezione e `BulkActionBar`. Da qui in poi ogni nuova lista la usa.
-- Gestione utenti (admin), profilo, registro attività.
+- Initial setup, login/logout, sessions, rate limit, password change.
+- SB Admin 2 layout: sidebar (collapsible), topbar with user menu, footer, empty dashboard page.
+- Base components: Card, StatCard, Button, Input, Table, Modal, Toast, ConfirmDialog.
+- List infrastructure: server helpers for pagination/search/filters/sorting with whitelists, `DataList` with state in the URL, selection and `BulkActionBar`. From here on every new list uses it.
+- User management (admin), profile, activity log.
 
-## M2 — Media e slide semplici
+## M2 — Media and simple slides
 
-- Upload multiplo, thumbnail con sharp, metadati video con ffprobe se presente.
-- Libreria media.
-- Slide `image`, `video`, `frame` con form e anteprima.
-- `SlideRenderer` per questi tipi.
-- Tag (assegnazione, filtri any/all, pagina di gestione con unisci).
-- Azioni bulk sulle slide (tag, durata, visualizzazione, duplica, elimina; l'aggiunta a canale arriva in M3).
-- Importazioni: immagini in blocco e PDF → slide, con tag automatico, worker thread e avanzamento via WebSocket.
+- Multiple upload, thumbnails with sharp, video metadata with ffprobe if present.
+- Media library.
+- `image`, `video`, `frame` slides with form and preview.
+- `SlideRenderer` for these types.
+- Tags (assignment, any/all filters, management page with merge).
+- Bulk actions on slides (tags, duration, display, duplicate, delete; adding to a channel comes in M3).
+- Imports: bulk images and PDF → slides, with an automatic tag, worker thread and progress via WebSocket.
 
-## M3 — Canali, schermi e player (MVP utilizzabile)
+## M3 — Channels, screens and player (usable MVP)
 
-- Canali con elementi ordinabili, durata per elemento con "Applica a tutte", attivazione, validità, azioni bulk sugli elementi.
-- Azioni bulk "aggiungi a / rimuovi da canale" e opzione "aggiungi a canale" nelle importazioni.
-- Layout **slideshow** con tutte le transizioni.
-- Schermi: CRUD, URL pubblico con QR code, rigenerazione chiave.
-- Player: manifest, precaricamento, scala/rotazione, fullscreen, wake lock, gestione errori.
-- WebSocket player/admin: hello/welcome con versione del manifest e sincronizzazione dell'orologio, ping-pong per la presenza, aggiornamenti, comandi (reload, identify, next, prev), `data:changed` per la dashboard. Nessun polling.
-- Dashboard con statistiche e stato schermi.
+- Channels with sortable items, per-item duration with "Apply to all", enabling, validity, bulk actions on items.
+- "Add to / remove from channel" bulk actions and the "add to channel" option in imports.
+- **Slideshow** layout with all transitions.
+- Screens: CRUD, public URL with QR code, key regeneration.
+- Player: manifest, preloading, scaling/rotation, fullscreen, wake lock, error handling.
+- Player/admin WebSocket: hello/welcome with manifest version and clock sync, ping-pong for presence, updates, commands (reload, identify, next, prev), `data:changed` for the dashboard. No polling.
+- Dashboard with statistics and screen status.
 
-## M4 — Programmazione
+## M4 — Scheduling
 
-- Regole, algoritmo condiviso con test (inclusi mezzanotte e ora legale), valutazione locale nel player.
-- Calendario settimanale e timeline.
+- Rules, shared algorithm with tests (including midnight and DST), local evaluation in the player.
+- Weekly calendar and timeline.
 
-## M5 — Widget
+## M5 — Widgets
 
-- Registro widget e form generato dagli schemi.
-- Orologio, data, testo/ticker, QR code, conto alla rovescia.
-- Gestore delle sorgenti dati sul server (cache, aggiornamento solo se usate, invio via `widget:data`) + endpoint REST per le anteprime.
-- Meteo (Open-Meteo) e feed RSS.
-- **WordPress**: modalità lista, articolo e immagine; espansione in più slide nello slideshow.
+- Widget registry and forms generated from the schemas.
+- Clock, date, text/ticker, QR code, countdown.
+- Data source manager on the server (cache, refresh only when in use, delivery via `widget:data`) + REST endpoint for previews.
+- Weather (Open-Meteo) and RSS feeds.
+- **WordPress**: list, post and image modes; expansion into several slides in the slideshow.
 
-## M6 — Editor di composizione
+## M6 — Composition editor
 
-- Tela scalata, livelli, selezione, sposta/ridimensiona/ruota, snap e guide.
-- Pannello proprietà, palette, elenco livelli, annulla/ripeti, scorciatoie.
-- Livelli testo, forma e slide inclusa (con controllo dei cicli).
-- Strumento griglia e preset.
+- Scaled canvas, layers, selection, move/resize/rotate, snapping and guides.
+- Properties panel, palette, layer list, undo/redo, shortcuts.
+- Text, shape and included-slide layers (with cycle checks).
+- Grid tool and presets.
 
-## M7 — Layout scroll e grid, rifiniture
+## M7 — Scroll and grid layouts, polishing
 
-- Layout **scroll** e **grid** (paginazione e celle a rotazione).
-- Thumbnail generate per widget/frame/composizioni.
-- Service Worker per il funzionamento offline del player.
-- Dockerfile, comando di backup, documentazione di installazione e kiosk.
+- **Scroll** and **grid** layouts (pagination and rotating cells).
+- Generated thumbnails for widgets/frames/compositions.
+- Service Worker for offline player operation.
+- Dockerfile, backup command, installation and kiosk documentation.
 
-## Fase 2 (dopo la v1)
+## Phase 2 (after v1)
 
-Gruppi di schermi, override immediato, permessi per schermo, recupero password via email, 2FA, tema scuro, overlay di canale, griglie irregolari, transizioni per elemento, altri widget.
+Screen groups, immediate override, per-screen permissions, password recovery via email, 2FA, dark theme, channel overlay, irregular grids, per-item transitions, more widgets.
 
-## Strategia di test
+## Testing strategy
 
-- **shared**: unit test su schemi zod, sull'algoritmo di programmazione e sulle chiavi delle sorgenti dati.
-- **server**: test di integrazione delle API con database SQLite in memoria (`fastify.inject`), inclusi parametri delle liste, azioni bulk (selezione per filtro, elementi saltati) e importazioni con PDF e immagini di esempio; test del protocollo WebSocket.
-- **client**: test dei componenti critici (renderer, editor reducer) con Vitest + Testing Library; test end-to-end con Playwright per login, creazione canale e riproduzione sul player (da M3).
+- **shared**: unit tests on zod schemas, on the scheduling algorithm and on data source keys.
+- **server**: API integration tests with an in-memory SQLite database (`fastify.inject`), including list parameters, bulk actions (selection by filter, skipped items) and imports with sample PDFs and images; WebSocket protocol tests.
+- **client**: tests of critical components (renderer, editor reducer) with Vitest + Testing Library; end-to-end tests with Playwright for login, channel creation and playback on the player (from M3).

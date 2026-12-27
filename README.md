@@ -1,75 +1,75 @@
 # LookAtMe-DS
 
-Applicazione di digital signage: dashboard di gestione (schermi, canali, slide) e player a schermo intero per i dispositivi.
+Digital signage application: a management dashboard (screens, channels, slides) and a full-screen player for the devices.
 
-Le specifiche sono in [`specs/`](specs/README.md). Guide: [installazione](docs/installazione.md) e [schermi in modalità kiosk](docs/kiosk.md).
+The specifications are in [`specs/`](specs/README.md). Guides: [installation](docs/installation.md) and [screens in kiosk mode](docs/kiosk.md).
 
-## Struttura
+## Structure
 
-| Cartella  | Contenuto                                               |
-| --------- | ------------------------------------------------------- |
-| `server/` | API Node.js (Fastify + SQLite/Drizzle)                  |
-| `client/` | Dashboard e player (React + Tailwind, Vite)             |
-| `shared/` | Schemi zod, tipi e logica condivisi tra server e client |
+| Folder    | Contents                                                 |
+| --------- | -------------------------------------------------------- |
+| `server/` | Node.js API (Fastify + SQLite/Drizzle)                   |
+| `client/` | Dashboard and player (React + Tailwind, Vite)            |
+| `shared/` | zod schemas, types and logic shared by server and client |
 
-## Requisiti
+## Requirements
 
-Node.js 24 o superiore.
+Node.js 24 or later.
 
-## Avvio con Docker (produzione)
+## Running with Docker (production)
 
-Serve solo Docker con il plugin Compose. Un unico container serve API, WebSocket, media, dashboard e player.
+All you need is Docker with the Compose plugin. A single container serves the API, WebSocket, media, dashboard and player.
 
 ```sh
 cp .env.example .env
-# in .env imposta almeno SESSION_SECRET (openssl rand -hex 32) e PUBLIC_URL
+# in .env set at least SESSION_SECRET (openssl rand -hex 32) and PUBLIC_URL
 docker compose up -d --build
 ```
 
-- Dashboard: `http://<indirizzo>:3000/` — al primo accesso si crea l'amministratore.
-- Dati (database, media, importazioni) nel volume `lookatme-data`.
-- Tutte le variabili sono nel blocco `environment` di [`docker-compose.yml`](docker-compose.yml), con i valori presi da `.env` (vedi [`.env.example`](.env.example)).
+- Dashboard: `http://<address>:3000/` — the administrator is created on first access.
+- Data (database, media, imports) lives in the `lookatme-data` volume.
+- All variables are in the `environment` block of [`docker-compose.yml`](docker-compose.yml), with values taken from `.env` (see [`.env.example`](.env.example)).
 
-**HTTPS automatico** con Caddy e Let's Encrypt: dominio che punta alla macchina, porte 80 e 443 libere. In `.env`:
-`DOMAIN=signage.example.com`, `PUBLIC_URL=https://signage.example.com`, `TRUST_PROXY=true` (e, se vuoi, `BIND_ADDRESS=127.0.0.1` per non esporre la porta 3000). Poi:
+**Automatic HTTPS** with Caddy and Let's Encrypt: a domain pointing to the machine, ports 80 and 443 free. In `.env`:
+`DOMAIN=signage.example.com`, `PUBLIC_URL=https://signage.example.com`, `TRUST_PROXY=true` (and, if you like, `BIND_ADDRESS=127.0.0.1` so port 3000 is not exposed). Then:
 
 ```sh
 docker compose --profile https up -d --build
 ```
 
-**Aggiornamento**: `git pull && docker compose up -d --build` (le migrazioni del database partono da sole all'avvio).
+**Updating**: `git pull && docker compose up -d --build` (database migrations run automatically on startup).
 
-**Backup**: automatico ogni giorno (`BACKUP_DAILY_AT`, archivi in `/data/backups`), oppure a mano con `docker compose exec app node dist/db/cli.js backup`. Ripristino e dettagli in [docs/installazione.md](docs/installazione.md#backup-e-ripristino).
+**Backup**: automatic every day (`BACKUP_DAILY_AT`, archives in `/data/backups`), or by hand with `docker compose exec app node dist/db/cli.js backup`. Restore and details in [docs/installation.md](docs/installation.md#backup-and-restore).
 
-**Immagine più leggera**: `WITH_FFMPEG=false` in `.env` toglie ffmpeg (circa metà dell'immagine), ma i video non avranno più durata e miniatura automatiche.
+**Lighter image**: `WITH_FFMPEG=false` in `.env` drops ffmpeg (about half of the image), but videos will no longer get an automatic duration and thumbnail.
 
-## Sviluppo
+## Development
 
 ```sh
 npm install
-npm run dev          # server su :3000 e client su :5173 (con proxy verso /api)
+npm run dev          # server on :3000 and client on :5173 (with a proxy to /api)
 ```
 
 - Dashboard: <http://localhost:5173/>
-- Player: <http://localhost:5173/play/CHIAVE>
+- Player: <http://localhost:5173/play/KEY>
 
-Configurazione del server: copiare `server/.env.example` in `server/.env`.
+Server configuration: copy `server/.env.example` to `server/.env`.
 
-## Comandi
+## Commands
 
-| Comando               | Descrizione                                                |
-| --------------------- | ---------------------------------------------------------- |
-| `npm run dev`         | server e client in modalità sviluppo                       |
-| `npm run build`       | build di produzione di client e server                     |
-| `npm start`           | avvia il server di produzione (serve anche il client)      |
-| `npm test`            | test di tutti i workspace                                  |
-| `npm run typecheck`   | controllo dei tipi                                         |
-| `npm run lint`        | ESLint                                                     |
-| `npm run format`      | Prettier                                                   |
-| `npm run db:generate` | genera una migrazione dallo schema Drizzle                 |
-| `npm run db:migrate`  | applica le migrazioni                                      |
-| `npm run db:seed`     | inserisce le impostazioni iniziali                         |
-| `npm run backup`      | archivio di database e media (`-- --dest DIR --keep N`)    |
-| `npm run restore`     | ripristina un archivio (`-- <file> --yes`, a server fermo) |
+| Command               | Description                                                      |
+| --------------------- | ---------------------------------------------------------------- |
+| `npm run dev`         | server and client in development mode                            |
+| `npm run build`       | production build of client and server                            |
+| `npm start`           | starts the production server (also serves the client)            |
+| `npm test`            | tests of all workspaces                                          |
+| `npm run typecheck`   | type checking                                                    |
+| `npm run lint`        | ESLint                                                           |
+| `npm run format`      | Prettier                                                         |
+| `npm run db:generate` | generates a migration from the Drizzle schema                    |
+| `npm run db:migrate`  | applies the migrations                                           |
+| `npm run db:seed`     | inserts the initial settings                                     |
+| `npm run backup`      | archive of database and media (`-- --dest DIR --keep N`)         |
+| `npm run restore`     | restores an archive (`-- <file> --yes`, with the server stopped) |
 
-I dati (database e media) stanno in `server/data/` (configurabile con `DATA_DIR`).
+Data (database and media) lives in `server/data/` (configurable with `DATA_DIR`).

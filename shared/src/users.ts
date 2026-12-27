@@ -26,7 +26,7 @@ export const createUserSchema = z.object({
   name: nameSchema,
   email: emailSchema,
   role: z.enum(ROLES),
-  /** Se assente il server genera una password temporanea e la restituisce una sola volta. */
+  /** If missing the server generates a temporary password and returns it only once. */
   password: passwordSchema.optional(),
   mustChangePassword: z.boolean().default(true),
 });

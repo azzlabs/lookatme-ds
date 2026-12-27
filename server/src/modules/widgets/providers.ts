@@ -10,7 +10,7 @@ import { AppError } from '../../lib/errors.js';
 import type { Fetcher } from '../../lib/outbound.js';
 import { decodeEntities, firstImageSrc, stripHtml, truncate } from '../../lib/text.js';
 
-/** JSON da una risposta esterna, con errori leggibili. */
+/** JSON from an external response, with readable errors. */
 function json<T>(res: { status: number; body: string }, what: string): T {
   if (res.status === 404)
     throw new AppError('VALIDATION_ERROR', `${what}: indirizzo non trovato (404)`);
@@ -26,7 +26,7 @@ function json<T>(res: { status: number; body: string }, what: string): T {
   }
 }
 
-// ── Meteo (Open-Meteo, senza chiave API) ────────────────────────────────────
+// ── Weather (Open-Meteo, no API key) ────────────────────────────────────────
 
 export async function fetchWeather(
   fetcher: Fetcher,
@@ -102,7 +102,7 @@ export async function geocode(fetcher: Fetcher, name: string): Promise<GeoLocati
   }));
 }
 
-// ── Feed RSS / Atom ─────────────────────────────────────────────────────────
+// ── RSS / Atom feeds ────────────────────────────────────────────────────────
 
 const xml = new XMLParser({
   ignoreAttributes: false,
@@ -201,7 +201,7 @@ export async function fetchFeed(
   return parseFeed(res.body, p.maxItems);
 }
 
-// ── WordPress (REST API pubblica) ───────────────────────────────────────────
+// ── WordPress (public REST API) ─────────────────────────────────────────────
 
 interface WpPost {
   id: number;
@@ -276,7 +276,7 @@ export async function fetchWordPress(
     try {
       name = decodeEntities((JSON.parse(siteRes.body) as { name?: string }).name || name);
     } catch {
-      // nome del sito non disponibile: si usa il dominio
+      // site name not available: use the domain
     }
   }
   return { site: { name, url: base }, posts: posts.map(normalizeWpPost) };
@@ -296,7 +296,7 @@ export async function fetchWpCategories(fetcher: Fetcher, site: string) {
   return list.map((c) => ({ id: c.id, name: decodeEntities(c.name), count: c.count }));
 }
 
-// ── Verifica delle pagine web (slide frame) ────────────────────────────────
+// ── Web page check (frame slides) ──────────────────────────────────────────
 
 export interface FrameCheck {
   reachable: boolean;
@@ -305,7 +305,7 @@ export interface FrameCheck {
   reason: string;
 }
 
-/** La pagina può essere mostrata dentro un iframe? (X-Frame-Options e CSP frame-ancestors) */
+/** Can the page be shown inside an iframe? (X-Frame-Options and CSP frame-ancestors) */
 export async function checkFrame(fetcher: Fetcher, url: string): Promise<FrameCheck> {
   let res;
   try {

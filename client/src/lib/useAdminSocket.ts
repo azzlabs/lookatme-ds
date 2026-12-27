@@ -10,9 +10,9 @@ import { useNotifications } from './notifications.js';
 import { WIDGET_SOURCE_CHANGED } from '../render/widgets/state.js';
 
 /**
- * Connessione WebSocket della dashboard (`/api/ws/admin`): mantiene aggiornate
- * le liste aperte, l'avanzamento delle importazioni e mostra le notifiche.
- * Si riconnette da sola con attese crescenti (1 s → 30 s).
+ * Dashboard WebSocket connection (`/api/ws/admin`): keeps open lists and
+ * import progress up to date, and shows notifications.
+ * Reconnects by itself with increasing waits (1 s → 30 s).
  */
 export function useAdminSocket(): void {
   const qc = useQueryClient();
@@ -25,7 +25,7 @@ export function useAdminSocket(): void {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
 
-    // Gli stati degli schermi possono arrivare a raffica: un aggiornamento al secondo al massimo.
+    // Screen statuses may arrive in bursts: at most one update per second.
     let screensTimer: ReturnType<typeof setTimeout> | undefined;
     const refreshScreens = () => {
       if (screensTimer) return;
@@ -41,14 +41,14 @@ export function useAdminSocket(): void {
         case 'data:changed':
           void qc.invalidateQueries({ queryKey: [msg.entity] });
           if (msg.entity === 'slides') void qc.invalidateQueries({ queryKey: ['slide'] });
-          // Le anteprime degli schermi dipendono da contenuti e canali.
+          // Screen previews depend on content and channels.
           if (['slides', 'media', 'channels', 'settings'].includes(msg.entity)) {
             void qc.invalidateQueries({ queryKey: ['screens', 'manifest'] });
           }
           if (['screens', 'channels', 'slides', 'media'].includes(msg.entity)) {
             void qc.invalidateQueries({ queryKey: ['stats'] });
           }
-          // Le anteprime dei widget "Chiama numero" si aggiornano subito.
+          // "Call number" widget previews update immediately.
           if (msg.entity === 'counters') {
             window.dispatchEvent(new CustomEvent(WIDGET_SOURCE_CHANGED, { detail: 'counter' }));
           }
@@ -91,12 +91,12 @@ export function useAdminSocket(): void {
         try {
           handle(JSON.parse(String(e.data)) as AdminServerMessage);
         } catch {
-          // messaggio non valido: ignorato
+          // invalid message: ignored
         }
       };
       ws.onclose = (e) => {
         ws = null;
-        // 4401/4001: sessione assente o chiusa, non ha senso riprovare.
+        // 4401/4001: session missing or closed, no point in retrying.
         if (stopped || e.code === 4401 || e.code === 4001) return;
         const delay = Math.min(30_000, 1000 * 2 ** retry++) * (0.75 + Math.random() * 0.5);
         timer = setTimeout(connect, delay);

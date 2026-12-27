@@ -1,9 +1,9 @@
 /**
- * Annulla/ripeti del documento dell'editor (vedi specs/09-editor-composizione.md#stato-e-salvataggio).
- * - Le ultime HISTORY_LIMIT versioni.
- * - Un gesto (trascinamento) è un solo passo: `begin` fissa la versione di partenza,
- *   le modifiche `transient` non creano passi, `end` registra il passo se qualcosa è cambiato.
- * - Modifiche ravvicinate con la stessa `mergeKey` (es. digitando in un campo) si fondono.
+ * Undo/redo of the editor document (see specs/09-composition-editor.md#state-and-saving).
+ * - The last HISTORY_LIMIT versions.
+ * - A gesture (drag) is a single step: `begin` records the starting version,
+ *   `transient` changes create no steps, `end` records the step if something changed.
+ * - Close-together changes with the same `mergeKey` (e.g. typing in a field) are merged.
  */
 
 export const HISTORY_LIMIT = 100;
@@ -13,7 +13,7 @@ export interface History<T> {
   past: T[];
   present: T;
   future: T[];
-  /** Versione all'inizio del gesto in corso. */
+  /** Version at the start of the gesture in progress. */
   gestureBase: T | null;
   lastMerge: { key: string; at: number } | null;
 }

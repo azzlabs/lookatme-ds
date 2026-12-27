@@ -5,7 +5,7 @@ import { slides, slideTags, tags } from '../../db/schema.js';
 import { AppError } from '../../lib/errors.js';
 
 export type TagRow = typeof tags.$inferSelect;
-/** Db o transazione: entrambi espongono le stesse query sincrone. */
+/** Db or transaction: both expose the same synchronous queries. */
 export type Tx = Pick<Db, 'select' | 'insert' | 'update' | 'delete'>;
 
 export const toTagDto = (t: Pick<TagRow, 'id' | 'name' | 'color'>): TagDto => ({
@@ -22,14 +22,14 @@ export function findTagByName(db: Tx, name: string): TagRow | undefined {
     .get();
 }
 
-/** Restituisce il tag con quel nome, creandolo se non esiste. */
+/** Returns the tag with that name, creating it if it doesn't exist. */
 export function ensureTag(db: Tx, name: string, userId: number | null): TagRow {
   const existing = findTagByName(db, name);
   if (existing) return existing;
   return db.insert(tags).values({ name: name.trim(), createdBy: userId }).returning().get();
 }
 
-/** Id dei tag da assegnare: esistenti (verificati) + nuovi per nome. */
+/** Ids of the tags to assign: existing ones (verified) + new ones by name. */
 export function resolveTagRefs(
   db: Tx,
   refs: { tagIds: number[]; newTags: string[] },
@@ -47,7 +47,7 @@ export function resolveTagRefs(
   return [...ids];
 }
 
-/** Tag di più slide in una sola query. */
+/** Tags of several slides in a single query. */
 export function tagsForSlides(db: Tx, slideIds: number[]): Map<number, TagDto[]> {
   const out = new Map<number, TagDto[]>();
   if (!slideIds.length) return out;
@@ -66,7 +66,7 @@ export function tagsForSlides(db: Tx, slideIds: number[]): Map<number, TagDto[]>
   return out;
 }
 
-/** Ricalcola `search_text` (nome + tag) delle slide indicate. */
+/** Recomputes `search_text` (name + tags) of the given slides. */
 export function refreshSlideSearchText(db: Tx, slideIds: number[]): void {
   if (!slideIds.length) return;
   const tagMap = tagsForSlides(db, slideIds);
@@ -84,7 +84,7 @@ export function refreshSlideSearchText(db: Tx, slideIds: number[]): void {
   }
 }
 
-/** Slide che hanno un certo tag. */
+/** Slides that have a given tag. */
 export function slideIdsWithTag(db: Tx, tagId: number): number[] {
   return db
     .select({ id: slideTags.slideId })
@@ -111,7 +111,7 @@ export function getTag(db: Tx, id: number): TagRow {
   return row;
 }
 
-/** Sposta tutte le slide di `fromId` su `intoId` ed elimina `fromId`. Restituisce le slide toccate. */
+/** Moves all slides of `fromId` to `intoId` and deletes `fromId`. Returns the affected slides. */
 export function mergeTag(db: Tx, fromId: number, intoId: number): number[] {
   if (fromId === intoId)
     throw new AppError('VALIDATION_ERROR', 'Non puoi unire un tag con sé stesso');

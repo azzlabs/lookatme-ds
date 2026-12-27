@@ -2,8 +2,8 @@ import type { CounterServerMessage } from '@lookatme/shared';
 import type { WebSocket } from 'ws';
 
 /**
- * Pagine degli operatori collegate (`/api/ws/call`): ricevono lo stato del contatore
- * quando cambia, anche per le chiamate fatte da altri operatori. Nessun polling.
+ * Connected operator pages (`/api/ws/call`): they receive the counter's state
+ * when it changes, also for calls made by other operators. No polling.
  */
 export class CounterHub {
   private readonly sockets = new Map<number, Set<WebSocket>>();
@@ -16,7 +16,7 @@ export class CounterHub {
       set.delete(socket);
       if (!set.size) this.sockets.delete(counterId);
     });
-    // Le connessioni morte (rete caduta) si chiudono da sole al ping successivo.
+    // Dead connections (network down) close themselves at the next ping.
     socket.on('pong', () => ((socket as WebSocket & { alive?: boolean }).alive = true));
   }
 
@@ -27,13 +27,13 @@ export class CounterHub {
     }
   }
 
-  /** Chiude le connessioni di un contatore (eliminato o token rigenerato). */
+  /** Closes the connections of a counter (deleted or token regenerated). */
   disconnect(counterId: number, code: number, reason: string): void {
     for (const s of this.sockets.get(counterId) ?? []) s.close(code, reason);
     this.sockets.delete(counterId);
   }
 
-  /** Ping periodico: chi non risponde viene chiuso. */
+  /** Periodic ping: whoever doesn't answer is closed. */
   heartbeat(): void {
     for (const set of this.sockets.values()) {
       for (const s of set) {

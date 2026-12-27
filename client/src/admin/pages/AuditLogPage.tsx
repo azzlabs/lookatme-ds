@@ -44,7 +44,7 @@ const ACTION_TONE: Record<string, Tone> = {
   password_reset: 'warning',
 };
 
-/** Dettagli in forma leggibile: `chiave: valore` separati da virgola. */
+/** Details in readable form: `key: value` separated by commas. */
 function formatDetails(details: unknown): string {
   if (details == null) return '';
   if (typeof details !== 'object') return String(details);

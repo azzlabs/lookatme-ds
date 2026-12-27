@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 /**
- * Cartella radice del pacchetto server (quella con package.json).
- * Funziona sia eseguendo i sorgenti (src/...) sia il bundle (dist/...).
+ * Root folder of the server package (the one with package.json).
+ * Works both when running the sources (src/...) and the bundle (dist/...).
  */
 function findPackageRoot(start: string): string {
   let dir = start;

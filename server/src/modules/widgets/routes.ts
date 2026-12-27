@@ -10,7 +10,7 @@ const httpUrl = z
   .url('Indirizzo non valido')
   .refine((u) => /^https?:\/\//i.test(u), 'Sono ammessi solo indirizzi http e https');
 
-/** Dati dei widget per la dashboard (anteprime ed editor). I player li ricevono via WebSocket. */
+/** Widget data for the dashboard (previews and editor). Players receive it via WebSocket. */
 export function widgetsRoutes(app: FastifyInstance, { sources, fetcher }: AppContext): void {
   const viewer = { preHandler: requireRole('viewer') };
   const editor = { preHandler: requireRole('editor') };
@@ -34,7 +34,7 @@ export function widgetsRoutes(app: FastifyInstance, { sources, fetcher }: AppCon
     return fetchWpCategories(fetcher, site);
   });
 
-  /** Verifica se una pagina può essere mostrata in una slide "pagina web". */
+  /** Checks whether a page can be shown in a "web page" slide. */
   app.get('/api/widgets/check-frame', editor, async (request) => {
     const { url } = z.object({ url: httpUrl }).parse(request.query);
     return checkFrame(fetcher, url);

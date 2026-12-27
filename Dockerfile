@@ -1,23 +1,23 @@
 # syntax=docker/dockerfile:1.7
 #
-# LookAtMe-DS — immagine di produzione (vedi specs/01-architettura.md#deploy).
-# Un solo processo Node: API, WebSocket, media e build del client (dashboard + player).
+# LookAtMe-DS — production image (see specs/01-architecture.md#deploy).
+# A single Node process: API, WebSocket, media and the client build (dashboard + player).
 #
-# Basata su Debian (glibc): i moduli nativi (better-sqlite3, sharp, @napi-rs/canvas,
-# @node-rs/argon2) hanno binari precompilati per questa piattaforma.
+# Based on Debian (glibc): the native modules (better-sqlite3, sharp, @napi-rs/canvas,
+# @node-rs/argon2) have prebuilt binaries for this platform.
 
 ARG NODE_VERSION=24
 
-# ── 1. Build: dipendenze complete, client (Vite) e server (tsup) ─────────────
+# ── 1. Build: full dependencies, client (Vite) and server (tsup) ─────────────
 FROM node:${NODE_VERSION}-bookworm-slim AS build
 WORKDIR /app
 
-# Strumenti di compilazione, nel caso un modulo nativo non abbia il binario pronto.
+# Build tools, in case a native module has no prebuilt binary.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
 
-# Prima solo i manifest: lo strato delle dipendenze resta in cache finché non cambiano.
+# Manifests first: the dependency layer stays cached until they change.
 COPY package.json package-lock.json ./
 COPY shared/package.json shared/
 COPY server/package.json server/
@@ -30,7 +30,7 @@ COPY server server
 COPY client client
 RUN npm run build
 
-# ── 2. Dipendenze di produzione del solo server ──────────────────────────────
+# ── 2. Production dependencies of the server only ────────────────────────────
 FROM node:${NODE_VERSION}-bookworm-slim AS deps
 WORKDIR /app
 RUN apt-get update \
@@ -46,8 +46,8 @@ RUN --mount=type=cache,target=/root/.npm \
 # ── 3. Runtime ────────────────────────────────────────────────────────────────
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 
-# ffmpeg/ffprobe sono facoltativi: servono per durata e miniature dei video.
-# Per un'immagine più leggera: docker compose build --build-arg WITH_FFMPEG=false
+# ffmpeg/ffprobe are optional: they provide video duration and thumbnails.
+# For a lighter image: docker compose build --build-arg WITH_FFMPEG=false
 ARG WITH_FFMPEG=true
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates fonts-dejavu-core \
@@ -68,7 +68,7 @@ COPY --from=build --chown=node:node /app/server/dist server/dist
 COPY --from=build --chown=node:node /app/server/drizzle server/drizzle
 COPY --from=build --chown=node:node /app/client/dist client/dist
 
-# Database, media, miniature e importazioni: tutto in un unico volume.
+# Database, media, thumbnails and imports: all in a single volume.
 RUN mkdir -p /data && chown node:node /data
 VOLUME ["/data"]
 

@@ -5,7 +5,7 @@ import { cn } from '../../../lib/cn.js';
 import { errorMessage } from '../../../lib/forms.js';
 import { Button } from '../../../ui/Button.js';
 
-/** Verifica se la pagina si lascia mostrare dentro una slide (X-Frame-Options / CSP). */
+/** Checks whether the page lets itself be shown inside a slide (X-Frame-Options / CSP). */
 export function FrameCheckButton({ url }: { url: string }) {
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [loading, setLoading] = useState(false);

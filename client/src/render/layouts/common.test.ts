@@ -16,9 +16,9 @@ describe('striscia dello scroll', () => {
 
   it("con la pausa si ferma all'inizio della slide successiva", () => {
     expect(advanceStrip(100, 30, starts, total, true)).toEqual({ pos: 110, stopped: 1 });
-    // Attraversando la fine della striscia si ferma sulla prima slide.
+    // Crossing the end of the strip it stops on the first slide.
     expect(advanceStrip(370, 30, starts, total, true)).toEqual({ pos: 0, stopped: 0 });
-    // Già fermo su un inizio: riparte senza fermarsi di nuovo lì.
+    // Already stopped on a start: it moves on without stopping there again.
     expect(advanceStrip(110, 5, starts, total, true)).toEqual({ pos: 115, stopped: null });
   });
 

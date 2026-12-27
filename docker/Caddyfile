@@ -1,6 +1,6 @@
-# Reverse proxy HTTPS per LookAtMe-DS (profilo "https" di docker-compose.yml).
-# Caddy ottiene e rinnova da solo il certificato per {$DOMAIN}; i WebSocket passano senza
-# configurazioni aggiuntive.
+# HTTPS reverse proxy for LookAtMe-DS ("https" profile of docker-compose.yml).
+# Caddy obtains and renews the certificate for {$DOMAIN} by itself; WebSockets pass through
+# without extra configuration.
 {$DOMAIN} {
 	encode zstd gzip
 
@@ -9,7 +9,7 @@
 	}
 
 	reverse_proxy app:3000 {
-		# Upload grandi e importazioni lunghe.
+		# Large uploads and long imports.
 		transport http {
 			read_timeout 10m
 			write_timeout 10m

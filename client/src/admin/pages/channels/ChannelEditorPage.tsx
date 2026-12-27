@@ -72,7 +72,7 @@ export function ChannelEditorPage() {
     );
   }
   if (query.error) return <Alert tone="danger">{errorMessage(query.error)}</Alert>;
-  // Montato per id: un aggiornamento fatto da altri non cancella le modifiche locali.
+  // Mounted by id: an update made by others doesn't wipe the local changes.
   return <ChannelEditor key={query.data.id} channel={query.data} />;
 }
 
@@ -201,7 +201,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
       ),
     [channel.id, meta.name, meta.background, meta.layout, meta.layoutOptions, items],
   );
-  // Le composizioni hanno bisogno delle slide incluse e dei loro media.
+  // Compositions need the included slides and their media.
   const compositionIds = useMemo(
     () => [...new Set(items.filter((i) => i.slide.type === 'composition').map((i) => i.slide.id))],
     [items],
@@ -652,7 +652,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
   );
 }
 
-/** Durata di un giro a seconda del layout (lo scroll dipende dalla velocità). */
+/** Duration of one loop depending on the layout (scroll depends on the speed). */
 function cycleLabel(
   layout: Meta['layout'],
   options: LayoutOptions,

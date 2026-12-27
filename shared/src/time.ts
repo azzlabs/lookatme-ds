@@ -1,4 +1,4 @@
-/** Fusi orari: tutto il sistema usa un unico fuso globale (settings.timezone). */
+/** Time zones: the whole system uses a single global time zone (settings.timezone). */
 
 export function isValidTimeZone(tz: string): boolean {
   try {
@@ -29,7 +29,7 @@ function formatterFor(tz: string): Intl.DateTimeFormat {
   return f;
 }
 
-/** Scarto in millisecondi del fuso `tz` rispetto a UTC nell'istante `epochMs`. */
+/** Offset in milliseconds of time zone `tz` from UTC at instant `epochMs`. */
 export function timeZoneOffsetMs(epochMs: number, tz: string): number {
   const parts = Object.fromEntries(
     formatterFor(tz)
@@ -48,20 +48,20 @@ export function timeZoneOffsetMs(epochMs: number, tz: string): number {
 }
 
 /**
- * Istante (epoch ms) di inizio del giorno `YYYY-MM-DD` nel fuso `tz`.
- * Con `endOfDay` restituisce l'inizio del giorno successivo (estremo escluso).
+ * Instant (epoch ms) of the start of day `YYYY-MM-DD` in time zone `tz`.
+ * With `endOfDay` it returns the start of the next day (exclusive bound).
  */
 export function zonedDayStart(date: string, tz: string, endOfDay = false): number {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   const wallClock = Date.UTC(y, m - 1, d + (endOfDay ? 1 : 0));
   let result = wallClock - timeZoneOffsetMs(wallClock, tz);
-  // Secondo passaggio per i giorni di cambio dell'ora legale.
+  // Second pass for DST switch days.
   const corrected = wallClock - timeZoneOffsetMs(result, tz);
   if (corrected !== result) result = corrected;
   return result;
 }
 
-/** Istante (epoch ms) di una data e ora locali `YYYY-MM-DDTHH:mm` nel fuso `tz`. */
+/** Instant (epoch ms) of a local date and time `YYYY-MM-DDTHH:mm` in time zone `tz`. */
 export function zonedDateTimeToEpoch(local: string, tz: string): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(local);
   if (!m) throw new Error(`Data e ora non valide: ${local}`);
@@ -73,7 +73,7 @@ export function zonedDateTimeToEpoch(local: string, tz: string): number {
   return result;
 }
 
-/** `YYYY-MM-DDTHH:mm` di un istante nel fuso `tz` (per i campi datetime-local). */
+/** `YYYY-MM-DDTHH:mm` of an instant in time zone `tz` (for datetime-local fields). */
 export function epochToZonedInput(ms: number, tz: string): string {
   const local = new Date(ms + timeZoneOffsetMs(ms, tz));
   return local.toISOString().slice(0, 16);

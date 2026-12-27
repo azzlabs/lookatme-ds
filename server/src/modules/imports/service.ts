@@ -10,7 +10,7 @@ import { toTagDto } from '../tags/service.js';
 
 export type ImportRow = typeof imports.$inferSelect;
 
-/** Separatore tra numero progressivo e nome originale nei file salvati. */
+/** Separator between the sequence number and the original name in stored files. */
 export const FILE_SEP = '__';
 
 export const importDir = (config: Config, id: number) => path.join(config.importsDir, String(id));
@@ -26,7 +26,7 @@ export function getImport(db: Db, id: number): ImportRow {
   return row;
 }
 
-/** DTO con tag, autore e numero di slide create (più importazioni in poche query). */
+/** DTO with tag, author and number of created slides (several imports in few queries). */
 export function toImportDtos(db: Db, rows: ImportRow[]): ImportDto[] {
   if (!rows.length) return [];
   const tagIds = [...new Set(rows.map((r) => r.tagId).filter((x): x is number => x !== null))];

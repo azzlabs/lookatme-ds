@@ -55,11 +55,11 @@ describe('ridimensionamento', () => {
   });
 
   it('con rotazione il bordo opposto resta fermo nel mondo', () => {
-    // Ruotato di 90°: la maniglia destra locale punta verso il basso nel mondo.
+    // Rotated by 90°: the local right handle points down in the world.
     const { rect } = resizeRect(r, 90, { x: 1, y: 0 }, { x: 0, y: 40 });
     near(rect.w, 240);
     near(rect.h, 100);
-    // Il bordo sinistro locale (in alto nel mondo) non si muove: il centro scende di 20.
+    // The local left edge (at the top in the world) doesn't move: the center goes down by 20.
     near(center(rect).x, 200);
     near(center(rect).y, 170);
   });
@@ -83,7 +83,7 @@ describe('snap, rotazione, allinea, distribuisci', () => {
   it('aggancia al centro della tela o alla griglia', () => {
     const lines = snapLines({ width: 1000, height: 1000 }, [{ x: 700, y: 0, w: 100, h: 100 }]);
     const s = snapMove({ x: 396, y: 10, w: 200, h: 100 }, lines, { threshold: 8 });
-    expect(s.dx).toBe(4); // il centro (496) va a 500
+    expect(s.dx).toBe(4); // the center (496) goes to 500
     expect(s.guides.x).toEqual([500]);
     const g = snapMove(
       { x: 333, y: 333, w: 10, h: 10 },
@@ -117,7 +117,7 @@ describe('snap, rotazione, allinea, distribuisci', () => {
     expect(align(rects, 'right', { x: 0, y: 0, w: 200, h: 100 }).map((p) => p.x)).toEqual([
       190, 180, 190,
     ]);
-    // Spazio totale 110, occupato 40 → due spazi da 35.
+    // Total space 110, occupied 40 → two gaps of 35.
     expect(distribute(rects, 'x').map((p) => p.x)).toEqual([0, 45, 100]);
   });
 });

@@ -4,7 +4,7 @@ import { boolParam, bulkSelectionSchema, listQuerySchema } from './api.js';
 export interface TagDto {
   id: number;
   name: string;
-  /** Colore esplicito oppure derivato dal nome (vedi `tagColor`). */
+  /** Explicit color or derived from the name (see `tagColor`). */
   color: string;
 }
 
@@ -21,7 +21,7 @@ export const tagNameSchema = z
 
 export const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Colore non valido (#RRGGBB)');
 
-/** Palette dei colori assegnati automaticamente ai tag (toni del tema SB Admin 2). */
+/** Palette of colors assigned automatically to tags (SB Admin 2 theme tones). */
 export const TAG_PALETTE = [
   '#4e73df',
   '#1cc88a',
@@ -35,7 +35,7 @@ export const TAG_PALETTE = [
   '#5a5c69',
 ] as const;
 
-/** Colore di un tag: quello impostato o uno della palette derivato dal nome. */
+/** A tag's color: the one set, or one from the palette derived from the name. */
 export function tagColor(name: string, color?: string | null): string {
   if (color) return color;
   let h = 0;
@@ -63,7 +63,7 @@ export const tagsBulkSchema = z.object({
 });
 export type TagsBulkInput = z.input<typeof tagsBulkSchema>;
 
-/** Tag da assegnare: esistenti per id e/o nuovi per nome (creati se non esistono). */
+/** Tags to assign: existing ones by id and/or new ones by name (created if missing). */
 export const tagRefsSchema = z.object({
   tagIds: z.array(z.number().int().positive()).max(100).default([]),
   newTags: z.array(tagNameSchema).max(50).default([]),

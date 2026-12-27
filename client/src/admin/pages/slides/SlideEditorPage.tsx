@@ -76,7 +76,7 @@ function defaultConfig(type: SlideType): AnyConfig {
   }
 }
 
-/** Errori zod → `{ "config.mediaId": "messaggio" }`. */
+/** zod errors → `{ "config.mediaId": "message" }`. */
 function issuesToErrors(
   issues: { path: PropertyKey[]; message: string }[],
 ): Record<string, string> {
@@ -111,7 +111,7 @@ export function SlideEditorPage() {
   if (editing && query.error) return <Alert tone="danger">{errorMessage(query.error)}</Alert>;
 
   const detail = query.data;
-  // Le composizioni hanno un editor dedicato a pagina intera.
+  // Compositions have a dedicated full-page editor.
   if (detail?.type === 'composition' || (!editing && type === 'composition')) {
     return <CompositionEditorPage detail={detail ?? null} />;
   }
@@ -287,7 +287,7 @@ function SlideEditor({
     form.type === 'widget' ||
     (form.type === 'frame' ? frameConfigSchema.safeParse(c).success : !!selectedMedia);
 
-  /** Cambio di widget: proprietà predefinite (e nome, se era quello automatico). */
+  /** Widget change: default properties (and name, if it was the automatic one). */
   const pickWidget = (w: WidgetId) => {
     if (w === c.widget) return;
     const auto = !form.name.trim() || (c.widget && form.name === WIDGET_LABELS[c.widget].name);

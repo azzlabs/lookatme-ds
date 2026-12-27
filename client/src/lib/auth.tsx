@@ -13,7 +13,7 @@ import { ApiClientError, apiFetch } from './api.js';
 import { ME_QUERY_KEY } from './queryClient.js';
 import { FullPageSpinner } from '../ui/Spinner.js';
 
-/** Utente corrente; `null` se non autenticato. */
+/** Current user; `null` if not authenticated. */
 export function useMe() {
   return useQuery({
     queryKey: ME_QUERY_KEY,
@@ -29,7 +29,7 @@ export function useMe() {
   });
 }
 
-/** Utente corrente nelle pagine protette (sempre presente dentro `RequireAuth`). */
+/** Current user in protected pages (always present inside `RequireAuth`). */
 export function useCurrentUser(): MeDto {
   const { data } = useMe();
   if (!data) throw new Error('useCurrentUser usato fuori da RequireAuth');
@@ -59,7 +59,7 @@ export function useSettings() {
   });
 }
 
-/** Fuso orario globale (default finché le impostazioni non sono caricate). */
+/** Global time zone (default until the settings are loaded). */
 export function useTimezone(): string {
   return useSettings().data?.timezone ?? 'Europe/Rome';
 }
@@ -88,8 +88,8 @@ export function useLogout() {
 }
 
 /**
- * Protegge le pagine della dashboard:
- * configurazione iniziale → login → cambio password obbligatorio → ruolo.
+ * Protects the dashboard pages:
+ * initial setup → login → mandatory password change → role.
  */
 export function RequireAuth({ children, role = 'viewer' }: { children: ReactNode; role?: Role }) {
   const location = useLocation();
@@ -107,7 +107,7 @@ export function RequireAuth({ children, role = 'viewer' }: { children: ReactNode
   return children;
 }
 
-/** Nasconde il contenuto se l'utente non ha il ruolo richiesto. */
+/** Hides the content if the user doesn't have the required role. */
 export function Can({ role, children }: { role: Role; children: ReactNode }) {
   return useCan(role) ? children : null;
 }

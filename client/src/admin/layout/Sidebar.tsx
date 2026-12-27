@@ -7,9 +7,9 @@ import { cn } from '../../lib/cn.js';
 import { NAV } from './nav.js';
 
 /**
- * Sidebar SB Admin 2.
- * - desktop (≥ md): larga 14rem, ridotta a 6.5rem con `collapsed`;
- * - mobile: ridotta di default, nascosta con `collapsed`.
+ * SB Admin 2 sidebar.
+ * - desktop (≥ md): 14rem wide, collapsed to 6.5rem with `collapsed`;
+ * - mobile: collapsed by default, hidden with `collapsed`.
  */
 export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const me = useCurrentUser();
@@ -19,7 +19,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       aria-label="Menu principale"
       className={cn(
         'bg-gradient-primary sticky top-0 flex h-screen shrink-0 flex-col overflow-x-hidden overflow-y-auto transition-[width]',
-        // Versione stretta = solo icone con etichetta piccola sotto.
+        // Narrow version = icons only with a small label below.
         collapsed ? 'w-0 md:w-sidebar-collapsed' : 'w-sidebar-collapsed md:w-sidebar',
       )}
     >
@@ -44,7 +44,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
           {!collapsed && section.heading && (
             <div
               className={cn(
-                // Nella versione stretta le intestazioni lunghe vanno a capo con la sillabazione.
+                // In the narrow version long headings wrap with hyphenation.
                 'px-2 text-center text-[.6rem] font-extrabold break-words hyphens-auto text-white/40 uppercase mb-2',
                 !collapsed && 'md:px-4 md:text-left md:text-[.65rem]',
               )}

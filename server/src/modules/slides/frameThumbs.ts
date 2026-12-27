@@ -11,14 +11,14 @@ import { decodeEntities } from '../../lib/text.js';
 import type { Tx } from '../tags/service.js';
 
 /**
- * Miniature delle slide "pagina web" (vedi specs/08-slide.md#thumbnail).
- * Il contenuto di un iframe di un altro sito non si può catturare: si usa l'immagine
- * di anteprima che il sito dichiara per la condivisione (og:image / twitter:image).
+ * Thumbnails of "web page" slides (see specs/08-slides.md#thumbnail).
+ * The content of another site's iframe can't be captured: the preview image the site
+ * declares for sharing (og:image / twitter:image) is used instead.
  */
 
 const PREFIX = 'frames/';
 
-/** Immagine di anteprima dichiarata nell'HTML di una pagina, come URL assoluto. */
+/** Preview image declared in a page's HTML, as an absolute URL. */
 export function previewImageOf(html: string, pageUrl: string): string | null {
   const head = html.slice(0, 200_000);
   for (const key of ['og:image:secure_url', 'og:image', 'twitter:image', 'twitter:image:src']) {
@@ -40,14 +40,14 @@ export function previewImageOf(html: string, pageUrl: string): string | null {
         const url = new URL(decodeEntities(m[1].trim()), pageUrl);
         if (url.protocol === 'http:' || url.protocol === 'https:') return url.href;
       } catch {
-        // URL non valido: si prova il successivo
+        // Invalid URL: try the next one
       }
     }
   }
   return null;
 }
 
-/** Scarica l'anteprima della pagina e crea la miniatura; null se non disponibile. */
+/** Downloads the page's preview and creates the thumbnail; null if not available. */
 export async function createFrameThumb(
   fetcher: Fetcher,
   pageUrl: string,
@@ -66,7 +66,7 @@ export async function createFrameThumb(
   return rel;
 }
 
-/** Elimina le miniature delle pagine web non più usate da nessuna slide. */
+/** Deletes thumbnails of web pages no longer used by any slide. */
 export async function releaseFrameThumbs(
   db: Tx,
   thumbsDir: string,
@@ -88,8 +88,8 @@ export async function releaseFrameThumbs(
 }
 
 /**
- * Aggiorna in background la miniatura di una slide pagina web. Se nel frattempo la
- * slide è cambiata (altro URL o eliminata) il risultato viene scartato.
+ * Updates a web page slide's thumbnail in the background. If the slide changed
+ * in the meantime (different URL or deleted) the result is discarded.
  */
 export async function refreshFrameThumb(
   deps: {

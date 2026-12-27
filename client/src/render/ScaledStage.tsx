@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 /**
- * Tela alla risoluzione di riferimento (es. 1920×1080) scalata per entrare nel
- * contenitore mantenendo le proporzioni, con bande ai lati se servono.
- * Usata da anteprime, editor e player: le slide vengono sempre disegnate in px di riferimento.
+ * Canvas at the reference resolution (e.g. 1920×1080) scaled to fit the
+ * container keeping the aspect ratio, with bars at the sides if needed.
+ * Used by previews, editor and player: slides are always drawn in reference px.
  */
 export function ScaledStage({
   width,
@@ -25,8 +25,8 @@ export function ScaledStage({
     const el = outer.current;
     if (!el) return;
     const update = () => {
-      // Dimensioni di layout, non quelle visive: se un antenato è ruotato (schermi in
-      // verticale) getBoundingClientRect restituirebbe larghezza e altezza scambiate.
+      // Layout dimensions, not visual ones: if an ancestor is rotated (portrait
+      // screens) getBoundingClientRect would return width and height swapped.
       setScale(Math.min(el.clientWidth / width, el.clientHeight / height));
     };
     update();

@@ -10,11 +10,11 @@ import { AppError } from '../../lib/errors.js';
 import type { Tx } from '../tags/service.js';
 
 /**
- * Slide incluse nelle composizioni (vedi specs/08-slide.md#composition): niente cicli,
- * al massimo COMPOSITION_MAX_DEPTH livelli di inclusione.
+ * Slides included in compositions (see specs/08-slides.md#composition): no cycles,
+ * at most COMPOSITION_MAX_DEPTH levels of inclusion.
  */
 
-/** Limite di sicurezza nelle visite del grafo (i cicli non dovrebbero esistere). */
+/** Safety limit in graph traversals (cycles shouldn't exist). */
 const VISIT_LIMIT = 10;
 
 function refCounts(content: SlideContent): Map<number, number> {
@@ -28,7 +28,7 @@ function refCounts(content: SlideContent): Map<number, number> {
   return out;
 }
 
-/** Slide incluse direttamente da ciascuna delle slide indicate. */
+/** Slides directly included by each of the given slides. */
 function childrenOf(db: Tx, ids: number[]): Map<number, number[]> {
   const out = new Map<number, number[]>();
   if (!ids.length) return out;
@@ -38,7 +38,7 @@ function childrenOf(db: Tx, ids: number[]): Map<number, number[]> {
   return out;
 }
 
-/** Composizioni che includono direttamente ciascuna delle slide indicate. */
+/** Compositions that directly include each of the given slides. */
 function parentsOf(db: Tx, ids: number[]): Map<number, number[]> {
   const out = new Map<number, number[]>();
   if (!ids.length) return out;
@@ -48,7 +48,7 @@ function parentsOf(db: Tx, ids: number[]): Map<number, number[]> {
   return out;
 }
 
-/** Composizioni che includono la slide, anche indirettamente. */
+/** Compositions that include the slide, even indirectly. */
 export function ancestorsOf(db: Tx, slideId: number): number[] {
   const seen = new Set<number>();
   let frontier = [slideId];
@@ -61,7 +61,7 @@ export function ancestorsOf(db: Tx, slideId: number): number[] {
   return [...seen];
 }
 
-/** Tutte le slide incluse (anche annidate) a partire da quelle indicate, esse escluse. */
+/** All slides included (nested ones too) starting from the given ones, excluding them. */
 export function includedClosure(db: Tx, slideIds: number[]): number[] {
   const start = new Set(slideIds);
   const seen = new Set<number>();
@@ -76,14 +76,14 @@ export function includedClosure(db: Tx, slideIds: number[]): number[] {
   return [...seen];
 }
 
-/** Livelli di inclusione sotto una slide (0 = non include nulla). */
+/** Levels of inclusion below a slide (0 = includes nothing). */
 function depthBelow(db: Tx, slideId: number, guard = 0): number {
   if (guard > VISIT_LIMIT) return guard;
   const children = childrenOf(db, [slideId]).get(slideId) ?? [];
   return children.length ? 1 + Math.max(...children.map((c) => depthBelow(db, c, guard + 1))) : 0;
 }
 
-/** Livelli di inclusione sopra una slide (0 = nessuna composizione la include). */
+/** Levels of inclusion above a slide (0 = no composition includes it). */
 function depthAbove(db: Tx, slideId: number, guard = 0): number {
   if (guard > VISIT_LIMIT) return guard;
   const parents = parentsOf(db, [slideId]).get(slideId) ?? [];
@@ -91,8 +91,8 @@ function depthAbove(db: Tx, slideId: number, guard = 0): number {
 }
 
 /**
- * Verifica le slide incluse da un contenuto: esistono, non creano cicli e non superano
- * la profondità massima. Gli errori indicano il livello interessato.
+ * Checks the slides included by a content: they exist, create no cycles and don't exceed
+ * the maximum depth. Errors point to the affected layer.
  */
 export function checkSlideRefs(db: Tx, slideId: number | null, content: SlideContent): void {
   if (content.type !== 'composition') return;
@@ -127,7 +127,7 @@ export function checkSlideRefs(db: Tx, slideId: number | null, content: SlideCon
   });
 }
 
-/** Riallinea l'indice delle slide incluse. */
+/** Realigns the index of included slides. */
 export function syncSlideRefs(db: Tx, slideId: number, content: SlideContent): void {
   db.delete(slideRefs).where(eq(slideRefs.slideId, slideId)).run();
   const counts = refCounts(content);
@@ -138,7 +138,7 @@ export function syncSlideRefs(db: Tx, slideId: number, content: SlideContent): v
   }
 }
 
-/** Composizioni che includono le slide indicate (per "Usata in" e per l'eliminazione). */
+/** Compositions that include the given slides (for "Used in" and for deletion). */
 export function compositionUsage(db: Tx, slideIds: number[]) {
   if (!slideIds.length) return [];
   return db
@@ -156,8 +156,8 @@ export function compositionUsage(db: Tx, slideIds: number[]) {
 }
 
 /**
- * Toglie dalle composizioni i livelli che includono le slide indicate (eliminazione forzata).
- * Restituisce le composizioni modificate.
+ * Removes from compositions the layers that include the given slides (forced deletion).
+ * Returns the modified compositions.
  */
 export function detachFromCompositions(db: Tx, slideIds: number[]): number[] {
   const users = [...new Set(compositionUsage(db, slideIds).map((u) => u.id))];

@@ -54,7 +54,7 @@ export function channelsRoutes(app: FastifyInstance, ctx: AppContext): void {
     return getChannelDetail(db, id);
   });
 
-  /** Manifest del solo canale, per l'anteprima in dashboard. */
+  /** Manifest of the channel alone, for the dashboard preview. */
   app.get('/api/channels/:id/preview-manifest', viewer, async (request): Promise<Manifest> => {
     const { id } = idParams.parse(request.params);
     getChannel(db, id);
@@ -225,7 +225,7 @@ export function channelsRoutes(app: FastifyInstance, ctx: AppContext): void {
   });
 }
 
-/** Duplica canali con tutti i loro elementi; slug e nome resi unici. */
+/** Duplicates channels with all their items; slug and name made unique. */
 function duplicateChannels(ctx: AppContext, ids: number[], userId: number): number[] {
   return ctx.db.transaction((tx) => {
     const out: number[] = [];

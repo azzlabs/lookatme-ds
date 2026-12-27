@@ -10,7 +10,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   admin: 'Amministratore',
 };
 
-/** Ogni ruolo include i permessi di quelli precedenti. */
+/** Each role includes the permissions of the previous ones. */
 export function hasRole(userRole: Role, required: Role): boolean {
   return ROLES.indexOf(userRole) >= ROLES.indexOf(required);
 }
@@ -93,5 +93,5 @@ export interface SetupStatusDto {
   needsSetup: boolean;
 }
 
-/** Motivo del 403 quando l'utente deve cambiare password prima di proseguire. */
+/** Reason for the 403 when the user must change their password before continuing. */
 export const MUST_CHANGE_PASSWORD = 'MUST_CHANGE_PASSWORD';

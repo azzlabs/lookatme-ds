@@ -8,6 +8,6 @@ export default defineConfig({
   outDir: 'dist',
   clean: true,
   sourcemap: true,
-  // Il codice di shared/ è TypeScript sorgente: va incluso nel bundle.
+  // The shared/ code is TypeScript source: it must be included in the bundle.
   noExternal: ['@lookatme/shared'],
 });

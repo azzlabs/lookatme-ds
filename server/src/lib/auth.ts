@@ -9,7 +9,7 @@ import { AppError } from './errors.js';
 export const SESSION_COOKIE = 'lam_sid';
 export const SESSION_TTL_MS = 12 * 3600_000;
 export const SESSION_REMEMBER_TTL_MS = 30 * 24 * 3600_000;
-/** `last_used_at` viene scritto al massimo una volta ogni... */
+/** `last_used_at` is written at most once every... */
 const LAST_USED_RESOLUTION_MS = 60_000;
 
 export interface AuthUser {
@@ -44,7 +44,7 @@ export function cookieOptions(secure: boolean, remember: boolean, expiresAt: num
     sameSite: 'lax' as const,
     secure,
     signed: true,
-    // Senza "Ricordami" il cookie vale per la sessione del browser.
+    // Without "Remember me" the cookie lasts for the browser session.
     ...(remember ? { expires: new Date(expiresAt) } : {}),
   };
 }
@@ -55,7 +55,7 @@ export class SessionService {
     private readonly secureCookies: boolean,
   ) {}
 
-  /** Crea una sessione e imposta il cookie. */
+  /** Creates a session and sets the cookie. */
   create(reply: FastifyReply, request: FastifyRequest, userId: number, remember: boolean): void {
     const token = randomBytes(32).toString('base64url');
     const now = Date.now();
@@ -76,7 +76,7 @@ export class SessionService {
     reply.setCookie(SESSION_COOKIE, token, cookieOptions(this.secureCookies, remember, expiresAt));
   }
 
-  /** Legge il cookie e carica utente e sessione; rinnova la scadenza (sliding). */
+  /** Reads the cookie and loads user and session; renews the expiry (sliding). */
   load(request: FastifyRequest, reply: FastifyReply): void {
     request.user = null;
     request.session = null;
@@ -151,7 +151,7 @@ export class SessionService {
   }
 }
 
-/** Percorsi consentiti quando l'utente deve ancora cambiare la password. */
+/** Paths allowed while the user still has to change their password. */
 const ALLOWED_WHEN_MUST_CHANGE = new Set([
   'GET /api/auth/me',
   'POST /api/auth/me/password',
@@ -159,7 +159,7 @@ const ALLOWED_WHEN_MUST_CHANGE = new Set([
   'GET /api/settings',
 ]);
 
-/** preHandler: richiede un utente autenticato con almeno il ruolo indicato. */
+/** preHandler: requires an authenticated user with at least the given role. */
 export function requireRole(role: Role): preHandlerHookHandler {
   return async (request) => {
     const user = request.user;
@@ -178,7 +178,7 @@ export function requireRole(role: Role): preHandlerHookHandler {
 
 export const requireAuth = requireRole('viewer');
 
-/** Utente autenticato (da usare negli handler protetti da requireRole). */
+/** Authenticated user (to be used in handlers protected by requireRole). */
 export function currentUser(request: FastifyRequest): AuthUser {
   if (!request.user) throw new AppError('UNAUTHENTICATED', 'Accesso richiesto');
   return request.user;
@@ -187,7 +187,7 @@ export function currentUser(request: FastifyRequest): AuthUser {
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
- * Hook comuni alle API: protezione CSRF tramite header e caricamento della sessione.
+ * Hooks common to the APIs: CSRF protection via header and session loading.
  */
 export function registerAuth(app: FastifyInstance, sessionService: SessionService): void {
   app.decorateRequest('user', null);

@@ -35,15 +35,15 @@ import { registerClient, registerMediaFiles } from './static.js';
 
 export const VERSION = '0.1.0';
 
-/** Segreto usato solo in sviluppo e nei test: in produzione SESSION_SECRET è obbligatoria. */
+/** Secret used only in development and tests: in production SESSION_SECRET is required. */
 const DEV_COOKIE_SECRET = 'lookatme-dev-secret-not-for-production-use';
 
 export interface AppDeps {
   config: Config;
   db: Db;
-  /** Richieste esterne (i test le sostituiscono con risposte finte). */
+  /** Outbound requests (tests replace them with fake responses). */
   fetcher?: Fetcher;
-  /** Tempi dell'hub dei player (i test li accorciano). */
+  /** Player hub timings (tests shorten them). */
   playerHub?: PlayerHubOptions;
 }
 
@@ -100,7 +100,7 @@ export async function buildApp({
     fetcher,
     counters: counterHub,
   };
-  // Le modifiche ai contenuti fanno ricalcolare i manifest degli schermi collegati.
+  // Content changes make the manifests of the connected screens be recomputed.
   const PLAYER_ENTITIES = new Set([
     'slides',
     'media',

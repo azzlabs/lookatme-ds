@@ -13,19 +13,19 @@ import { WIDGETS } from './widgets/registry.js';
 import { CompositionSlide } from './composition/CompositionRenderer.js';
 
 /**
- * Disegna una slide a tutta area (vedi specs/08-slide.md#renderer).
- * Condiviso da player, anteprime ed editor: ciò che si vede in dashboard è ciò che va in onda.
+ * Draws a slide over the whole area (see specs/08-slides.md#renderer).
+ * Shared by player, previews and editor: what you see in the dashboard is what goes on air.
  */
 export interface SlideRendererProps {
   slide: RenderSlideDto;
   media: Record<number, RenderMediaDto>;
-  /** Slide incluse dalle composizioni (anche annidate). */
+  /** Slides included by compositions (nested ones too). */
   slides?: Record<number, RenderSlideDto>;
-  /** Livello di inclusione dentro una composizione (0 = slide principale). */
+  /** Inclusion level inside a composition (0 = main slide). */
   depth?: number;
-  /** Solo se attiva i video partono e i frame si aggiornano. */
+  /** Only when active do videos start and frames refresh. */
   active: boolean;
-  /** Anteprima in dashboard: i frame non ricevono click e scroll. */
+  /** Dashboard preview: frames receive no clicks or scrolling. */
   preview?: boolean;
   onReady?: () => void;
   onEnded?: () => void;
@@ -116,7 +116,7 @@ function VideoSlide({
     if (!v) return;
     if (active) {
       v.currentTime = 0;
-      // I browser bloccano l'autoplay con audio: in quel caso si riprova muti.
+      // Browsers block autoplay with audio: in that case retry muted.
       v.play().catch(() => {
         v.muted = true;
         void v.play().catch(() => undefined);
@@ -198,7 +198,7 @@ function FrameSlide({
 }
 
 function WidgetSlide({ config, active, onReady }: SlideRendererProps & { config: WidgetConfig }) {
-  // I widget si disegnano subito (i dati possono arrivare dopo): pronti al montaggio.
+  // Widgets draw immediately (data may arrive later): ready on mount.
   useEffect(() => {
     onReady?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps

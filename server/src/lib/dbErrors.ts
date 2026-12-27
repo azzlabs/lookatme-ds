@@ -1,4 +1,4 @@
-/** True se l'errore è una violazione di vincolo UNIQUE di SQLite. */
+/** True if the error is a SQLite UNIQUE constraint violation. */
 export function isUniqueViolation(err: unknown): boolean {
   return (
     typeof err === 'object' &&

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Codici di errore restituiti dall'API (vedi specs/03-api-server.md). */
+/** Error codes returned by the API (see specs/03-server-api.md). */
 export const ERROR_CODES = [
   'VALIDATION_ERROR',
   'UNAUTHENTICATED',
@@ -25,14 +25,14 @@ export const apiErrorSchema = z.object({
 
 export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
 
-/** Dimensioni di pagina ammesse per tutte le liste. */
+/** Page sizes allowed for all lists. */
 export const PAGE_SIZES = [10, 25, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 25;
 
 /**
- * Parametri comuni a tutte le liste: paginazione, ricerca, ordinamento.
- * Ogni lista estende questo schema con i propri filtri e restringe `sort`
- * ai campi ammessi tramite `listQuerySchema(['name', 'createdAt'])`.
+ * Parameters common to all lists: pagination, search, sorting.
+ * Each list extends this schema with its own filters and narrows `sort`
+ * to the allowed fields via `listQuerySchema(['name', 'createdAt'])`.
  */
 export function listQuerySchema<const T extends readonly [string, ...string[]]>(
   sortFields: T,
@@ -56,10 +56,10 @@ export function listQuerySchema<const T extends readonly [string, ...string[]]>(
   });
 }
 
-/** Parametro booleano in query string: `active=true`. */
+/** Boolean query string parameter: `active=true`. */
 export const boolParam = z.enum(['true', 'false']).transform((v) => v === 'true');
 
-/** Data `YYYY-MM-DD`. */
+/** `YYYY-MM-DD` date. */
 export const dateParam = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data non valida (AAAA-MM-GG)');
 
 export const MAX_BULK_ITEMS = 5000;
@@ -67,9 +67,9 @@ export const MAX_BULK_ITEMS = 5000;
 const idsSchema = z.array(z.number().int().positive());
 
 /**
- * Selezione per le azioni bulk (vedi specs/03-api-server.md#azioni-bulk):
- * id espliciti, oppure "tutti i risultati" dei filtri della lista (stessi parametri
- * della query string) meno alcuni id esclusi.
+ * Selection for bulk actions (see specs/03-server-api.md#bulk-actions):
+ * explicit ids, or "all results" of the list's filters (same parameters as
+ * the query string) minus some excluded ids.
  */
 export const bulkSelectionSchema = z.union([
   z.object({ ids: idsSchema.min(1).max(MAX_BULK_ITEMS) }),
@@ -86,7 +86,7 @@ export interface BulkResult {
   skipped: { id: number; reason: string }[];
 }
 
-/** Valori multipli separati da virgola in query string: `type=image,video`. */
+/** Comma-separated multiple values in the query string: `type=image,video`. */
 export function csvParam<T extends z.ZodType<unknown, string>>(item: T) {
   return z
     .string()

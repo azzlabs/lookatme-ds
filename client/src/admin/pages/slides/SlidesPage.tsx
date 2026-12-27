@@ -98,7 +98,7 @@ export function SlidesPage() {
     DEFAULTS,
   );
 
-  // Nomi dei tag per i chip dei filtri.
+  // Tag names for the filter chips.
   const tagNames = useQuery({
     queryKey: ['tags', 'sidebar'],
     queryFn: () =>
@@ -122,7 +122,7 @@ export function SlidesPage() {
         body: { selection: ids ? { ids } : selection.toBulk(), action },
       }),
     onSuccess: async (res, { action }) => {
-      // Slide non eliminate perché usate nei canali: si propone di toglierle ed eliminarle.
+      // Slides not deleted because used in channels: offer to remove and delete them.
       if (action.type === 'delete' && !action.force && res.skipped.length) {
         const ok = await confirm({
           title: 'Alcune slide sono usate nei canali',

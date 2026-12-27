@@ -36,7 +36,7 @@ const OVERFLOW_LABELS: Record<(typeof GRID_OVERFLOWS)[number], string> = {
 
 type Errors = Record<string, string>;
 
-/** Opzioni specifiche del layout del canale (vedi specs/07-canali.md#layout). */
+/** Options specific to the channel's layout (see specs/07-channels.md#layout). */
 export function LayoutOptionsForm({
   layout,
   options,

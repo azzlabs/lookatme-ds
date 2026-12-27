@@ -1,6 +1,6 @@
 /**
- * Limitatore di tentativi falliti in memoria, a finestra scorrevole.
- * Usato per il login: max 10 fallimenti per IP e 5 per email ogni 15 minuti.
+ * In-memory limiter of failed attempts, with a sliding window.
+ * Used for login: max 10 failures per IP and 5 per email every 15 minutes.
  */
 export class FailureLimiter {
   private readonly failures = new Map<string, number[]>();
@@ -32,7 +32,7 @@ export class FailureLimiter {
     this.failures.delete(key);
   }
 
-  /** Rimuove le chiavi scadute (chiamato periodicamente). */
+  /** Removes expired keys (called periodically). */
   prune(): void {
     for (const key of [...this.failures.keys()]) this.recent(key);
   }

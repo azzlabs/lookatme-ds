@@ -13,14 +13,14 @@ import {
 import { storage } from './storage.js';
 
 /**
- * Stato di una lista (ricerca, filtri, ordinamento, pagina) sincronizzato con l'URL.
- * La dimensione della pagina scelta viene ricordata per lista in localStorage.
+ * State of a list (search, filters, sorting, page) synchronized with the URL.
+ * The chosen page size is remembered per list in localStorage.
  */
 export function useListParams(listKey: string, defaults: ListDefaults) {
   const [params, setParams] = useSearchParams();
   const storageKey = `lam:pageSize:${listKey}`;
 
-  // I default arrivano spesso come oggetto letterale: si confrontano per valore.
+  // Defaults often arrive as an object literal: they are compared by value.
   const defaultsKey = JSON.stringify(defaults);
   const d = useMemo<ListDefaults>(() => {
     const base = JSON.parse(defaultsKey) as ListDefaults;

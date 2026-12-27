@@ -2,7 +2,7 @@ import { ChannelRenderer, type ChannelRendererProps } from './ChannelRenderer.js
 import { GridRenderer } from './layouts/GridRenderer.js';
 import { ScrollRenderer } from './layouts/ScrollRenderer.js';
 
-/** Un canale con il renderer del suo layout (vedi specs/07-canali.md#layout). */
+/** A channel with its layout's renderer (see specs/07-channels.md#layout). */
 export function ChannelView(props: ChannelRendererProps) {
   switch (props.channel.layout) {
     case 'scroll':

@@ -20,7 +20,7 @@ import { SlideThumb } from '../slides/slideUi.js';
 
 const MAX_ADD = 2000;
 
-/** Scelta di slide dalla libreria (anche "tutte quelle del filtro", es. un tag). */
+/** Choosing slides from the library (also "all those matching the filter", e.g. a tag). */
 export function SlidePickerModal({
   open,
   onClose,
@@ -78,7 +78,7 @@ export function SlidePickerModal({
     onClose();
   };
 
-  /** Tutte le slide del filtro corrente, nell'ordine della lista. */
+  /** All slides of the current filter, in list order. */
   const addAll = async () => {
     setLoadingAll(true);
     setError(null);

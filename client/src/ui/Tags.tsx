@@ -5,7 +5,7 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { apiFetch } from '../lib/api.js';
 import { cn } from '../lib/cn.js';
 
-/** Testo chiaro o scuro in base al colore di sfondo. */
+/** Light or dark text depending on the background color. */
 function textOn(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -71,7 +71,7 @@ export function TagList({ tags, max = 4 }: { tags: TagDto[]; max?: number }) {
   );
 }
 
-/** Tag scelto in un TagInput: esistente (con id) o nuovo (solo nome). */
+/** Tag chosen in a TagInput: existing (with id) or new (name only). */
 export interface TagChoice {
   id?: number;
   name: string;
@@ -83,7 +83,7 @@ export const toTagRefs = (choices: TagChoice[]) => ({
   newTags: choices.filter((c) => c.id === undefined).map((c) => c.name),
 });
 
-/** Campo con autocompletamento dei tag; Invio crea un tag nuovo se non esiste. */
+/** Field with tag autocomplete; Enter creates a new tag if it doesn't exist. */
 export function TagInput({
   value,
   onChange,

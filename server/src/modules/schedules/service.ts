@@ -35,12 +35,12 @@ export function toScheduleDto(
 export const scheduleSearchText = (name: string, channelName: string) =>
   normalizeSearchText(`${name} ${channelName}`);
 
-/** Data di oggi (`YYYY-MM-DD`) nel fuso globale. */
+/** Today's date (`YYYY-MM-DD`) in the global time zone. */
 export const todayIn = (tz: string, now = Date.now()) => zonedParts(now, tz).date;
 
 /**
- * Regole attive di uno schermo che possono ancora andare in onda:
- * le scadute vengono escluse (con un giorno di margine per le fasce oltre la mezzanotte).
+ * Enabled rules of a screen that can still go on air:
+ * expired ones are excluded (with one day of margin for windows past midnight).
  */
 export function rulesForScreen(db: Db, screenId: number, tz: string): ScheduleRule[] {
   const yesterday = zonedParts(Date.now() - 86_400_000, tz).date;
@@ -80,7 +80,7 @@ export function scheduleDetail(db: Db, id: number): ScheduleDto {
   );
 }
 
-/** Nome del canale, verificando che esista. */
+/** Channel name, checking that it exists. */
 export function channelName(db: Db, channelId: number): string {
   const c = db
     .select({ name: channels.name })

@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 const IDLE_MS = 3000;
 
 /**
- * Comportamento da schermo dedicato: cursore nascosto dopo 3 s, bottone "schermo intero"
- * visibile solo quando si muove il mouse, schermo sempre acceso (Wake Lock).
+ * Dedicated-screen behavior: cursor hidden after 3 s, "full screen" button
+ * visible only when the mouse moves, screen always on (Wake Lock).
  */
 export function PlayerChrome({ children }: { children: ReactNode }) {
   const [active, setActive] = useState(true);
@@ -31,7 +31,7 @@ export function PlayerChrome({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Impedisce lo standby; il blocco va richiesto di nuovo quando la pagina torna visibile.
+  // Prevents standby; the lock must be requested again when the page becomes visible again.
   useEffect(() => {
     let lock: WakeLockSentinel | null = null;
     const request = async () => {
@@ -40,7 +40,7 @@ export function PlayerChrome({ children }: { children: ReactNode }) {
           lock = await navigator.wakeLock.request('screen');
         }
       } catch {
-        // non supportato o negato: lo schermo dipende dalle impostazioni del dispositivo
+        // not supported or denied: the screen depends on the device settings
       }
     };
     void request();

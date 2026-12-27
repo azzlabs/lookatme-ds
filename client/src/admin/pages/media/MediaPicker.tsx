@@ -19,7 +19,7 @@ import { Dropzone, UploadList } from '../../../ui/Upload.js';
 import { MediaThumb } from './MediaThumb.js';
 import { useMediaUpload } from './useMediaUpload.js';
 
-/** Finestra per scegliere un media di un certo tipo, con possibilità di caricarne di nuovi. */
+/** Dialog to choose a media item of a given type, with the option to upload new ones. */
 export function MediaPicker({
   open,
   kind,

@@ -55,7 +55,7 @@ export function listUsers(db: Db, q: UsersListQuery) {
   return { items: rows.map(toUserDto), total };
 }
 
-/** Id degli utenti che rispettano i filtri della lista (per le azioni bulk). */
+/** Ids of the users matching the list filters (for bulk actions). */
 export function userIdsForFilter(db: Db, filter: Record<string, string>, limit: number): number[] {
   const q = usersListQuerySchema.parse(filter);
   return db
@@ -82,7 +82,7 @@ export function countActiveAdmins(db: Db, excludeId?: number): number {
   return rows.filter((r) => r.id !== excludeId).length;
 }
 
-/** Esegue una scrittura trasformando l'email duplicata in 409. */
+/** Runs a write turning a duplicate email into a 409. */
 export function withEmailConflict<T>(fn: () => T): T {
   try {
     return fn();

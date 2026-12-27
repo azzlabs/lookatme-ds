@@ -5,7 +5,7 @@ import { colorSchema, tagRefsSchema, type TagDto } from './tags.js';
 import { sanitizeHtml } from './html.js';
 import { WIDGET_IDS, widgetConfigSchema } from './widgets.js';
 
-/** Tipi di slide (vedi specs/08-slide.md). */
+/** Slide types (see specs/08-slides.md). */
 export const SLIDE_TYPES = ['image', 'video', 'frame', 'widget', 'composition'] as const;
 export type SlideType = (typeof SLIDE_TYPES)[number];
 
@@ -57,7 +57,7 @@ export const videoConfigSchema = z.object({
   background: colorSchema.default('#000000'),
   muted: z.boolean().default(true),
   loop: z.boolean().default(false),
-  /** La durata della slide è quella del video. */
+  /** The slide's duration is the video's. */
   playUntilEnd: z.boolean().default(true),
 });
 
@@ -76,10 +76,10 @@ export type ImageConfig = z.output<typeof imageConfigSchema>;
 export type VideoConfig = z.output<typeof videoConfigSchema>;
 export type FrameConfig = z.output<typeof frameConfigSchema>;
 
-// ── Composizione (vedi specs/08-slide.md#composition) ───────────────────────
+// ── Composition (see specs/08-slides.md#composition) ────────────────────────
 
 export const COMPOSITION_MAX_LAYERS = 100;
-/** Livelli massimi di slide incluse una dentro l'altra. */
+/** Maximum levels of slides included one inside the other. */
 export const COMPOSITION_MAX_DEPTH = 3;
 
 const colorOrTransparent = z.string().regex(/^(#[0-9a-fA-F]{6}|transparent)$/, 'Colore non valido');
@@ -88,10 +88,10 @@ export const TEXT_FONTS = ['Nunito', 'system-ui', 'Georgia', 'monospace'] as con
 
 export const textContentSchema = z.object({
   type: z.literal('text'),
-  /** HTML ridotto e sanificato (grassetto, corsivo, sottolineato, link, elenchi). */
+  /** Reduced, sanitized HTML (bold, italic, underline, links, lists). */
   html: z.string().max(20_000, 'Testo troppo lungo').default('').transform(sanitizeHtml),
   fontFamily: z.enum(TEXT_FONTS).default('Nunito'),
-  /** px sulla tela di riferimento. */
+  /** px on the reference canvas. */
   fontSize: z.number().min(6).max(1000).default(64),
   lineHeight: z.number().min(0.6).max(4).default(1.25),
   color: colorSchema.default('#ffffff'),
@@ -108,11 +108,11 @@ export const shapeContentSchema = z.object({
   fill: colorOrTransparent.default('#4e73df'),
   stroke: colorOrTransparent.default('transparent'),
   strokeWidth: z.number().min(0).max(500).default(0),
-  /** Bordo tratteggiato (usato dai segnaposto dello strumento griglia). */
+  /** Dashed border (used by the grid tool's placeholders). */
   dashed: z.boolean().default(false),
 });
 
-/** Il widget di un livello ha la stessa config di una slide widget, convalidata dal suo schema. */
+/** A layer's widget has the same config as a widget slide, validated by its schema. */
 const widgetLayerContentSchema = z
   .object({
     type: z.literal('widget'),
@@ -145,7 +145,7 @@ export type LayerContentInput = z.input<typeof layerContentSchema>;
 export type LayerType = LayerContent['type'];
 export const LAYER_TYPES = ['image', 'video', 'widget', 'frame', 'text', 'shape', 'slide'] as const;
 
-/** Coordinate in percentuale della tela; un livello può uscire in parte dai bordi. */
+/** Coordinates as percentages of the canvas; a layer may partly go beyond the edges. */
 const percent = z.number().min(-1000).max(1000);
 
 export const layerSchema = z.object({
@@ -158,7 +158,7 @@ export const layerSchema = z.object({
   rotation: z.number().min(-360).max(360).default(0),
   opacity: z.number().min(0).max(1).default(1),
   zIndex: z.number().int().default(0),
-  /** px sulla tela di riferimento. */
+  /** px on the reference canvas. */
   radius: z.number().min(0).max(5000).default(0),
   shadow: z.boolean().default(false),
   hidden: z.boolean().default(false),
@@ -234,7 +234,7 @@ export interface SlideDto {
   thumbUrl: string | null;
   importId: number | null;
   tags: TagDto[];
-  /** Media principale (immagini e video), per anteprime e durate. */
+  /** Main media (images and videos), for previews and durations. */
   media: RenderMediaDto | null;
   createdAt: number;
   updatedAt: number;
@@ -242,13 +242,13 @@ export interface SlideDto {
 
 export interface SlideDetailDto extends Omit<SlideDto, 'media'> {
   media: RenderMediaDto[];
-  /** Canali e composizioni che usano la slide; `count` = volte nel canale o livelli. */
+  /** Channels and compositions using the slide; `count` = times in the channel or layers. */
   usedBy: { kind: 'channel' | 'composition'; id: number; name: string; count: number }[];
-  /** Composizioni che includono la slide, anche indirettamente (non includibili: ciclo). */
+  /** Compositions that include the slide, even indirectly (cannot be included: cycle). */
   ancestors: number[];
 }
 
-/** Slide con i riferimenti risolti, pronta per il renderer (stesso formato del manifest). */
+/** Slide with resolved references, ready for the renderer (same format as the manifest). */
 export interface RenderSlideDto {
   id: number;
   type: SlideType;
@@ -258,11 +258,11 @@ export interface RenderSlideDto {
 export interface RenderDataDto {
   slide: RenderSlideDto;
   media: Record<number, RenderMediaDto>;
-  /** Slide incluse dalle composizioni (anche annidate). */
+  /** Slides included by compositions (nested ones too). */
   slides: Record<number, RenderSlideDto>;
 }
 
-/** Id numerico passato come stringa (es. in query string). */
+/** Numeric id passed as a string (e.g. in the query string). */
 const idString = z
   .string()
   .regex(/^[1-9]\d*$/, 'Id non valido')
@@ -284,9 +284,9 @@ export const slidesListQuerySchema = listQuerySchema(SLIDE_SORT_FIELDS, {
   tagMode: z.enum(['any', 'all']).default('any'),
   untagged: boolParam.optional(),
   importId: z.coerce.number().int().positive().optional(),
-  /** Slide presenti in un canale. */
+  /** Slides present in a channel. */
   channelId: z.coerce.number().int().positive().optional(),
-  /** Slide che non sono in nessun canale. */
+  /** Slides that are in no channel. */
   unused: boolParam.optional(),
   createdBy: z.coerce.number().int().positive().optional(),
   createdFrom: dateParam.optional(),
@@ -306,7 +306,7 @@ export const slidesBulkActionSchema = z.discriminatedUnion('type', [
     position: positionSchema.optional(),
   }),
   z.object({ type: z.literal('duplicate'), suffix: z.string().max(40).default(' (copia)') }),
-  /** Senza `force` le slide usate nei canali vengono saltate; con `force` vengono prima tolte dai canali. */
+  /** Without `force` slides used in channels are skipped; with `force` they are first removed from the channels. */
   z.object({ type: z.literal('delete'), force: z.boolean().default(false) }),
   z.object({
     type: z.literal('addToChannel'),
@@ -325,7 +325,7 @@ export const slidesBulkSchema = z.object({
 export type SlidesBulkInput = z.input<typeof slidesBulkSchema>;
 export type SlidesBulkAction = z.input<typeof slidesBulkActionSchema>;
 
-/** Durata in secondi leggibile: 10 s, 1 min 30 s. */
+/** Readable duration in seconds: 10 s, 1 min 30 s. */
 export function formatDuration(ms: number): string {
   const totalSec = Math.round(ms / 100) / 10;
   if (totalSec < 60) return `${totalSec.toLocaleString('it-IT')} s`;

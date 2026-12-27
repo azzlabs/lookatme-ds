@@ -7,9 +7,9 @@ import { storage } from '../lib/storage.js';
 import { CounterConnection } from './connection.js';
 
 /**
- * Pagina degli operatori di un contatore (vedi specs/14-contatori.md#pagina-dell-operatore):
- * `/call/<token>`. Prima si imposta la targhetta (es. "Sportello 2"), salvata sul dispositivo;
- * poi c'è solo il tasto per chiamare il prossimo numero e, sotto, quello per tornare indietro.
+ * Operator page of a counter (see specs/14-counters.md#operator-page--calltoken):
+ * `/call/<token>`. First you set the label (e.g. "Sportello 2"), saved on the device;
+ * then there is only the button to call the next number and, below, the one to go back.
  */
 const token = decodeURIComponent(location.pathname.split('/')[2] ?? '');
 const labelKey = `lam:call-label:${token}`;

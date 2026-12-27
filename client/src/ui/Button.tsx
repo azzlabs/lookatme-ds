@@ -33,7 +33,7 @@ const SPLIT_SIZES: Record<ButtonSize, { icon: string; text: string }> = {
 interface StyleProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Icona a sinistra. Con `split` viene mostrata nel riquadro scuro come in SB Admin 2. */
+  /** Icon on the left. With `split` it is shown in the dark box as in SB Admin 2. */
   icon?: LucideIcon;
   split?: boolean;
   pill?: boolean;
@@ -148,7 +148,7 @@ export function ButtonLink({
   );
 }
 
-/** Bottone con sola icona (es. azioni nelle righe delle tabelle). */
+/** Icon-only button (e.g. actions in table rows). */
 export function IconButton({
   icon: Icon,
   label,

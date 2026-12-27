@@ -98,7 +98,7 @@ export function SchedulesPage() {
   const [weekStart, setWeekStart] = useState(() => addDays(today, 1 - weekdayOf(today)));
   const [draft, setDraft] = useState<ScheduleDraft | null>(null);
 
-  // Tutte le regole dello schermo scelto (per calendario e avvisi), non solo la pagina della lista.
+  // All rules of the chosen screen (for calendar and warnings), not just the list page.
   const screenRules = useQuery({
     queryKey: ['schedules', 'screen', screenId],
     queryFn: () =>

@@ -149,7 +149,7 @@ describe('azioni bulk', () => {
 
     const inactive = (await admin.get('/api/users?active=false')).json();
     expect(inactive.items.map((u: { id: number }) => u.id)).toEqual([a.id]);
-    // l'editor non rientra nel filtro e resta attivo
+    // the editor doesn't match the filter and stays active
     const active = (await admin.get('/api/users?active=true&role=editor')).json();
     expect(active.total).toBe(1);
   });

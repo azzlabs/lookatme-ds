@@ -61,7 +61,7 @@ describe('composizioni', () => {
     expect(c.config.layers[2].content.props.format).toBe('HH:mm');
     expect(c.media.map((m: { id: number }) => m.id)).toEqual([imageId]);
 
-    // Il media è in uso: non si può eliminare.
+    // The media is in use: it can't be deleted.
     expect((await editor.delete(`/api/media/${imageId}`)).statusCode).toBe(409);
   });
 
@@ -84,18 +84,18 @@ describe('composizioni', () => {
     const b = await created('B', [slideLayer(a.id)]);
     const c = await created('C', [slideLayer(b.id)]);
 
-    // A non può includere C (C → B → A) né sé stessa.
+    // A can't include C (C → B → A) nor itself.
     const cycle = await update(a.id, 'A', [slideLayer(c.id)]);
     expect(cycle.statusCode).toBe(400);
     expect(cycle.json().error.details['config.layers.0.content.slideId'][0]).toMatch(/ciclo/);
     expect((await update(a.id, 'A', [slideLayer(a.id)])).statusCode).toBe(400);
 
-    // D → C → B → A sono 3 livelli: ammessi. E → D sarebbe il quarto.
+    // D → C → B → A are 3 levels: allowed. E → D would be the fourth.
     const d = await created('D', [slideLayer(c.id)]);
     const tooDeep = await composition('E', [slideLayer(d.id)]);
     expect(tooDeep.statusCode).toBe(400);
     expect(tooDeep.json().error.details['config.layers.0.content.slideId'][0]).toMatch(/massimo 3/);
-    // Anche dal basso: A non può più includere altro, perché sopra ha già 3 livelli.
+    // From below too: A can't include anything else, because it already has 3 levels above.
     const leaf = await created('Foglia', [layer({ type: 'shape' })]);
     expect((await update(a.id, 'A', [slideLayer(leaf.id)])).statusCode).toBe(400);
 

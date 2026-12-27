@@ -43,7 +43,7 @@ export const PALETTE_DRAG_TYPE = 'application/x-lookatme-layer';
 
 export interface CanvasGestures {
   begin: () => void;
-  /** Modifica provvisoria durante il gesto (non crea passi di annulla). */
+  /** Provisional change during the gesture (creates no undo steps). */
   preview: (update: (doc: EditorDoc) => EditorDoc) => void;
   end: () => void;
 }
@@ -53,7 +53,7 @@ interface Props {
   selected: string[];
   onSelect: (ids: string[]) => void;
   zoom: number;
-  /** Zoom "adatta" calcolato dalla dimensione disponibile. */
+  /** "Fit" zoom computed from the available size. */
   onFitZoom: (z: number) => void;
   onZoomBy: (factor: number) => void;
   grid: number | null;
@@ -66,7 +66,7 @@ interface Props {
   onTextCommit: (id: string, html: string) => void;
   onContextMenu: (at: Point, layerId: string | null) => void;
   onDropNew: (type: LayerType, at: Point) => void;
-  /** Livelli con errori di validazione. */
+  /** Layers with validation errors. */
   errorIds: Set<string>;
 }
 
@@ -104,7 +104,7 @@ const HANDLE_PX = 10;
 const DRAG_THRESHOLD_PX = 3;
 const DOUBLE_CLICK_MS = 400;
 
-/** Cursore della maniglia, tenendo conto della rotazione del livello. */
+/** Handle cursor, taking the layer's rotation into account. */
 function handleCursor(h: Handle, rotation: number): string {
   const angle = (Math.atan2(h.y, h.x) * 180) / Math.PI + rotation;
   const cursors = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'];
@@ -118,7 +118,7 @@ export function EditorCanvas(props: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
-  /** Ultima pressione su un livello, per riconoscere il doppio clic. */
+  /** Last press on a layer, to detect a double click. */
   const lastDown = useRef<{ id: string; at: number; x: number; y: number } | null>(null);
   const [guides, setGuides] = useState<Guides>({ x: [], y: [] });
   const [marquee, setMarquee] = useState<Rect | null>(null);
@@ -126,7 +126,7 @@ export function EditorCanvas(props: Props) {
   const [spaceDown, setSpaceDown] = useState(false);
   const [panning, setPanning] = useState(false);
 
-  // Dimensione disponibile → zoom "adatta".
+  // Available size → "fit" zoom.
   const { onFitZoom } = props;
   useLayoutEffect(() => {
     const el = viewportRef.current;
@@ -147,7 +147,7 @@ export function EditorCanvas(props: Props) {
     );
   }, [viewport, cw, ch, onFitZoom]);
 
-  // Spazio premuto = trascina la vista.
+  // Space held = pan the view.
   useEffect(() => {
     const typing = (e: KeyboardEvent) =>
       e.target instanceof HTMLElement &&
@@ -167,7 +167,7 @@ export function EditorCanvas(props: Props) {
     };
   }, []);
 
-  // Ctrl/⌘ + rotella = zoom (listener non passivo per poter bloccare lo scroll).
+  // Ctrl/⌘ + wheel = zoom (non-passive listener to be able to block scrolling).
   const { onZoomBy } = props;
   useEffect(() => {
     const el = viewportRef.current;
@@ -256,8 +256,8 @@ export function EditorCanvas(props: Props) {
     const layerEl = target.closest<HTMLElement>('[data-layer-id]');
     const id = layerEl?.dataset.layerId;
 
-    // Doppio clic riconosciuto qui: con la cattura del puntatore il browser non genera
-    // `dblclick` in modo affidabile.
+    // Double click detected here: with pointer capture the browser doesn't fire
+    // `dblclick` reliably.
     const prev = lastDown.current;
     const now = e.timeStamp;
     lastDown.current = id ? { id, at: now, x: e.clientX, y: e.clientY } : null;
@@ -336,7 +336,7 @@ export function EditorCanvas(props: Props) {
         let dx = p.x - g.start.x;
         let dy = p.y - g.start.y;
         if (e.shiftKey) {
-          // Solo orizzontale o verticale.
+          // Horizontal or vertical only.
           if (Math.abs(dx) > Math.abs(dy)) dy = 0;
           else dx = 0;
         }
@@ -393,7 +393,7 @@ export function EditorCanvas(props: Props) {
     setGuides({ x: [], y: [] });
     setMarquee(null);
     setPanning(false);
-    // Clic senza trascinamento su un livello di una selezione multipla: resta solo quello.
+    // Click without dragging on a layer of a multiple selection: only that one stays.
     if (g?.kind === 'pending-move' && !g.additive && g.ids.length > 1) props.onSelect([g.clicked]);
     if (g && (g.kind === 'move' || g.kind === 'resize' || g.kind === 'rotate')) gestures.end();
   }
@@ -433,7 +433,7 @@ export function EditorCanvas(props: Props) {
           height: sizerH,
           cursor: panning ? 'grabbing' : spaceDown ? 'grab' : undefined,
           touchAction: 'none',
-          // Trascinando non si deve selezionare il testo dei livelli.
+          // Dragging must not select the layers' text.
           userSelect: 'none',
           WebkitUserSelect: 'none',
         }}
@@ -463,7 +463,7 @@ export function EditorCanvas(props: Props) {
             height: stageH,
           }}
         >
-          {/* Tela alla risoluzione di riferimento, scalata. I contenuti non ricevono eventi. */}
+          {/* Canvas at the reference resolution, scaled. The contents receive no events. */}
           <div
             style={{
               position: 'absolute',
@@ -511,7 +511,7 @@ export function EditorCanvas(props: Props) {
             )}
           </div>
 
-          {/* Sovrapposizioni in px dello schermo: selezione, maniglie, guide. */}
+          {/* Overlays in screen px: selection, handles, guides. */}
           <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
             {props.grid && props.grid * zoom >= 6 && (
               <div
@@ -662,7 +662,7 @@ function SelectionHandles({ layer }: { layer: EditorLayer }) {
   );
 }
 
-/** Contenuto dal vivo (widget, frame, video), ridisegnato solo se cambia il contenuto. */
+/** Live content (widget, frame, video), redrawn only if the content changes. */
 const LayerContentMemo = memo(function LayerContentMemo({
   content,
   slides,
@@ -677,7 +677,7 @@ const LayerContentMemo = memo(function LayerContentMemo({
   );
 });
 
-/** Modifica del testo in linea (doppio clic su un livello testo). */
+/** Inline text editing (double click on a text layer). */
 function EditableText({
   content,
   onCommit,
@@ -695,7 +695,7 @@ function EditableText({
     if (!el) return;
     el.innerHTML = initial.current;
     el.focus();
-    // Tutto selezionato: si può scrivere subito sopra.
+    // Everything selected: you can type over it right away.
     const range = document.createRange();
     range.selectNodeContents(el);
     const sel = window.getSelection();
@@ -723,7 +723,7 @@ function EditableText({
         aria-multiline
         aria-label="Testo del livello"
         onBlur={(e) => {
-          // I pulsanti della barra di formattazione non devono chiudere la modifica.
+          // The formatting bar's buttons must not end the editing.
           if ((e.relatedTarget as HTMLElement | null)?.closest('[data-text-toolbar]')) return;
           onCommit(sanitizeHtml(ref.current?.innerHTML ?? ''));
           window.getSelection()?.removeAllRanges();

@@ -1,13 +1,13 @@
 import { dataSourceKey, type DataSourceRef, type WidgetDataEnvelope } from '@lookatme/shared';
 import { createContext, use, useEffect, useLayoutEffect, useState } from 'react';
 
-/** Evento della finestra: una sorgente è cambiata sul server (`detail` = tipo di sorgente). */
+/** Window event: a source changed on the server (`detail` = source type). */
 export const WIDGET_SOURCE_CHANGED = 'lam:widget-source-changed';
 
-/** Dati delle sorgenti dei widget: dal WebSocket sul player, via REST in dashboard. */
+/** Widget source data: from the WebSocket on the player, via REST in the dashboard. */
 export interface WidgetDataSource {
   get(key: string): WidgetDataEnvelope | undefined;
-  /** Chiede i dati di una sorgente (in dashboard li scarica; sul player arrivano da soli). */
+  /** Requests a source's data (in the dashboard it fetches it; on the player it arrives by itself). */
   request(ref: DataSourceRef): void;
 }
 
@@ -16,7 +16,7 @@ export const DataContext = createContext<WidgetDataSource>({
   request: () => undefined,
 });
 
-/** Ora corrente e fuso: sul player l'ora è quella del server. */
+/** Current time and time zone: on the player the time is the server's. */
 export interface RenderEnv {
   now: () => number;
   timezone: string;
@@ -27,7 +27,7 @@ export const useRenderEnv = () => use(EnvContext);
 
 export const useWidgetDataSource = () => use(DataContext);
 
-/** Dati della sorgente di un widget (undefined finché non arrivano). */
+/** Data of a widget's source (undefined until it arrives). */
 export function useWidgetData(ref: DataSourceRef | null): WidgetDataEnvelope | undefined {
   const ctx = use(DataContext);
   const key = ref ? dataSourceKey(ref) : null;
@@ -39,8 +39,8 @@ export function useWidgetData(ref: DataSourceRef | null): WidgetDataEnvelope | u
 }
 
 /**
- * Dimensioni in px di riferimento del riquadro (le trasformazioni di scala non contano).
- * Callback ref: il widget può cambiare elemento (messaggio → contenuto) e la misura lo segue.
+ * Size in reference px of the box (scale transforms don't count).
+ * Callback ref: the widget may change element (message → content) and the measurement follows it.
  */
 export function useBoxSize<T extends HTMLElement>() {
   const [el, setEl] = useState<T | null>(null);
@@ -61,13 +61,13 @@ export function useBoxSize<T extends HTMLElement>() {
   return [setEl, size] as const;
 }
 
-/** Valore che si aggiorna a intervalli (per orologi e conti alla rovescia). */
+/** Value that updates at intervals (for clocks and countdowns). */
 export function useTicker(intervalMs: number, active = true): number {
   const { now } = useRenderEnv();
   const [t, setT] = useState(() => now());
   useEffect(() => {
     if (!active) return;
-    // Allineato al secondo (o minuto) pieno, così l'orologio scatta al momento giusto.
+    // Aligned to the full second (or minute), so the clock ticks at the right moment.
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       const n = now();

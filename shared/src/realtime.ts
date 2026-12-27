@@ -1,6 +1,6 @@
 import type { ImportProgressEvent } from './imports.js';
 
-/** Entità che la dashboard può dover ricaricare (prefissi delle query). */
+/** Entities the dashboard may need to reload (query prefixes). */
 export type DataEntity =
   | 'slides'
   | 'media'
@@ -13,7 +13,7 @@ export type DataEntity =
   | 'settings'
   | 'counters';
 
-/** Messaggi server → dashboard sul WebSocket `/api/ws/admin` (vedi specs/03-api-server.md). */
+/** Server → dashboard messages on the `/api/ws/admin` WebSocket (see specs/03-server-api.md). */
 export type AdminServerMessage =
   | { type: 'data:changed'; entity: DataEntity; ids?: number[] }
   | ({ type: 'import:progress' } & ImportProgressEvent)

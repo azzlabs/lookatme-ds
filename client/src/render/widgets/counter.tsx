@@ -15,8 +15,8 @@ const FLASH_CSS =
   '@keyframes lamcounterflash{0%{transform:scale(1.18);filter:brightness(1.6)}35%{transform:scale(1)}50%{filter:brightness(1.35)}100%{filter:brightness(1)}}';
 
 /**
- * Widget "Chiama numero" (vedi specs/14-contatori.md): il numero del contatore, con la
- * targhetta di chi l'ha chiamato, e/o lo storico delle chiamate. Si aggiorna in tempo reale.
+ * "Call number" widget (see specs/14-counters.md): the counter's number, with the
+ * label of whoever called it, and/or the call history. Updates in real time.
  */
 export function CounterWidget({ props, active }: WidgetComponentProps<WidgetProps<'counter'>>) {
   const [ref, { w, h }] = useBoxSize<HTMLDivElement>();
@@ -25,7 +25,7 @@ export function CounterWidget({ props, active }: WidgetComponentProps<WidgetProp
   const data = env?.data as CounterData | null | undefined;
   const value = data?.value ?? null;
 
-  // Nuovo numero: suono (se attivo) solo quando aumenta, non al primo caricamento.
+  // New number: sound (if enabled) only when it goes up, not on first load.
   const previous = useRef<number | null>(null);
   useEffect(() => {
     const before = previous.current;
@@ -58,7 +58,7 @@ export function CounterWidget({ props, active }: WidgetComponentProps<WidgetProp
       minute: '2-digit',
     }).format(at);
   const last = data.calls[0];
-  // La targhetta vale solo se l'ultima chiamata è proprio il numero mostrato.
+  // The label applies only if the last call is exactly the number shown.
   const label = props.showLabel && last && last.number === data.value ? last.label : null;
   const number = formatCounterNumber(data.value, props.digits);
   const horizontal = w >= h;

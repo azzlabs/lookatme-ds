@@ -10,18 +10,18 @@ import {
 } from '@lookatme/shared';
 import { expandWidget } from './registry.js';
 
-/** Al massimo tanti elementi virtuali per elemento reale. */
+/** At most this many virtual items per real item. */
 const MAX_PARTS = 999;
 
 /**
- * Id virtuali (negativi) degli elementi espansi: la parte `i` della slide `id` diventa
- * `-(id*1000 + i + 1)`, così non si confondono mai con gli id reali.
+ * Virtual (negative) ids of expanded items: part `i` of slide `id` becomes
+ * `-(id*1000 + i + 1)`, so they are never confused with real ids.
  */
 export const virtualId = (id: number, part: number) => -(id * 1000 + part + 1);
-/** Id reale di un id eventualmente virtuale. */
+/** Real id of a possibly virtual id. */
 export const realId = (id: number) => (id < 0 ? Math.floor((-id - 1) / 1000) : id);
 
-/** Sorgenti dati usate dai widget delle slide indicate. */
+/** Data sources used by the widgets of the given slides. */
 export function dataSourcesFor(slides: Iterable<RenderSlideDto>): DataSourceRef[] {
   const out = new Map<string, DataSourceRef>();
   for (const s of slides) {
@@ -34,8 +34,8 @@ export function dataSourcesFor(slides: Iterable<RenderSlideDto>): DataSourceRef[
 }
 
 /**
- * Espande gli elementi di un canale i cui widget diventano più slide (vedi specs/10-widget.md):
- * ogni parte ha la stessa durata dell'elemento originale. Senza dati l'elemento resta com'è.
+ * Expands the channel items whose widgets become several slides (see specs/10-widgets.md):
+ * each part has the same duration as the original item. Without data the item stays as is.
  */
 export function expandItems(
   items: ManifestItem[],

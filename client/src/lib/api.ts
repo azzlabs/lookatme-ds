@@ -1,6 +1,6 @@
 import { apiErrorSchema, type ErrorCode } from '@lookatme/shared';
 
-/** Errore restituito dall'API, con codice e dettagli del formato standard. */
+/** Error returned by the API, with code and details in the standard format. */
 export class ApiClientError extends Error {
   constructor(
     readonly status: number,
@@ -21,12 +21,12 @@ export async function parseErrorResponse(res: Response): Promise<ApiClientError>
       return new ApiClientError(res.status, code, message, details);
     }
   } catch {
-    // corpo non JSON: si usa il messaggio generico sotto
+    // non-JSON body: use the generic message below
   }
   return new ApiClientError(res.status, 'INTERNAL_ERROR', `Errore del server (HTTP ${res.status})`);
 }
 
-/** `fetch` verso l'API: JSON in entrata e in uscita, errori come `ApiClientError`. */
+/** `fetch` to the API: JSON in and out, errors as `ApiClientError`. */
 export async function apiFetch<T>(
   path: string,
   init: Omit<RequestInit, 'body'> & { body?: unknown } = {},

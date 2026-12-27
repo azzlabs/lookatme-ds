@@ -59,7 +59,7 @@ const STAT_COLORS: Record<StatColor, { border: string; text: string }> = {
   danger: { border: 'border-l-danger', text: 'text-danger' },
 };
 
-/** Card statistica con bordo sinistro colorato (stile SB Admin 2). */
+/** Statistic card with a colored left border (SB Admin 2 style). */
 export function StatCard({
   label,
   value,

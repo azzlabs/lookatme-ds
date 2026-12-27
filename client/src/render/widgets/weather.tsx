@@ -34,7 +34,7 @@ const ICONS: Record<ReturnType<typeof weatherDescription>['icon'], LucideIcon> =
   storm: CloudLightning,
 };
 
-/** Icona del tempo (di notte, il sole diventa la luna). */
+/** Weather icon (at night, the sun becomes the moon). */
 function WeatherIcon({
   code,
   isDay = true,

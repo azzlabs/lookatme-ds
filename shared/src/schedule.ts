@@ -3,12 +3,12 @@ import { boolParam, bulkSelectionSchema, listQuerySchema } from './api.js';
 import { timeZoneOffsetMs, zonedDateTimeToEpoch } from './time.js';
 
 /**
- * Programmazione: regole che, in certi giorni e orari, mettono in onda un canale
- * su uno schermo (vedi specs/11-programmazione.md).
- * Tutte le funzioni sono pure e usate identiche da player, server e dashboard.
+ * Scheduling: rules that, on certain days and times, put a channel on air
+ * on a screen (see specs/11-scheduling.md).
+ * All functions are pure and used identically by player, server and dashboard.
  */
 
-/** Giorni come bit: lun=1, mar=2, mer=4, gio=8, ven=16, sab=32, dom=64. */
+/** Days as bits: Mon=1, Tue=2, Wed=4, Thu=8, Fri=16, Sat=32, Sun=64. */
 export const ALL_DAYS = 127;
 export const WEEKDAYS_MASK = 31;
 export const WEEKEND_MASK = 96;
@@ -23,7 +23,7 @@ export const DAY_NAMES = [
   'domenica',
 ] as const;
 
-/** Bit di un giorno ISO (1 = lunedì … 7 = domenica). */
+/** Bit of an ISO day (1 = Monday … 7 = Sunday). */
 export const dayBit = (isoDay: number) => 1 << (isoDay - 1);
 
 export interface ScheduleRule {
@@ -31,11 +31,11 @@ export interface ScheduleRule {
   channelId: number;
   priority: number;
   daysOfWeek: number;
-  /** `HH:MM`; null = inizio giornata. */
+  /** `HH:MM`; null = start of the day. */
   startTime: string | null;
-  /** `HH:MM`; null = fine giornata. Se ≤ startTime la fascia attraversa la mezzanotte. */
+  /** `HH:MM`; null = end of the day. If ≤ startTime the window crosses midnight. */
   endTime: string | null;
-  /** `YYYY-MM-DD` inclusi; null = senza limite. */
+  /** `YYYY-MM-DD` inclusive; null = unbounded. */
   startDate: string | null;
   endDate: string | null;
   isEnabled: boolean;
@@ -45,25 +45,25 @@ export interface ScheduleRule {
 export interface Resolution {
   channelId: number | null;
   scheduleId: number | null;
-  /** Prossimo istante in cui il risultato può cambiare. */
+  /** Next instant at which the result may change. */
   until: number;
 }
 
 const DAY_MS = 86_400_000;
-/** Orizzonte massimo per `until`: oltre si ricontrolla comunque. */
+/** Maximum horizon for `until`: beyond it we check again anyway. */
 const HORIZON_DAYS = 8;
 
 const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Giorno di calendario come numero di giorni dall'epoca (in UTC, solo aritmetica). */
+/** Calendar day as the number of days since the epoch (in UTC, arithmetic only). */
 const dayNumber = (date: string) =>
   Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / DAY_MS;
 const dayString = (n: number) => new Date(n * DAY_MS).toISOString().slice(0, 10);
-/** 1 = lunedì … 7 = domenica. */
+/** 1 = Monday … 7 = Sunday. */
 const isoWeekday = (n: number) => ((new Date(n * DAY_MS).getUTCDay() + 6) % 7) + 1;
 
-/** Data e minuti dall'inizio del giorno nel fuso `tz`. */
+/** Date and minutes since the start of the day in time zone `tz`. */
 export function zonedParts(
   ms: number,
   tz: string,
@@ -79,15 +79,15 @@ export function zonedParts(
   };
 }
 
-/** Fascia della regola in minuti dall'inizio del giorno di partenza (fine fino a 2880). */
+/** The rule's window in minutes from the start of the starting day (end up to 2880). */
 function window(rule: ScheduleRule): { start: number; end: number } {
   const start = rule.startTime ? toMinutes(rule.startTime) : 0;
   let end = rule.endTime ? toMinutes(rule.endTime) : 1440;
-  if (end <= start) end += 1440; // attraversa la mezzanotte (o 24 ore se uguali)
+  if (end <= start) end += 1440; // crosses midnight (or 24 hours if equal)
   return { start, end };
 }
 
-/** La regola "parte" nel giorno indicato (giorno della settimana e periodo di validità). */
+/** The rule "starts" on the given day (day of the week and validity period). */
 function startsOn(rule: ScheduleRule, day: number): boolean {
   if (!(rule.daysOfWeek & dayBit(isoWeekday(day)))) return false;
   if (rule.startDate && day < dayNumber(rule.startDate)) return false;
@@ -95,26 +95,26 @@ function startsOn(rule: ScheduleRule, day: number): boolean {
   return true;
 }
 
-/** La regola è attiva nell'istante locale (giorno, minuti). */
+/** The rule is active at the local instant (day, minutes). */
 export function ruleMatches(rule: ScheduleRule, day: number, minutes: number): boolean {
   if (!rule.isEnabled) return false;
   const { start, end } = window(rule);
-  // Occorrenza partita oggi…
+  // Occurrence that started today…
   if (startsOn(rule, day) && minutes >= start && minutes < end) return true;
-  // …o partita ieri e che sconfina dopo la mezzanotte (appartiene al giorno di inizio).
+  // …or started yesterday and spills past midnight (it belongs to the start day).
   if (end > 1440 && startsOn(rule, day - 1) && minutes + 1440 < end) return true;
   return false;
 }
 
-/** `YYYY-MM-DD` spostata di `n` giorni. */
+/** `YYYY-MM-DD` shifted by `n` days. */
 export const addDays = (date: string, n: number) => dayString(dayNumber(date) + n);
 
-/** Giorno della settimana di una data: 1 = lunedì … 7 = domenica. */
+/** Day of the week of a date: 1 = Monday … 7 = Sunday. */
 export const weekdayOf = (date: string) => isoWeekday(dayNumber(date));
 
 /**
- * Tratti (in minuti 0–1440) in cui la regola copre il giorno indicato, ignorando lo stato
- * attivo/sospeso: l'occorrenza partita quel giorno e la coda di quella partita il giorno prima.
+ * Spans (in minutes 0–1440) in which the rule covers the given day, ignoring the
+ * enabled/suspended state: the occurrence started that day and the tail of the one started the day before.
  */
 export function ruleSegmentsOnDay(
   rule: ScheduleRule,
@@ -128,12 +128,12 @@ export function ruleSegmentsOnDay(
   return out;
 }
 
-/** Ordine di precedenza: priorità, poi modifica più recente, poi id più alto. */
+/** Precedence order: priority, then most recent update, then highest id. */
 export function compareRules(a: ScheduleRule, b: ScheduleRule): number {
   return b.priority - a.priority || b.updatedAt - a.updatedAt || b.id - a.id;
 }
 
-/** Istante di un orario locale `minutes` (anche oltre 1440) a partire dal giorno `day`. */
+/** Instant of a local time `minutes` (even beyond 1440) starting from day `day`. */
 function instant(day: number, minutes: number, tz: string): number {
   const d = day + Math.floor(minutes / 1440);
   const m = minutes % 1440;
@@ -141,9 +141,9 @@ function instant(day: number, minutes: number, tz: string): number {
 }
 
 /**
- * Canale in onda nell'istante `now`.
- * Un orario che non esiste per il passaggio all'ora legale viene spostato avanti di un'ora
- * (come `Temporal`, disambiguazione "compatible").
+ * Channel on air at instant `now`.
+ * A time that doesn't exist because of the DST switch is moved forward by one hour
+ * (like `Temporal`, "compatible" disambiguation).
  */
 export function resolveChannel(
   now: number,
@@ -155,8 +155,8 @@ export function resolveChannel(
   const enabled = rules.filter((r) => r.isEnabled);
   const winner = enabled.filter((r) => ruleMatches(r, day, minutes)).sort(compareRules)[0];
 
-  // Il risultato può cambiare solo a un inizio o fine di fascia, o a mezzanotte
-  // (cambio di giorno della settimana o di periodo di validità).
+  // The result can only change at the start or end of a window, or at midnight
+  // (change of day of the week or of validity period).
   let until = now + HORIZON_DAYS * DAY_MS;
   for (let d = day - 1; d <= day + HORIZON_DAYS; d++) {
     const candidates = [instant(d, 0, tz)];
@@ -181,7 +181,7 @@ export interface TimelineSegment {
   scheduleId: number | null;
 }
 
-/** Sequenza di ciò che va in onda tra `from` e `to` (segmenti consecutivi uniti). */
+/** Sequence of what goes on air between `from` and `to` (consecutive segments merged). */
 export function computeTimeline(
   from: number,
   to: number,
@@ -203,8 +203,8 @@ export function computeTimeline(
 }
 
 /**
- * Regole che nel periodo hanno almeno un'occorrenza ma non vanno mai in onda,
- * perché sempre coperte da regole con precedenza maggiore.
+ * Rules that have at least one occurrence in the period but never go on air,
+ * because they are always covered by rules with higher precedence.
  */
 export function shadowedRules(
   from: number,
@@ -225,7 +225,7 @@ export function shadowedRules(
     .map((r) => r.id);
 }
 
-/** Stato della regola rispetto a oggi (giorno locale `today`, `YYYY-MM-DD`). */
+/** State of the rule relative to today (local day `today`, `YYYY-MM-DD`). */
 export function scheduleState(
   rule: Pick<ScheduleRule, 'startDate' | 'endDate'>,
   today: string,
@@ -235,7 +235,7 @@ export function scheduleState(
   return 'active';
 }
 
-/** Descrizione leggibile dei giorni: "Tutti i giorni", "Lun–ven", "L M G". */
+/** Readable description of the days: "Tutti i giorni", "Lun–ven", "L M G". */
 export function describeDays(mask: number): string {
   if ((mask & ALL_DAYS) === ALL_DAYS) return 'Tutti i giorni';
   if (mask === WEEKDAYS_MASK) return 'Dal lunedì al venerdì';
@@ -245,7 +245,7 @@ export function describeDays(mask: number): string {
     .join(', ');
 }
 
-// ── Schemi API ──────────────────────────────────────────────────────────────
+// ── API schemas ─────────────────────────────────────────────────────────────
 
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Orario non valido (HH:MM)');
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data non valida');

@@ -2,8 +2,8 @@ import { apiErrorSchema } from '@lookatme/shared';
 import { ApiClientError } from './api.js';
 
 /**
- * Upload multipart con avanzamento (fetch non espone il progresso dell'upload).
- * `onProgress` riceve un valore tra 0 e 1.
+ * Multipart upload with progress (fetch doesn't expose upload progress).
+ * `onProgress` receives a value between 0 and 1.
  */
 export function uploadFiles<T>(
   url: string,
@@ -53,7 +53,7 @@ export function uploadFiles<T>(
   });
 }
 
-/** Esegue `task` su tutti gli elementi con al massimo `limit` operazioni in parallelo. */
+/** Runs `task` on all items with at most `limit` operations in parallel. */
 export async function runWithConcurrency<T>(
   items: T[],
   limit: number,

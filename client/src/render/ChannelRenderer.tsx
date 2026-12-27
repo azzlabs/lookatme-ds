@@ -30,41 +30,41 @@ export interface ChannelRendererProps {
   channel: ManifestChannel;
   slides: Record<number, RenderSlideDto>;
   media: Record<number, RenderMediaDto>;
-  /** Ora corrente (sul player: ora del server). */
+  /** Current time (on the player: the server's time). */
   now?: () => number;
-  /** false = in pausa (anteprima): nessun avanzamento automatico. */
+  /** false = paused (preview): no automatic advance. */
   playing?: boolean;
   preview?: boolean;
   controlRef?: Ref<ChannelControls>;
   onSlideChange?: (item: ManifestItem | null) => void;
   onError?: (err: Error, slideId: number) => void;
-  /** Cosa mostrare se nessuna slide del canale si riesce a caricare (es. senza rete). */
+  /** What to show if no slide of the channel can be loaded (e.g. without a network). */
   fallback?: React.ReactNode;
 }
 
 interface Slot {
   key: number;
   item: ManifestItem;
-  /** Copia di slide e media al momento della creazione: un nuovo manifest vale dalla slide successiva. */
+  /** Copy of slides and media at creation time: a new manifest applies from the next slide. */
   slide: RenderSlideDto;
   media: Record<number, RenderMediaDto>;
-  /** Slide incluse dalle composizioni. */
+  /** Slides included by compositions. */
   slides: Record<number, RenderSlideDto>;
   phase: 'loading' | 'shown' | 'leaving';
 }
 
-/** Tempo massimo di attesa del caricamento prima di mostrare comunque la slide. */
+/** Maximum time to wait for loading before showing the slide anyway. */
 const READY_TIMEOUT_MS = 4000;
-/** Limite per i video "fino alla fine" di durata ignota. */
+/** Limit for "until the end" videos of unknown duration. */
 const UNTIL_END_MAX_MS = 30 * 60_000;
 const RETRY_EMPTY_MS = 30_000;
 
 let slotSeq = 0;
 
-/** Opzioni dello slideshow (il renderer si usa solo per quel layout). */
+/** Slideshow options (the renderer is used only for that layout). */
 const opts = (c: ManifestChannel) => c.layoutOptions as SlideshowOptions;
 
-/** Precarica le immagini della slide successiva. */
+/** Preloads the images of the next slide. */
 function preload(slide: RenderSlideDto | undefined, media: Record<number, RenderMediaDto>) {
   if (!slide || slide.type !== 'image' || !('mediaId' in slide.config)) return;
   const m = media[slide.config.mediaId];
@@ -72,8 +72,8 @@ function preload(slide: RenderSlideDto | undefined, media: Record<number, Render
 }
 
 /**
- * Riproduce un canale in modalità slideshow (vedi specs/07-canali.md#1-slideshow):
- * due slot sovrapposti, la slide successiva viene caricata prima della transizione.
+ * Plays a channel in slideshow mode (see specs/07-channels.md#1-slideshow):
+ * two overlapping slots, the next slide is loaded before the transition.
  */
 export function ChannelRenderer({
   channel: baseChannel,
@@ -87,7 +87,7 @@ export function ChannelRenderer({
   onError,
   fallback,
 }: ChannelRendererProps) {
-  // Widget che diventano più slide (es. un articolo per slide): elementi virtuali.
+  // Widgets that become several slides (e.g. one post per slide): virtual items.
   const dataSource = useWidgetDataSource();
   const { channel, slides } = useMemo(() => {
     const e = expandItems(baseChannel.items, baseSlides, dataSource.get);
@@ -96,7 +96,7 @@ export function ChannelRenderer({
       slides: e.slides,
     };
   }, [baseChannel, baseSlides, dataSource]);
-  // In dashboard i dati vanno chiesti (sul player arrivano da soli).
+  // In the dashboard the data must be requested (on the player it arrives by itself).
   const { request } = dataSource;
   useEffect(() => {
     const used = baseChannel.items.map((i) => baseSlides[i.slideId]).filter((s) => !!s);
@@ -104,7 +104,7 @@ export function ChannelRenderer({
   }, [baseChannel, baseSlides, request]);
 
   const [slots, setSlots] = useState<Slot[]>([]);
-  // Tutte le slide falliscono di fila: si mostra il fallback finché una non riesce.
+  // All slides fail in a row: show the fallback until one succeeds.
   const [stalled, setStalled] = useState(false);
   const nodes = useRef(new Map<number, HTMLDivElement>());
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -112,12 +112,12 @@ export function ChannelRenderer({
   const failures = useRef(0);
   const sequencer = useRef(new Sequencer(opts(channel).order));
 
-  // Valori sempre aggiornati per i callback asincroni (timer, eventi dei media).
+  // Always up-to-date values for async callbacks (timers, media events).
   const latest = useRef({ channel, slides, media, playing, now, onSlideChange, onError, slots });
   useLayoutEffect(() => {
     latest.current = { channel, slides, media, playing, now, onSlideChange, onError, slots };
   });
-  // `show` richiama sé stessa dai timer: passa da un ref.
+  // `show` calls itself from timers: it goes through a ref.
   const showRef = useRef<(direction: 'next' | 'prev') => void>(() => undefined);
 
   const current = () => latest.current.slots.find((s) => s.phase === 'shown') ?? null;
@@ -136,7 +136,7 @@ export function ChannelRenderer({
     if (!item) {
       setSlots([]);
       latest.current.onSlideChange?.(null);
-      // Canale vuoto o elementi non ancora validi: si riprova più tardi.
+      // Empty channel or items not yet valid: try again later.
       timer.current = setTimeout(() => showRef.current('next'), RETRY_EMPTY_MS);
       return;
     }
@@ -167,7 +167,7 @@ export function ChannelRenderer({
     [show],
   );
 
-  /** La slide in caricamento è pronta (o il tempo è scaduto): transizione. */
+  /** The loading slide is ready (or the time ran out): transition. */
   const reveal = useCallback(
     async (key: number) => {
       const slot = latest.current.slots.find((s) => s.key === key && s.phase === 'loading');
@@ -202,7 +202,7 @@ export function ChannelRenderer({
       setSlots((list) => list.filter((s) => s.phase !== 'leaving'));
       busy.current = false;
 
-      // Precarica la prossima.
+      // Preload the next one.
       const { channel: ch, slides: sl, media: md, now: nowFn } = latest.current;
       const upcoming = playableItems(ch.items, nowFn(), (id) => !!sl[id]);
       const idx = upcoming.findIndex((i) => i.itemId === slot.item.itemId);
@@ -222,7 +222,7 @@ export function ChannelRenderer({
       if (slot.phase === 'loading') {
         setSlots((list) => list.filter((s) => s.key !== key));
         busy.current = false;
-        // Se falliscono tutte di fila si aspetta prima di riprovare.
+        // If they all fail in a row, wait before retrying.
         if (failures.current >= playableCount) {
           setStalled(true);
           timer.current = setTimeout(() => showRef.current('next'), RETRY_EMPTY_MS);
@@ -235,7 +235,7 @@ export function ChannelRenderer({
   );
 
   const order = opts(channel).order;
-  // Avvio e riavvio quando cambia il canale.
+  // Start and restart when the channel changes.
   useEffect(() => {
     sequencer.current = new Sequencer(order);
     busy.current = false;
@@ -243,13 +243,13 @@ export function ChannelRenderer({
     return () => clearTimeout(timer.current);
   }, [channel.id, order, show]);
 
-  // Il canale era vuoto e ora ha elementi: si riparte subito.
+  // The channel was empty and now has items: restart immediately.
   const hasItems = channel.items.length > 0;
   useEffect(() => {
     if (hasItems && !latest.current.slots.length && !busy.current) show('next');
   }, [hasItems, show]);
 
-  // Pausa / ripresa.
+  // Pause / resume.
   useEffect(() => {
     const cur = current();
     if (!playing) clearTimeout(timer.current);
@@ -260,7 +260,7 @@ export function ChannelRenderer({
     show,
   ]);
 
-  // Timeout di caricamento per la slide in attesa.
+  // Loading timeout for the pending slide.
   const loading = slots.find((s) => s.phase === 'loading');
   useEffect(() => {
     if (!loading) return;
@@ -313,7 +313,7 @@ export function ChannelRenderer({
         );
       })}
       {stalled && fallback && !slots.some((s) => s.phase === 'shown') && (
-        // Sopra le slide, che restano montate per poter riprovare a caricarle.
+        // Above the slides, which stay mounted so they can be retried.
         <div style={{ position: 'absolute', inset: 0, zIndex: 4 }}>{fallback}</div>
       )}
       {showProgress &&
@@ -326,7 +326,7 @@ export function ChannelRenderer({
   );
 }
 
-/** Zoom lento sulle immagini per tutta la durata della slide. */
+/** Slow zoom on images for the whole duration of the slide. */
 function KenBurns({
   enabled,
   durationMs,

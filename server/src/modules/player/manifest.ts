@@ -35,9 +35,9 @@ interface ChannelBundle {
 }
 
 /**
- * Canali con elementi attivi, slide e media risolti.
- * Gli elementi disattivati o già scaduti non vengono inclusi; quelli futuri sì
- * (il player li attiva all'orario giusto).
+ * Channels with enabled items, slides and media resolved.
+ * Disabled or already expired items are not included; future ones are
+ * (the player activates them at the right time).
  */
 export function loadChannelBundle(db: Db, channelIds: number[], now = Date.now()): ChannelBundle {
   const out: ChannelBundle = { channels: {}, slides: {}, media: {} };
@@ -58,7 +58,7 @@ export function loadChannelBundle(db: Db, channelIds: number[], now = Date.now()
     .orderBy(asc(channelSlides.channelId), asc(channelSlides.position), asc(channelSlides.id))
     .all();
 
-  // Slide degli elementi più quelle incluse dalle composizioni (anche annidate).
+  // Slides of the items plus those included by compositions (nested ones too).
   const itemSlideIds = [...new Set(itemRows.map((i) => i.slideId))];
   const slideIds = [...new Set([...itemSlideIds, ...includedClosure(db, itemSlideIds)])];
   const slideRows = slideIds.length
@@ -111,7 +111,7 @@ export function loadChannelBundle(db: Db, channelIds: number[], now = Date.now()
   return out;
 }
 
-/** Sorgenti di dati usate dai widget delle slide. */
+/** Data sources used by the slides' widgets. */
 export function dataSourcesOf(
   slidesById: Record<number, RenderSlideDto>,
 ): Record<string, DataSourceRef> {
@@ -129,7 +129,7 @@ export function manifestVersion(content: Omit<Manifest, 'version' | 'generatedAt
   return createHash('sha1').update(JSON.stringify(content)).digest('hex').slice(0, 16);
 }
 
-/** Manifest completo di uno schermo (vedi specs/06-schermi-player.md#manifest). */
+/** Complete manifest of a screen (see specs/06-screens-player.md#manifest). */
 export function buildManifest(db: Db, screen: ScreenRow): Manifest {
   const timezone = getTimezone(db);
   const rules = rulesForScreen(db, screen.id, timezone);

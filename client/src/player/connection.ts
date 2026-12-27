@@ -8,22 +8,22 @@ import {
 } from '@lookatme/shared';
 
 export interface ConnectionHandlers {
-  /** Il manifest sul server è cambiato (o il player è indietro): va riscaricato. */
+  /** The manifest on the server changed (or the player is behind): it must be downloaded again. */
   onManifestChanged: (version: string) => void;
   onCommand: (command: ScreenCommand) => void;
-  /** Scarto stimato tra orologio del server e del dispositivo (ms). */
+  /** Estimated offset between the server's and the device's clock (ms). */
   onClockOffset: (offsetMs: number) => void;
-  /** Dati aggiornati di una sorgente dei widget. */
+  /** Updated data of a widget source. */
   onWidgetData: (key: string, envelope: WidgetDataEnvelope) => void;
   onRevoked: () => void;
   onConnectionChange: (connected: boolean) => void;
-  /** Versione del manifest in uso (inviata nel `hello`). */
+  /** Manifest version in use (sent in the `hello`). */
   currentVersion: () => string | null;
 }
 
 /**
- * Connessione WebSocket del player: unico canale in tempo reale con il server.
- * Nessun polling: si riconnette con attese crescenti e casuali (1 s → 60 s).
+ * Player WebSocket connection: the only realtime channel with the server.
+ * No polling: it reconnects with increasing, randomized waits (1 s → 60 s).
  */
 export class PlayerConnection {
   private ws: WebSocket | null = null;
@@ -31,7 +31,7 @@ export class PlayerConnection {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private stopped = false;
   private helloSentAt = 0;
-  /** Ultimo stato (slide in onda): reinviato a ogni connessione, così non va perso. */
+  /** Last status (slide on air): resent on every connection, so it isn't lost. */
   private lastStatus: PlayerClientMessage | null = null;
 
   constructor(
@@ -84,14 +84,14 @@ export class PlayerConnection {
       }
       switch (msg.type) {
         case 'welcome': {
-          // Metà del tempo di andata e ritorno compensa il ritardo di rete.
+          // Half of the round-trip time compensates for the network delay.
           const received = Date.now();
           const latency = (received - this.helloSentAt) / 2;
           this.h.onClockOffset(msg.serverTime + latency - received);
           if (msg.manifestVersion && msg.manifestVersion !== this.h.currentVersion()) {
             this.h.onManifestChanged(msg.manifestVersion);
           }
-          // Il server accetta lo stato solo dopo il saluto: si rimanda l'ultimo noto.
+          // The server accepts the status only after the greeting: resend the last known one.
           if (this.lastStatus) this.send(this.lastStatus);
           break;
         }

@@ -3,7 +3,7 @@ import { useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { formatBytes } from '@lookatme/shared';
 import { cn } from '../lib/cn.js';
 
-/** Area di trascinamento file (anche cliccabile). */
+/** File drop area (also clickable). */
 export function Dropzone({
   accept,
   multiple = true,
@@ -115,7 +115,7 @@ export interface UploadItem {
   error?: string;
 }
 
-/** Elenco dei file in caricamento con avanzamento ed esito. */
+/** List of files being uploaded with progress and outcome. */
 export function UploadList({
   items,
   onRemove,
@@ -166,7 +166,7 @@ export function UploadList({
   );
 }
 
-/** Schede semplici (es. PDF / Immagini). */
+/** Simple tabs (e.g. PDF / Images). */
 export function Tabs<T extends string>({
   tabs,
   value,

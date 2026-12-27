@@ -2,8 +2,8 @@ import { MonitorPlay } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 /**
- * Pagine fuori dalla dashboard (login, configurazione iniziale, cambio password):
- * sfondo a gradiente e card centrata, come la pagina di login di SB Admin 2.
+ * Pages outside the dashboard (login, initial setup, password change):
+ * gradient background and centered card, like the SB Admin 2 login page.
  */
 export function AuthLayout({
   title,

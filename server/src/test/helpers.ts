@@ -31,7 +31,7 @@ export async function createTestApp(
   const db = openDatabase(':memory:');
   runMigrations(db);
   seed(db);
-  // Nei test nessuna richiesta esce in rete: senza un fetcher esplicito tutto risponde 404.
+  // In tests no request goes out to the network: without an explicit fetcher everything answers 404.
   const offline: Fetcher = async (url) => ({ status: 404, url, headers: new Headers(), body: '' });
   const { app, ctx } = await buildApp({ config, db, playerHub, fetcher: fetcher ?? offline });
   return {
@@ -82,7 +82,7 @@ export async function createUser(
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/** Client di test che conserva il cookie di sessione e aggiunge l'header anti-CSRF. */
+/** Test client that keeps the session cookie and adds the anti-CSRF header. */
 export class TestClient {
   cookie: string | undefined;
 
@@ -141,7 +141,7 @@ export interface UploadFile {
   field?: string;
 }
 
-/** Corpo multipart/form-data per i test di upload. */
+/** multipart/form-data body for upload tests. */
 export function multipart(files: UploadFile[]): { payload: Buffer; contentType: string } {
   const boundary = `----lam${Math.random().toString(16).slice(2)}`;
   const chunks: Buffer[] = [];
@@ -161,7 +161,7 @@ export function multipart(files: UploadFile[]): { payload: Buffer; contentType: 
   };
 }
 
-/** PNG di prova generato al volo. */
+/** Test PNG generated on the fly. */
 export async function makePng(width = 64, height = 48, color = '#4e73df'): Promise<Buffer> {
   const sharp = (await import('sharp')).default;
   return sharp({ create: { width, height, channels: 3, background: color } })
@@ -169,7 +169,7 @@ export async function makePng(width = 64, height = 48, color = '#4e73df'): Promi
     .toBuffer();
 }
 
-/** PDF di prova con pagine delle dimensioni indicate (in punti). */
+/** Test PDF with pages of the given dimensions (in points). */
 export async function makePdf(pages: [number, number][]): Promise<Buffer> {
   const { PDFDocument, StandardFonts } = await import('pdf-lib');
   const doc = await PDFDocument.create();
