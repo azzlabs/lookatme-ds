@@ -101,7 +101,7 @@ A self-contained JSON document: the player makes no other calls to know what to 
   "screen": {
     "id": 3,
     "name": "Reception",
-    "location": "Piano terra",
+    "location": "Ground floor",
     "width": 1920,
     "height": 1080,
     "orientation": "landscape",
@@ -122,7 +122,7 @@ A self-contained JSON document: the player makes no other calls to know what to 
   "channels": {
     "1": {
       "id": 1,
-      "name": "Generale",
+      "name": "General",
       "layout": "slideshow",
       "layoutOptions": { "transition": "fade", "transitionMs": 800, "order": "sequential" },
       "background": "#000000",

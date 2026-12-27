@@ -47,7 +47,7 @@ The dashboard form is generated from `z.toJSONSchema(WIDGET_SCHEMAS[id], { io: "
 | `title`              | field label                                                                                 |
 | `description`        | hint below the field                                                                        |
 | `options`            | labels for the values of an enum (select) or of an array of enums (checkboxes)              |
-| `group: "Stile"`     | the field goes into the collapsible "Style" section                                         |
+| `group: "style"`     | the field goes into the collapsible "Style" section                                         |
 | `showIf`             | the field is shown only if another field has one of the given values                        |
 | `ui: "color"`        | color picker; `colorOrTransparent` adds "Transparent"                                       |
 | `ui: "textarea"`     | multi-line text                                                                             |
@@ -82,7 +82,7 @@ All widgets accept, in addition to their own:
 | `style`      | `digital` \| `analog`             | `digital`                                                        |
 | `format`     | `HH:mm` \| `HH:mm:ss` \| `h:mm a` | `HH:mm`                                                          |
 | `showDate`   | boolean                           | `true`                                                           |
-| `dateFormat` | string                            | `EEEE d MMMM` (e.g. "sabato 15 novembre")                        |
+| `dateFormat` | string                            | `EEEE d MMMM` (e.g. "Sunday 15 November")                        |
 | `timezone`   | string \| null                    | null = global time zone; a different value is for "world clocks" |
 
 ### Date (`date`)

@@ -13,15 +13,15 @@ beforeEach(async () => {
 });
 afterEach(() => t.close());
 
-describe('registro attività', () => {
-  it('è ordinato dal più recente e include il nome utente', async () => {
+describe('activity log', () => {
+  it('is sorted newest first and includes the user name', async () => {
     await admin.put('/api/settings', { siteName: 'Hall', timezone: 'Europe/Rome' });
     const res = (await admin.get('/api/audit-log')).json();
     expect(res.items.map((e: { action: string }) => e.action)).toEqual(['update', 'login']);
     expect(res.items[0]).toMatchObject({ userName: 'Anna', entity: 'settings' });
   });
 
-  it('filtra per azione, testo e intervallo di date nel fuso globale', async () => {
+  it('filters by action, text and date range in the global time zone', async () => {
     const day = (iso: string) => new Date(iso).getTime();
     t.db
       .insert(auditLog)
@@ -52,7 +52,7 @@ describe('registro attività', () => {
     expect(byText.total).toBe(1);
   });
 
-  it('è riservato agli admin', async () => {
+  it('is reserved to admins', async () => {
     await createUser(t.db, { email: 'v@example.com', role: 'viewer' });
     const viewer = new TestClient(t.app);
     await viewer.login('v@example.com');

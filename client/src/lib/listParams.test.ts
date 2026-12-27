@@ -11,7 +11,7 @@ import {
 const d: ListDefaults = { sort: 'name', order: 'asc', filterKeys: ['role', 'active'] };
 
 describe('listParams', () => {
-  it("legge i parametri dall'URL con default e valori non validi ignorati", () => {
+  it('reads the parameters from the URL with defaults, ignoring invalid values', () => {
     const s = parseListState(
       new URLSearchParams('q=mario&role=admin,editor&page=3&pageSize=7&order=boh&foo=1'),
       d,
@@ -26,7 +26,7 @@ describe('listParams', () => {
     });
   });
 
-  it("scrive nell'URL solo ciò che differisce dai default", () => {
+  it('writes to the URL only what differs from the defaults', () => {
     const s = parseListState(new URLSearchParams(), d);
     expect(serializeListState(s, d).toString()).toBe('');
     const custom = {
@@ -42,13 +42,13 @@ describe('listParams', () => {
     );
   });
 
-  it('produce la query per le API e i filtri per le azioni bulk', () => {
+  it('produces the API query and the filters for bulk actions', () => {
     const s = parseListState(new URLSearchParams('q=x&active=true&page=2'), d);
     expect(apiQueryString(s)).toBe('q=x&active=true&page=2&pageSize=25&sort=name&order=asc');
     expect(filterParams(s)).toEqual({ q: 'x', active: 'true' });
   });
 
-  it("cicla l'ordinamento asc → desc → default", () => {
+  it('cycles the sorting asc → desc → default', () => {
     expect(nextSort({ sort: 'name', order: 'asc' }, 'email', d)).toEqual({
       sort: 'email',
       order: 'asc',

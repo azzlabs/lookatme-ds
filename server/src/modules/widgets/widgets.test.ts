@@ -89,8 +89,8 @@ function fakeFetcher(overrides: Record<string, () => OutboundResponse> = {}) {
   return { fetcher, calls };
 }
 
-describe('richieste esterne', () => {
-  it('riconosce gli indirizzi privati e locali', () => {
+describe('outbound requests', () => {
+  it('recognizes private and local addresses', () => {
     for (const ip of [
       '127.0.0.1',
       '10.1.2.3',
@@ -108,7 +108,7 @@ describe('richieste esterne', () => {
       expect(isPrivateAddress(ip), ip).toBe(false);
   });
 
-  it('rifiuta URL verso reti private e protocolli non http', async () => {
+  it('rejects URLs to private networks and non-http protocols', async () => {
     const fetcher = createFetcher({ allowPrivate: false });
     await expect(fetcher('http://127.0.0.1:3000/api/health')).rejects.toThrow(/not allowed/);
     await expect(fetcher('http://[::1]/')).rejects.toThrow(/not allowed/);
@@ -118,8 +118,8 @@ describe('richieste esterne', () => {
   });
 });
 
-describe('provider', () => {
-  it('legge feed RSS e Atom in un formato comune', () => {
+describe('providers', () => {
+  it('reads RSS and Atom feeds into a common format', () => {
     const rss = parseFeed(RSS, 2);
     expect(rss.title).toBe('Notizie & eventi');
     expect(rss.items).toEqual([
@@ -141,7 +141,7 @@ describe('provider', () => {
     expect(() => parseFeed('<html><body>no</body></html>', 5)).toThrow(/feed/);
   });
 
-  it('normalizza gli articoli WordPress', () => {
+  it('normalizes WordPress posts', () => {
     expect(normalizeWpPost(WP_POST as never)).toEqual({
       id: 7,
       title: 'Inaugurata la nuova sede – foto',
@@ -161,7 +161,7 @@ describe('provider', () => {
     });
   });
 
-  it('verifica se una pagina può stare in un iframe', async () => {
+  it('checks whether a page can be shown in an iframe', async () => {
     const { fetcher } = fakeFetcher({
       'https://deny.it': () => ok('', { 'x-frame-options': 'DENY' }),
       'https://csp.it': () =>
@@ -181,11 +181,11 @@ describe('provider', () => {
   });
 });
 
-describe('gestore delle sorgenti', () => {
+describe('source manager', () => {
   const log = { warn: () => undefined } as never;
   const weather = { source: 'weather' as const, params: { lat: 41.9, lon: 12.5, units: 'metric' } };
 
-  it('una richiesta per tutti, cache fino alla scadenza, aggiornamenti solo se cambiano', async () => {
+  it('one request for everyone, cache until expiry, updates only if they change', async () => {
     let now = 1_000_000;
     const { fetcher, calls } = fakeFetcher();
     const m = new DataSourceManager({ fetcher, log, now: () => now });
@@ -217,7 +217,7 @@ describe('gestore delle sorgenti', () => {
     expect(updates).toHaveLength(3);
   });
 
-  it('in caso di errore tiene i dati precedenti e segnala il problema', async () => {
+  it('on error keeps the previous data and reports the problem', async () => {
     let now = 0;
     let fail = false;
     const { fetcher } = fakeFetcher({
@@ -245,8 +245,8 @@ describe('gestore delle sorgenti', () => {
   });
 });
 
-describe('integrazione', () => {
-  it('manifest con le sorgenti, dati al player via WebSocket, anteprime via REST', async () => {
+describe('integration', () => {
+  it('manifest with the sources, data to the player via WebSocket, previews via REST', async () => {
     const { fetcher, calls } = fakeFetcher();
     const t = await createTestApp('/nonexistent', { refreshDebounceMs: 10 }, fetcher);
     try {

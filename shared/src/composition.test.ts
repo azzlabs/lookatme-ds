@@ -13,7 +13,7 @@ const layer = (id: string, content: Record<string, unknown>, extra = {}) => ({
 });
 
 describe('compositionConfigSchema', () => {
-  it('applica i default di tela e livelli', () => {
+  it('applies canvas and layer defaults', () => {
     const c = compositionConfigSchema.parse({});
     expect(c.canvas).toEqual({
       width: 1920,
@@ -26,7 +26,7 @@ describe('compositionConfigSchema', () => {
     expect(t.layers[0]!.content).toMatchObject({ type: 'text', fontSize: 64, html: '' });
   });
 
-  it('sanifica il testo e convalida i widget con il loro schema', () => {
+  it('sanitizes the text and validates widgets with their schema', () => {
     const c = compositionConfigSchema.parse({
       layers: [
         layer('a', { type: 'text', html: '<b onclick="x">ok</b><script>1</script>' }),
@@ -46,7 +46,7 @@ describe('compositionConfigSchema', () => {
     expect(bad.error!.issues[0]!.path).toEqual(['layers', 0, 'content', 'props', 'color']);
   });
 
-  it('rifiuta id duplicati e contenuti non validi', () => {
+  it('rejects duplicate ids and invalid contents', () => {
     const dup = compositionConfigSchema.safeParse({
       layers: [layer('a', { type: 'shape' }), layer('a', { type: 'shape' })],
     });
@@ -57,7 +57,7 @@ describe('compositionConfigSchema', () => {
     expect(frame.success).toBe(false);
   });
 
-  it('è accettata come slide', () => {
+  it('is accepted as a slide', () => {
     const r = slideInputSchema.safeParse({
       name: 'Hall',
       type: 'composition',
@@ -67,7 +67,7 @@ describe('compositionConfigSchema', () => {
   });
 });
 
-describe('aiuti', () => {
+describe('helpers', () => {
   const config = compositionConfigSchema.parse({
     canvas: { background: { mediaId: 9 } },
     layers: [
@@ -78,7 +78,7 @@ describe('aiuti', () => {
       layer('e', { type: 'widget', widget: 'weather', props: {} }),
     ],
   });
-  it('media, slide incluse e widget', () => {
+  it('media, included slides and widgets', () => {
     expect(compositionMediaIds(config)).toEqual([9, 4]);
     expect(includedSlideIds({ type: 'composition', config })).toEqual([7]);
     expect(widgetConfigsOf({ type: 'composition', config }).map((w) => w.widget)).toEqual([

@@ -70,17 +70,17 @@ vibration on call, where supported.
 
 ## "Call number" widget (`counter`)
 
-| Prop           | Type                            | Default                          | Notes                                           |
-| -------------- | ------------------------------- | -------------------------------- | ----------------------------------------------- |
-| `counterId`    | id                              | —                                | choice among the counters                       |
-| `view`         | `number` \| `history` \| `both` | `number`                         | called number, history, or both                 |
-| `title`        | string                          | "Numero servito" ("Now serving") | heading; empty = none                           |
-| `showLabel`    | boolean                         | `true`                           | label of whoever called                         |
-| `digits`       | 0–6                             | `0`                              | minimum digits (3 → "007")                      |
-| `historyCount` | 1–20                            | `5`                              | calls in the history                            |
-| `showTime`     | boolean                         | `true`                           | time of the calls in the history                |
-| `highlight`    | boolean                         | `true`                           | animation when the number changes               |
-| `chime`        | boolean                         | `false`                          | synthesized "ding-dong" when the number goes up |
+| Prop           | Type                            | Default       | Notes                                           |
+| -------------- | ------------------------------- | ------------- | ----------------------------------------------- |
+| `counterId`    | id                              | —             | choice among the counters                       |
+| `view`         | `number` \| `history` \| `both` | `number`      | called number, history, or both                 |
+| `title`        | string                          | "Now serving" | heading; empty = none                           |
+| `showLabel`    | boolean                         | `true`        | label of whoever called                         |
+| `digits`       | 0–6                             | `0`           | minimum digits (3 → "007")                      |
+| `historyCount` | 1–20                            | `5`           | calls in the history                            |
+| `showTime`     | boolean                         | `true`        | time of the calls in the history                |
+| `highlight`    | boolean                         | `true`        | animation when the number changes               |
+| `chime`        | boolean                         | `false`       | synthesized "ding-dong" when the number goes up |
 
 Plus the common style properties. The label next to the number is shown only if the last call is
 exactly the number shown (after a reset an old label doesn't appear). With `both` the number is

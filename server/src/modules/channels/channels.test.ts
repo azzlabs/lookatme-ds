@@ -37,8 +37,8 @@ const createChannel = async (name = 'Hall', slug = 'hall') => {
   return res.json();
 };
 
-describe('canali', () => {
-  it('crea con i default dello slideshow e rifiuta slug duplicati', async () => {
+describe('channels', () => {
+  it('creates with the slideshow defaults and rejects duplicate slugs', async () => {
     const c = await createChannel();
     expect(c).toMatchObject({
       layout: 'slideshow',
@@ -54,7 +54,7 @@ describe('canali', () => {
     expect(dup.json().error.details).toHaveProperty('slug');
   });
 
-  it("salva gli elementi nell'ordine dato, con durate e validità", async () => {
+  it('saves the items in the given order, with durations and validity', async () => {
     const c = await createChannel();
     const res = await editor.put(`/api/channels/${c.id}/items`, {
       items: [
@@ -78,7 +78,7 @@ describe('canali', () => {
     expect(badRange.statusCode).toBe(400);
   });
 
-  it('duplica con gli elementi e uno slug libero', async () => {
+  it('duplicates with the items and a free slug', async () => {
     const c = await createChannel();
     await editor.put(`/api/channels/${c.id}/items`, {
       items: slideIds.map((slideId) => ({ slideId })),
@@ -87,7 +87,7 @@ describe('canali', () => {
     expect(copy).toMatchObject({ name: 'Hall (copy)', slug: 'hall-copy', itemCount: 3 });
   });
 
-  it('lista con ricerca e conteggio elementi', async () => {
+  it('list with search and item count', async () => {
     const c = await createChannel('Menù colazione', 'menu-colazione');
     await createChannel('Promo', 'promo');
     await editor.put(`/api/channels/${c.id}/items`, { items: [{ slideId: slideIds[0] }] });
@@ -96,8 +96,8 @@ describe('canali', () => {
   });
 });
 
-describe('slide nei canali', () => {
-  it('non elimina una slide usata senza force; con force la toglie dai canali', async () => {
+describe('slides in channels', () => {
+  it("doesn't delete a used slide without force; with force removes it from the channels", async () => {
     const c = await createChannel();
     await editor.put(`/api/channels/${c.id}/items`, { items: [{ slideId: slideIds[0] }] });
 
@@ -112,7 +112,7 @@ describe('slide nei canali', () => {
     expect((await editor.get(`/api/channels/${c.id}`)).json().itemCount).toBe(0);
   });
 
-  it('azioni bulk: aggiungi in cima e in fondo, togli, elimina saltando le usate', async () => {
+  it('bulk actions: add at the start and at the end, remove, delete skipping the used ones', async () => {
     const c = await createChannel();
     await editor.put(`/api/channels/${c.id}/items`, { items: [{ slideId: slideIds[1] }] });
 
@@ -153,8 +153,8 @@ describe('slide nei canali', () => {
   });
 });
 
-describe('layout scroll e grid', () => {
-  it('salva le opzioni con i default e rifiuta quelle di un altro layout', async () => {
+describe('scroll and grid layouts', () => {
+  it('saves the options with defaults and rejects those of another layout', async () => {
     const res = await editor.post('/api/channels', {
       name: 'Tabellone',
       slug: 'tabellone',

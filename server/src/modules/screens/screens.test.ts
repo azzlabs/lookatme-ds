@@ -84,8 +84,8 @@ const hello = (ws: WebSocket, manifestVersion: string | null = null) =>
     }),
   );
 
-describe('schermi', () => {
-  it('crea uno schermo con chiave pubblica e canale predefinito', async () => {
+describe('screens', () => {
+  it('creates a screen with a public key and a default channel', async () => {
     const { screen, channel } = await setupScreen();
     expect(screen.publicKey).toMatch(/^[A-Za-z0-9_-]{32}$/);
     expect(screen).toMatchObject({
@@ -100,14 +100,14 @@ describe('schermi', () => {
     });
   });
 
-  it('rifiuta un canale inesistente', async () => {
+  it('rejects an unknown channel', async () => {
     const res = await editor.post('/api/screens', { name: 'X', slug: 'x', defaultChannelId: 999 });
     expect(res.statusCode).toBe(400);
   });
 });
 
 describe('manifest', () => {
-  it('contiene canale, slide e media risolti, con ETag', async () => {
+  it('contains channel, slides and media resolved, with ETag', async () => {
     const { screen, channel, slide, m } = await setupScreen();
     const res = await t.app.inject({
       method: 'GET',
@@ -134,7 +134,7 @@ describe('manifest', () => {
     expect(cached.statusCode).toBe(304);
   });
 
-  it('esclude elementi disattivati e scaduti, include quelli futuri', async () => {
+  it('excludes disabled and expired items, includes future ones', async () => {
     const { screen, channel, slide } = await setupScreen();
     const now = Date.now();
     await editor.put(`/api/channels/${channel.id}/items`, {
@@ -150,14 +150,14 @@ describe('manifest', () => {
     expect(manifest.channels[channel.id]!.items).toHaveLength(1);
   });
 
-  it('chiave sconosciuta → 404', async () => {
+  it('unknown key → 404', async () => {
     const res = await t.app.inject({ url: '/api/player/chiave-inesistente-1234/manifest' });
     expect(res.statusCode).toBe(404);
   });
 });
 
-describe('WebSocket del player', () => {
-  it('hello → welcome con versione e ora del server; lo schermo risulta online', async () => {
+describe('player WebSocket', () => {
+  it('hello → welcome with version and server time; the screen shows as online', async () => {
     const { screen } = await setupScreen();
     const ws = await t.app.injectWS(`/api/ws/player?key=${screen.publicKey}`);
     const next = messages(ws);
@@ -172,7 +172,7 @@ describe('WebSocket del player', () => {
     ws.terminate();
   });
 
-  it('avvisa il player quando il contenuto cambia (e solo allora)', async () => {
+  it('notifies the player when the content changes (and only then)', async () => {
     const { screen, slide } = await setupScreen();
     const ws = await t.app.injectWS(`/api/ws/player?key=${screen.publicKey}`);
     const next = messages(ws);
@@ -197,7 +197,7 @@ describe('WebSocket del player', () => {
     ws.terminate();
   });
 
-  it('inoltra i comandi e segnala lo stato alla dashboard', async () => {
+  it('forwards commands and reports the status to the dashboard', async () => {
     const { screen, channel, slide } = await setupScreen();
     const ws = await t.app.injectWS(`/api/ws/player?key=${screen.publicKey}`);
     const next = messages(ws);
@@ -219,7 +219,7 @@ describe('WebSocket del player', () => {
     ws.terminate();
   });
 
-  it('rigenerare la chiave disconnette il player', async () => {
+  it('regenerating the key disconnects the player', async () => {
     const { screen } = await setupScreen();
     const ws = await t.app.injectWS(`/api/ws/player?key=${screen.publicKey}`);
     const next = messages(ws);
@@ -235,12 +235,12 @@ describe('WebSocket del player', () => {
     ).toBe(404);
   });
 
-  it('chiave sconosciuta → chiusura 4404', async () => {
+  it('unknown key → close 4404', async () => {
     const ws = await t.app.injectWS('/api/ws/player?key=chiave-inesistente-1234');
     expect(await new Promise((r) => ws.once('close', (c) => r(c)))).toBe(4404);
   });
 
-  it('notifica la dashboard quando uno schermo resta offline', async () => {
+  it('notifies the dashboard when a screen stays offline', async () => {
     const { screen } = await setupScreen();
     const adminWs = await t.app.injectWS('/api/ws/admin', { headers: { cookie: editor.cookie! } });
     const adminNext = messages(adminWs);

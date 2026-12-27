@@ -30,16 +30,16 @@ In both cases all created slides get an **import tag**, so they can be found, se
 
 Common to PDF and images:
 
-| Option             | Default                                                                  | Notes                                                                                                            |
-| ------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `tagName`          | PDF: file name without extension. Images: `Caricamento 15/11/2026 14:30` | an existing tag (autocomplete) can be chosen or a new one created; if the name already exists that tag is used   |
-| `extraTagIds`      | `[]`                                                                     | other tags to assign to all slides                                                                               |
-| `slideNamePattern` | PDF: `{name} — p. {page}`. Images: `{filename}`                          | placeholders: `{name}` (import name), `{filename}` (without extension), `{page}`, `{index}` (1, 2, 3…), `{date}` |
-| `durationMs`       | `10000`                                                                  | default duration of the created slides                                                                           |
-| `fit`              | PDF: `contain`. Images: `cover`                                          |                                                                                                                  |
-| `background`       | PDF: `#ffffff`. Images: `#000000`                                        | visible with `contain`                                                                                           |
-| `channelId`        | —                                                                        | ⏭ M3 (with channels). If set, the slides are added to the channel in import order                                |
-| `channelPosition`  | `end`                                                                    | ⏭ M3. `start` \| `end`                                                                                           |
+| Option             | Default                                                                                      | Notes                                                                                                            |
+| ------------------ | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `tagName`          | PDF: file name without extension. Images: `Upload 15/11/2026 14:30` (in the user's language) | an existing tag (autocomplete) can be chosen or a new one created; if the name already exists that tag is used   |
+| `extraTagIds`      | `[]`                                                                                         | other tags to assign to all slides                                                                               |
+| `slideNamePattern` | PDF: `{name} — p. {page}`. Images: `{filename}`                                              | placeholders: `{name}` (import name), `{filename}` (without extension), `{page}`, `{index}` (1, 2, 3…), `{date}` |
+| `durationMs`       | `10000`                                                                                      | default duration of the created slides                                                                           |
+| `fit`              | PDF: `contain`. Images: `cover`                                                              |                                                                                                                  |
+| `background`       | PDF: `#ffffff`. Images: `#000000`                                                            | visible with `contain`                                                                                           |
+| `channelId`        | —                                                                                            | ⏭ M3 (with channels). If set, the slides are added to the channel in import order                                |
+| `channelPosition`  | `end`                                                                                        | ⏭ M3. `start` \| `end`                                                                                           |
 
 PDF only:
 

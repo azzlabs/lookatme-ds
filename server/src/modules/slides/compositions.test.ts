@@ -45,8 +45,8 @@ async function created(name: string, layers: unknown[], canvas: unknown = {}) {
 const update = (id: number, name: string, layers: unknown[]) =>
   editor.put(`/api/slides/${id}`, { name, type: 'composition', config: { layers } });
 
-describe('composizioni', () => {
-  it('salva livelli con default, testo sanificato e indice dei media', async () => {
+describe('compositions', () => {
+  it('saves layers with defaults, sanitized text and media index', async () => {
     const c = await created(
       'Hall',
       [
@@ -65,7 +65,7 @@ describe('composizioni', () => {
     expect((await editor.delete(`/api/media/${imageId}`)).statusCode).toBe(409);
   });
 
-  it('indica il livello con il media sbagliato o un widget non valido', async () => {
+  it('points to the layer with the wrong media or an invalid widget', async () => {
     const res = await composition('X', [
       layer({ type: 'shape' }),
       layer({ type: 'video', mediaId: imageId }),
@@ -79,7 +79,7 @@ describe('composizioni', () => {
     expect(bad.json().error.details).toHaveProperty(['config.layers.0.content.props.color']);
   });
 
-  it('impedisce i cicli e limita la profondità', async () => {
+  it('prevents cycles and limits the depth', async () => {
     const a = await created('A', [layer({ type: 'shape' })]);
     const b = await created('B', [slideLayer(a.id)]);
     const c = await created('C', [slideLayer(b.id)]);
@@ -109,7 +109,7 @@ describe('composizioni', () => {
     expect(detail.usedBy).toEqual([{ kind: 'composition', id: b.id, name: 'B', count: 1 }]);
   });
 
-  it('render-data e manifest includono le slide annidate e i loro media e widget', async () => {
+  it('render-data and manifest include the nested slides and their media and widgets', async () => {
     const img = (
       await editor.post('/api/slides', {
         name: 'Foto',
@@ -141,7 +141,7 @@ describe('composizioni', () => {
     expect((await editor.get(`/api/slides/${inner.id}`)).json().usedBy[0].count).toBe(2);
   });
 
-  it("l'eliminazione chiede conferma e, forzata, toglie i livelli dalle composizioni", async () => {
+  it('deletion asks for confirmation and, when forced, removes the layers from compositions', async () => {
     const a = await created('A', [layer({ type: 'shape' })]);
     const b = await created('B', [slideLayer(a.id), layer({ type: 'shape' })]);
 
@@ -164,7 +164,7 @@ describe('composizioni', () => {
     ]);
   });
 
-  it('la copia mantiene le slide incluse', async () => {
+  it('the copy keeps the included slides', async () => {
     const a = await created('A', [layer({ type: 'shape' })]);
     const b = await created('B', [slideLayer(a.id)]);
     const copy = (await editor.post(`/api/slides/${b.id}/duplicate`)).json();

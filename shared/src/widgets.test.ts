@@ -11,8 +11,8 @@ import {
   WIDGET_SCHEMAS,
 } from './widgets.js';
 
-describe('widget', () => {
-  it('ogni widget ha default validi e un JSON Schema con le etichette', () => {
+describe('widgets', () => {
+  it('every widget has valid defaults and a JSON Schema with labels', () => {
     for (const id of WIDGET_IDS) {
       expect(widgetConfigSchema.safeParse(defaultWidgetConfig(id)).success).toBe(true);
       const json = z.toJSONSchema(WIDGET_SCHEMAS[id], { io: 'input' }) as {
@@ -24,7 +24,7 @@ describe('widget', () => {
     }
   });
 
-  it('una slide widget si valida come le altre', () => {
+  it('a widget slide is validated like the others', () => {
     const ok = slideInputSchema.safeParse({
       name: 'Orologio',
       type: 'widget',
@@ -39,13 +39,13 @@ describe('widget', () => {
     expect(bad.success).toBe(false);
   });
 
-  it("chiave stabile delle sorgenti, indipendente dall'ordine dei parametri", () => {
+  it('stable source key, independent of the parameter order', () => {
     expect(
       dataSourceKey({ source: 'feed', params: { url: 'https://x.it/rss', maxItems: 5 } }),
     ).toBe(dataSourceKey({ source: 'feed', params: { maxItems: 5, url: 'https://x.it/rss' } }));
   });
 
-  it('sorgente solo per i widget configurati', () => {
+  it('source only for configured widgets', () => {
     expect(widgetDataSource(defaultWidgetConfig('clock'))).toBeNull();
     expect(widgetDataSource(defaultWidgetConfig('weather'))).toBeNull();
     const w = widgetConfigSchema.parse({
@@ -66,7 +66,7 @@ describe('widget', () => {
     });
   });
 
-  it('descrive i codici meteo', () => {
+  it('describes the weather codes', () => {
     expect(weatherDescription(0)).toEqual({ label: 'weather.clear', icon: 'sun' });
     expect(weatherDescription(63).icon).toBe('rain');
     expect(weatherDescription(95).icon).toBe('storm');

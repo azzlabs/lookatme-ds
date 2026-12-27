@@ -45,8 +45,8 @@ const item = (itemId: number, slideId: number): ManifestItem => ({
   validTo: null,
 });
 
-describe('id virtuali', () => {
-  it('sono negativi e reversibili', () => {
+describe('virtual ids', () => {
+  it('are negative and reversible', () => {
     expect(virtualId(12, 0)).toBe(-12001);
     expect(virtualId(12, 4)).toBe(-12005);
     expect(realId(virtualId(12, 4))).toBe(12);
@@ -67,7 +67,7 @@ describe('expandItems', () => {
         ? { data: d, fetchedAt: 0, error: null }
         : undefined;
 
-  it('espande WordPress in modalità articolo: un elemento per articolo', () => {
+  it('expands WordPress in post mode: one item per post', () => {
     const config = wpConfig({ mode: 'article', count: 5 });
     const slides: Record<number, RenderSlideDto> = {
       5: { id: 5, type: 'widget', config },
@@ -86,14 +86,14 @@ describe('expandItems', () => {
     expect(out.slides[6]).toBe(slides[6]);
   });
 
-  it('in modalità immagine con "salta" esclude gli articoli senza immagine', () => {
+  it('in image mode with "skip" excludes posts without an image', () => {
     const config = wpConfig({ mode: 'image', fallback: 'skip' });
     const slides = { 5: { id: 5, type: 'widget', config } as RenderSlideDto };
     const out = expandItems([item(1, 5)], slides, getter(config, data));
     expect(out.items).toHaveLength(2);
   });
 
-  it("senza dati o in modalità elenco l'elemento resta com'è", () => {
+  it('without data or in list mode the item stays as it is', () => {
     const list = wpConfig({ mode: 'list' });
     const items = [item(1, 5)];
     const slides = { 5: { id: 5, type: 'widget', config: list } as RenderSlideDto };
@@ -103,7 +103,7 @@ describe('expandItems', () => {
     expect(expandItems(items, slides2, () => undefined).items).toBe(items);
   });
 
-  it('elenca le sorgenti dati senza duplicati', () => {
+  it('lists the data sources without duplicates', () => {
     const config = wpConfig({});
     const refs = dataSourcesFor([
       { id: 1, type: 'widget', config },
@@ -115,15 +115,15 @@ describe('expandItems', () => {
   });
 });
 
-describe('utilità di impaginazione', () => {
-  it('fitFont rispetta il limite più stretto', () => {
+describe('layout utilities', () => {
+  it('fitFont respects the tightest limit', () => {
     expect(fitFont(0, 100, 0.5, 5)).toBe(0);
     expect(fitFont(1000, 100, 0.5, 5)).toBe(50);
     expect(fitFont(100, 1000, 0.5, 10)).toBeCloseTo(100 / 5.6);
     expect(fitFont(1000, 100, 0.5, 5, 2)).toBe(100);
   });
 
-  it('formatWidgetDate usa il fuso e la maiuscola iniziale', () => {
+  it('formatWidgetDate uses the time zone and an initial capital', () => {
     const ms = Date.parse('2026-11-15T23:30:00Z');
     expect(formatWidgetDate(ms, 'Europe/Rome', 'long')).toBe('Monday 16 November');
     expect(formatWidgetDate(ms, 'UTC', 'short')).toBe('15/11/2026');
@@ -140,7 +140,7 @@ describe('utilità di impaginazione', () => {
     }
   });
 
-  it('wordpressPosts limita il numero di articoli', () => {
+  it('wordpressPosts limits the number of posts', () => {
     const config = wpConfig({ count: 2 }) as Extract<WidgetConfig, { widget: 'wordpress' }>;
     expect(
       wordpressPosts(config.props, {

@@ -21,13 +21,13 @@ const video = (playUntilEnd: boolean) => ({
   defaultDurationMs: 10_000,
 });
 
-describe('canali', () => {
-  it('crea slug leggibili', () => {
+describe('channels', () => {
+  it('creates readable slugs', () => {
     expect(slugify('  Menù Colazione! 2026 ')).toBe('menu-colazione-2026');
     expect(slugify('---')).toBe('');
   });
 
-  it('applica i default del layout slideshow', () => {
+  it('applies the slideshow layout defaults', () => {
     const c = channelInputSchema.parse({ name: 'Hall', slug: 'hall', layout: 'slideshow' });
     expect(c).toMatchObject({
       background: '#000000',
@@ -38,7 +38,7 @@ describe('canali', () => {
     ).toBe(false);
   });
 
-  it('calcola la durata effettiva', () => {
+  it('computes the effective duration', () => {
     expect(effectiveDurationMs({ durationMs: 5000 }, video(true), 30_000)).toBe(5000);
     expect(effectiveDurationMs({ durationMs: null }, video(true), 30_000)).toBe(30_000);
     expect(effectiveDurationMs({ durationMs: null }, video(true), null)).toBe(10_000);
@@ -47,7 +47,7 @@ describe('canali', () => {
     expect(playsUntilEnd({ durationMs: 3000 }, video(true))).toBe(false);
   });
 
-  it('valuta la finestra di validità (fine esclusa)', () => {
+  it('evaluates the validity window (end excluded)', () => {
     const item = { validFrom: 1000, validTo: 2000 };
     expect(isItemValidAt(item, 999)).toBe(false);
     expect(isItemValidAt(item, 1000)).toBe(true);

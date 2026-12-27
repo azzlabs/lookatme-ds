@@ -33,13 +33,13 @@ const rule = (p: Partial<ScheduleRule>): ScheduleRule => ({
 
 // 16/11/2026 is a Monday.
 describe('resolveChannel', () => {
-  it('senza regole: canale predefinito, ricontrollo a mezzanotte', () => {
+  it('no rules: default channel, recheck at midnight', () => {
     const r = resolveChannel(at('2026-11-16T10:00'), TZ, [], 1);
     expect(r).toEqual({ channelId: 1, scheduleId: null, until: at('2026-11-17T00:00') });
     expect(resolveChannel(at('2026-11-16T10:00'), TZ, [], null).channelId).toBeNull();
   });
 
-  it('fascia oraria nei giorni feriali: inizio incluso, fine esclusa', () => {
+  it('time window on weekdays: start included, end excluded', () => {
     const colazione = rule({
       channelId: 2,
       daysOfWeek: WEEKDAYS_MASK,
@@ -61,17 +61,17 @@ describe('resolveChannel', () => {
     expect(resolveChannel(at('2026-11-21T08:00'), TZ, rules, 1).channelId).toBe(1);
   });
 
-  it('la parte dopo mezzanotte appartiene al giorno di inizio', () => {
+  it('the part after midnight belongs to the start day', () => {
     // Fridays only, 22:00–06:00.
-    const notte = rule({ channelId: 3, daysOfWeek: 1 << 4, startTime: '22:00', endTime: '06:00' });
-    const rules = [notte];
+    const night = rule({ channelId: 3, daysOfWeek: 1 << 4, startTime: '22:00', endTime: '06:00' });
+    const rules = [night];
     expect(resolveChannel(at('2026-11-20T23:00'), TZ, rules, 1).channelId).toBe(3); // Friday evening
-    const sabatoNotte = resolveChannel(at('2026-11-21T02:00'), TZ, rules, 1); // early Saturday morning
-    expect(sabatoNotte).toMatchObject({ channelId: 3, until: at('2026-11-21T06:00') });
+    const saturdayNight = resolveChannel(at('2026-11-21T02:00'), TZ, rules, 1); // early Saturday morning
+    expect(saturdayNight).toMatchObject({ channelId: 3, until: at('2026-11-21T06:00') });
     expect(resolveChannel(at('2026-11-22T02:00'), TZ, rules, 1).channelId).toBe(1); // Sunday: Saturday is not among the days
   });
 
-  it('il periodo di validità si controlla sul giorno di inizio (estremi inclusi)', () => {
+  it('the validity period is checked on the start day (bounds included)', () => {
     const promo = rule({
       channelId: 4,
       startDate: '2026-11-27',
@@ -86,7 +86,7 @@ describe('resolveChannel', () => {
     expect(resolveChannel(at('2026-11-30T21:00'), TZ, [promo], 1).channelId).toBe(1);
   });
 
-  it('precedenza: priorità, poi modifica più recente, poi id', () => {
+  it('precedence: priority, then most recent change, then id', () => {
     const base = rule({ channelId: 5, priority: 10 });
     const alta = rule({ channelId: 6, priority: 50, startTime: '09:00', endTime: '12:00' });
     expect(resolveChannel(at('2026-11-16T10:00'), TZ, [base, alta], 1).channelId).toBe(6);
@@ -99,14 +99,14 @@ describe('resolveChannel', () => {
     expect(resolveChannel(at('2026-11-16T10:00'), TZ, [a, b, c], 1).channelId).toBe(9);
   });
 
-  it('ignora le regole disattivate', () => {
+  it('ignores disabled rules', () => {
     expect(
       resolveChannel(at('2026-11-16T10:00'), TZ, [rule({ channelId: 2, isEnabled: false })], 1)
         .channelId,
     ).toBe(1);
   });
 
-  it("passaggio all'ora legale: l'orario che non esiste slitta avanti di un'ora", () => {
+  it("switch to summer time: the time that doesn't exist moves forward by one hour", () => {
     // 29/03/2026: at 02:00 clocks go forward to 03:00.
     const r = rule({ channelId: 2, startTime: '02:30', endTime: '05:00' });
     const before = resolveChannel(at('2026-03-29T01:00'), TZ, [r], 1);
@@ -115,7 +115,7 @@ describe('resolveChannel', () => {
     expect(resolveChannel(Date.parse('2026-03-29T01:45:00Z'), TZ, [r], 1).channelId).toBe(2);
   });
 
-  it("passaggio all'ora solare: la fascia dura un'ora in più", () => {
+  it('switch to winter time: the window lasts one hour longer', () => {
     // 25/10/2026: at 03:00 clocks go back to 02:00.
     const r = rule({ channelId: 2, startTime: '01:00', endTime: '04:00' });
     const segs = computeTimeline(at('2026-10-25T00:00'), at('2026-10-25T06:00'), TZ, [r], 1);
@@ -124,8 +124,8 @@ describe('resolveChannel', () => {
   });
 });
 
-describe('timeline e regole coperte', () => {
-  it('una settimana: segmenti uniti e senza buchi', () => {
+describe('timeline and covered rules', () => {
+  it('one week: merged segments without gaps', () => {
     const r = rule({
       channelId: 2,
       daysOfWeek: WEEKDAYS_MASK,
@@ -141,12 +141,12 @@ describe('timeline e regole coperte', () => {
     expect(segs.filter((s) => s.channelId === 2)).toHaveLength(5);
   });
 
-  it('segnala le regole che non vanno mai in onda', () => {
-    const sempre = rule({ channelId: 2, priority: 10 });
+  it('reports the rules that never go on air', () => {
+    const always = rule({ channelId: 2, priority: 10 });
     const coperta = rule({ channelId: 3, priority: 1, startTime: '08:00', endTime: '09:00' });
     const futura = rule({ channelId: 4, startDate: '2027-06-01' });
     const ids = shadowedRules(at('2026-11-16T00:00'), at('2026-11-30T00:00'), TZ, [
-      sempre,
+      always,
       coperta,
       futura,
     ]);
@@ -154,20 +154,20 @@ describe('timeline e regole coperte', () => {
   });
 });
 
-describe('calendario', () => {
-  it('tratti di una regola in un giorno, comprese le code della notte prima', async () => {
+describe('calendar', () => {
+  it('spans of a rule in a day, including the tails of the previous night', async () => {
     const { ruleSegmentsOnDay, addDays, weekdayOf } = await import('./schedule.js');
-    const notte = rule({ daysOfWeek: 1 << 4, startTime: '22:00', endTime: '06:00' }); // Friday
-    expect(ruleSegmentsOnDay(notte, '2026-11-20')).toEqual([{ start: 1320, end: 1440 }]);
-    expect(ruleSegmentsOnDay(notte, '2026-11-21')).toEqual([{ start: 0, end: 360 }]);
-    expect(ruleSegmentsOnDay(notte, '2026-11-22')).toEqual([]);
+    const night = rule({ daysOfWeek: 1 << 4, startTime: '22:00', endTime: '06:00' }); // Friday
+    expect(ruleSegmentsOnDay(night, '2026-11-20')).toEqual([{ start: 1320, end: 1440 }]);
+    expect(ruleSegmentsOnDay(night, '2026-11-21')).toEqual([{ start: 0, end: 360 }]);
+    expect(ruleSegmentsOnDay(night, '2026-11-22')).toEqual([]);
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(weekdayOf('2026-11-16')).toBe(1);
   });
 });
 
-describe('utilità', () => {
-  it('stato rispetto a oggi', () => {
+describe('utilities', () => {
+  it('state relative to today', () => {
     expect(scheduleState({ startDate: null, endDate: '2026-11-15' }, '2026-11-16')).toBe('expired');
     expect(scheduleState({ startDate: '2026-12-01', endDate: null }, '2026-11-16')).toBe('future');
     expect(scheduleState({ startDate: '2026-11-16', endDate: '2026-11-16' }, '2026-11-16')).toBe(
@@ -175,16 +175,16 @@ describe('utilità', () => {
     );
   });
 
-  it('descrive i giorni', () => {
-    const it_ = createTranslator('it');
-    const en = createTranslator('en');
-    expect(describeDays(127, it_)).toBe('Tutti i giorni');
-    expect(describeDays(WEEKDAYS_MASK, it_)).toBe('Dal lunedì al venerdì');
-    expect(describeDays(1 | 4 | 64, it_)).toBe('lun, mer, dom');
-    expect(describeDays(1 | 4 | 64, en)).toBe('Mon, Wed, Sun');
+  it('describes the days', () => {
+    const tIt = createTranslator('it');
+    const tEn = createTranslator('en');
+    expect(describeDays(127, tIt)).toBe('Tutti i giorni');
+    expect(describeDays(WEEKDAYS_MASK, tIt)).toBe('Dal lunedì al venerdì');
+    expect(describeDays(1 | 4 | 64, tIt)).toBe('lun, mer, dom');
+    expect(describeDays(1 | 4 | 64, tEn)).toBe('Mon, Wed, Sun');
   });
 
-  it('valida le regole', () => {
+  it('validates the rules', () => {
     expect(scheduleInputSchema.safeParse({ channelId: 1, startTime: '25:00' }).success).toBe(false);
     expect(scheduleInputSchema.safeParse({ channelId: 1, daysOfWeek: 0 }).success).toBe(false);
     expect(

@@ -41,7 +41,7 @@ export type CounterCallsQuery = z.output<typeof counterCallsQuerySchema>;
 export interface CounterCallDto {
   id: number;
   number: number;
-  /** Label of whoever called (e.g. "Sportello 2"). */
+  /** Label of whoever called (e.g. "Desk 2"). */
   label: string;
   at: number;
 }

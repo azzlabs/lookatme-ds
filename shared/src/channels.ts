@@ -96,7 +96,7 @@ export const slugSchema = z
   .max(60)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'validation.slugFormat');
 
-/** "Menù Colazione!" → "menu-colazione". */
+/** "Café Menu!" → "cafe-menu". */
 export function slugify(text: string): string {
   return text
     .normalize('NFD')

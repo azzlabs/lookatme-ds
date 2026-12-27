@@ -4,21 +4,21 @@ import { slideInputSchema, formatDuration } from './slides.js';
 import { tagColor, TAG_PALETTE } from './tags.js';
 
 describe('parsePageRanges', () => {
-  it('tutte le pagine se vuoto', () => {
+  it('all pages if empty', () => {
     expect(parsePageRanges('', 3)).toEqual([1, 2, 3]);
   });
-  it('intervalli e singole pagine, ordinate e senza duplicati', () => {
+  it('ranges and single pages, sorted and without duplicates', () => {
     expect(parsePageRanges('8, 1-3, 2, 10-12', 11)).toEqual([1, 2, 3, 8, 10, 11]);
   });
-  it('rifiuta intervalli non validi', () => {
+  it('rejects invalid ranges', () => {
     expect(() => parsePageRanges('3-1', 5)).toThrow();
     expect(() => parsePageRanges('a', 5)).toThrow();
     expect(() => parsePageRanges('9-10', 5)).toThrow(/No valid pages/);
   });
 });
 
-describe('nomi', () => {
-  it('compone il nome della slide dal modello', () => {
+describe('names', () => {
+  it('builds the slide name from the pattern', () => {
     expect(
       formatSlideName('{name} — p. {page}', {
         name: 'Listino',
@@ -31,7 +31,7 @@ describe('nomi', () => {
       'X',
     );
   });
-  it("toglie l'estensione e ordina in modo naturale", () => {
+  it('strips the extension and sorts naturally', () => {
     expect(stripExtension('foto.vacanze.JPG')).toBe('foto.vacanze');
     expect(['img10.jpg', 'img2.jpg', 'Img1.jpg'].sort(naturalCompare)).toEqual([
       'Img1.jpg',
@@ -41,8 +41,8 @@ describe('nomi', () => {
   });
 });
 
-describe('slide', () => {
-  it('valida la config in base al tipo e applica i default', () => {
+describe('slides', () => {
+  it('validates the config by type and applies the defaults', () => {
     const parsed = slideInputSchema.parse({ name: 'A', type: 'image', config: { mediaId: 3 } });
     expect(parsed).toMatchObject({
       defaultDurationMs: 10_000,
@@ -57,7 +57,7 @@ describe('slide', () => {
       }).success,
     ).toBe(false);
   });
-  it('formatta le durate', () => {
+  it('formats durations', () => {
     expect(formatDuration(10_000, 'en')).toBe('10 s');
     expect(formatDuration(7_500, 'en')).toBe('7.5 s');
     expect(formatDuration(7_500, 'it')).toBe('7,5 s');
@@ -67,7 +67,7 @@ describe('slide', () => {
 });
 
 describe('tagColor', () => {
-  it('usa il colore impostato o uno stabile della palette', () => {
+  it('uses the set color or a stable one from the palette', () => {
     expect(tagColor('x', '#123456')).toBe('#123456');
     expect(tagColor('Listino')).toBe(tagColor('listino'));
     expect(TAG_PALETTE).toContain(tagColor('Listino'));

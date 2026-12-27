@@ -9,7 +9,7 @@ import { CounterConnection } from './connection.js';
 
 /**
  * Operator page of a counter (see specs/14-counters.md#operator-page--calltoken):
- * `/call/<token>`. First you set the label (e.g. "Sportello 2"), saved on the device;
+ * `/call/<token>`. First you set the label (e.g. "Desk 2"), saved on the device;
  * then there is only the button to call the next number and, below, the one to go back.
  */
 const token = decodeURIComponent(location.pathname.split('/')[2] ?? '');

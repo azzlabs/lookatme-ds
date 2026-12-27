@@ -12,14 +12,14 @@ const item = (itemId: number, extra: Partial<ManifestItem> = {}): ManifestItem =
   ...extra,
 });
 
-describe('sequenza delle slide', () => {
-  it('filtra per validità e slide disponibili', () => {
+describe('slide sequence', () => {
+  it('filters by validity and available slides', () => {
     const items = [item(1), item(2, { validFrom: 500 }), item(3, { validTo: 100 }), item(4)];
     expect(playableItems(items, 200, (id) => id !== 4).map((i) => i.itemId)).toEqual([1]);
     expect(playableItems(items, 600, () => true).map((i) => i.itemId)).toEqual([1, 2, 4]);
   });
 
-  it("ordine sequenziale con ritorno all'inizio e indietro", () => {
+  it('sequential order with wrap-around and going back', () => {
     const s = new Sequencer('sequential');
     const items = [item(1), item(2), item(3)];
     expect(s.next(items, null)?.itemId).toBe(1);
@@ -29,7 +29,7 @@ describe('sequenza delle slide', () => {
     expect(s.prev(items, 1)?.itemId).toBe(3);
   });
 
-  it('ordine casuale: ogni slide una volta per giro, mai due volte di fila', () => {
+  it('shuffle: each slide once per loop, never twice in a row', () => {
     let seed = 7;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const s = new Sequencer('shuffle', random);

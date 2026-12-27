@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { htmlToText, sanitizeHtml } from './html.js';
 
 describe('sanitizeHtml', () => {
-  it('tiene la formattazione ammessa e normalizza le varianti', () => {
+  it('keeps allowed formatting and normalizes variants', () => {
     expect(sanitizeHtml('<p><strong>Ciao</strong> <em>a</em> <u>tutti</u><br/></p>')).toBe(
       '<p><b>Ciao</b> <i>a</i> <u>tutti</u><br></p>',
     );
@@ -11,20 +11,20 @@ describe('sanitizeHtml', () => {
     );
   });
 
-  it('toglie attributi, eventi e stili', () => {
+  it('removes attributes, events and styles', () => {
     expect(sanitizeHtml('<b onclick="x()" style="color:red">a</b>')).toBe('<b>a</b>');
     expect(sanitizeHtml('<div class="x" id="y">a</div>')).toBe('<div>a</div>');
     expect(sanitizeHtml('<img src=x onerror=alert(1)>ok')).toBe('ok');
     expect(sanitizeHtml('<span style="font-weight:bold">a</span>')).toBe('a');
   });
 
-  it('scarta script e stili con il loro contenuto', () => {
+  it('drops scripts and styles with their content', () => {
     expect(sanitizeHtml('a<script>alert(1)</script>b')).toBe('ab');
     expect(sanitizeHtml('a<style>*{}</style>b<svg><script>x</script></svg>c')).toBe('abc');
     expect(sanitizeHtml('a<SCRIPT src=x></SCRIPT>b')).toBe('ab');
   });
 
-  it('ammette solo link http(s) e mailto', () => {
+  it('allows only http(s) and mailto links', () => {
     expect(sanitizeHtml('<a href="https://example.com/?a=1&amp;b=2">x</a>')).toBe(
       '<a href="https://example.com/?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">x</a>',
     );
@@ -40,7 +40,7 @@ describe('sanitizeHtml', () => {
     );
   });
 
-  it('il testo è sempre escapato, anche con tag malformati', () => {
+  it('text is always escaped, even with malformed tags', () => {
     expect(sanitizeHtml('1 < 2 > 0')).toBe('1 &lt; 2 &gt; 0');
     expect(sanitizeHtml('<<b>x</b>')).toBe('&lt;<b>x</b>');
     expect(sanitizeHtml('<b title="a>b">x</b>')).toBe('<b>x</b>');
@@ -53,7 +53,7 @@ describe('sanitizeHtml', () => {
     );
   });
 
-  it('chiude i tag aperti e ignora le chiusure orfane', () => {
+  it('closes open tags and ignores orphan closing tags', () => {
     expect(sanitizeHtml('<b><i>x')).toBe('<b><i>x</i></b>');
     expect(sanitizeHtml('x</b></div>')).toBe('x');
     expect(sanitizeHtml('<b><i>x</b>y')).toBe('<b><i>x</i></b>y');

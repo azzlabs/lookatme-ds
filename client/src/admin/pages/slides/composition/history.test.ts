@@ -4,8 +4,8 @@ import { HISTORY_LIMIT, historyReducer, initHistory, type History } from './hist
 const set = (h: History<number>, v: number, extra = {}) =>
   historyReducer(h, { type: 'set', update: () => v, ...extra });
 
-describe('cronologia', () => {
-  it('annulla e ripeti', () => {
+describe('history', () => {
+  it('undo and redo', () => {
     let h = initHistory(0);
     h = set(h, 1);
     h = set(h, 2);
@@ -19,7 +19,7 @@ describe('cronologia', () => {
     expect(h.past).toEqual([0, 1]);
   });
 
-  it('un gesto è un solo passo', () => {
+  it('a gesture is a single step', () => {
     let h = initHistory(0);
     h = historyReducer(h, { type: 'begin' });
     for (let i = 1; i <= 20; i++) h = set(h, i, { transient: true });
@@ -32,7 +32,7 @@ describe('cronologia', () => {
     expect(h.past).toEqual([0]);
   });
 
-  it('fonde le modifiche ravvicinate con la stessa chiave', () => {
+  it('merges close-together changes with the same key', () => {
     let h = initHistory(0);
     h = set(h, 1, { mergeKey: 'x', at: 1000 });
     h = set(h, 12, { mergeKey: 'x', at: 1500 });
@@ -43,7 +43,7 @@ describe('cronologia', () => {
     expect(h.past).toEqual([0, 123, 9]);
   });
 
-  it('tiene al massimo le ultime versioni', () => {
+  it('keeps at most the latest versions', () => {
     let h = initHistory(0);
     for (let i = 1; i <= HISTORY_LIMIT + 20; i++) h = set(h, i);
     expect(h.past).toHaveLength(HISTORY_LIMIT);

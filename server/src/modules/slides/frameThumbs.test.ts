@@ -49,8 +49,8 @@ async function waitThumb(id: number, until: (thumb: string | null) => boolean) {
   throw new Error('miniatura non aggiornata');
 }
 
-describe('miniature delle pagine web', () => {
-  it("legge l'immagine di anteprima della pagina in qualsiasi ordine di attributi", () => {
+describe('web page thumbnails', () => {
+  it("reads the page's preview image with attributes in any order", () => {
     expect(previewImageOf(pages['https://news.example/']!, 'https://news.example/')).toBe(
       'https://news.example/img/cover.png',
     );
@@ -69,7 +69,7 @@ describe('miniature delle pagine web', () => {
     expect(previewImageOf('<p>nulla</p>', 'https://x.example/')).toBeNull();
   });
 
-  it("si genera al salvataggio e si toglie quando l'indirizzo cambia", async () => {
+  it('is generated on save and removed when the address changes', async () => {
     const res = await editor.post('/api/slides', {
       name: 'Notizie',
       type: 'frame',

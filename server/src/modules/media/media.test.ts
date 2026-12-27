@@ -25,7 +25,7 @@ const SVG = Buffer.from(
 );
 
 describe('upload', () => {
-  it('salva il file, legge le dimensioni e crea la thumbnail', async () => {
+  it('saves the file, reads the dimensions and creates the thumbnail', async () => {
     const res = await editor.upload('/api/media', [
       { filename: 'Foto Vacanze.png', content: await makePng(800, 600) },
     ]);
@@ -52,7 +52,7 @@ describe('upload', () => {
     expect(thumb.headers['content-type']).toBe('image/webp');
   });
 
-  it('supporta le richieste Range (necessarie per i video)', async () => {
+  it('supports Range requests (needed for videos)', async () => {
     const [m] = (
       await editor.upload('/api/media', [{ filename: 'a.png', content: await makePng() }])
     ).json();
@@ -61,7 +61,7 @@ describe('upload', () => {
     expect(res.rawPayload.length).toBe(10);
   });
 
-  it("riconosce il tipo dal contenuto, non dall'estensione", async () => {
+  it('detects the type from the content, not from the extension', async () => {
     const fake = await editor.upload('/api/media', [
       { filename: 'virus.png', content: Buffer.from('MZ questo non è un png') },
     ]);
@@ -72,7 +72,7 @@ describe('upload', () => {
     expect(renamed.json()[0]).toMatchObject({ mime: 'image/png' });
   });
 
-  it('accetta SVG e li serve con una CSP che blocca gli script', async () => {
+  it('accepts SVGs and serves them with a CSP that blocks scripts', async () => {
     const [m] = (
       await editor.upload('/api/media', [{ filename: 'logo.svg', content: SVG }])
     ).json();
@@ -81,14 +81,14 @@ describe('upload', () => {
     expect(file.headers['content-security-policy']).toContain("default-src 'none'");
   });
 
-  it('non salva due volte lo stesso file', async () => {
+  it("doesn't store the same file twice", async () => {
     const png = await makePng(10, 10);
     const [a] = (await editor.upload('/api/media', [{ filename: 'a.png', content: png }])).json();
     const [b] = (await editor.upload('/api/media', [{ filename: 'b.png', content: png }])).json();
     expect(b).toMatchObject({ id: a.id, duplicate: true });
   });
 
-  it('i viewer non possono caricare', async () => {
+  it("viewers can't upload", async () => {
     await createUser(t.db, { email: 'v@example.com', role: 'viewer' });
     const viewer = new TestClient(t.app);
     await viewer.login('v@example.com');
@@ -99,8 +99,8 @@ describe('upload', () => {
   });
 });
 
-describe('lista, modifica ed eliminazione', () => {
-  it('filtra per tipo e ricerca, rinomina', async () => {
+describe('list, edit and delete', () => {
+  it('filters by type and search, renames', async () => {
     await editor.upload('/api/media', [
       { filename: 'Città.png', content: await makePng(10, 10, '#ff0000') },
       { filename: 'Mare.png', content: await makePng(10, 10, '#00ff00') },
@@ -114,7 +114,7 @@ describe('lista, modifica ed eliminazione', () => {
     expect((await editor.get('/api/media?q=roma')).json().total).toBe(1);
   });
 
-  it('non elimina un media usato da una slide', async () => {
+  it("doesn't delete a media item used by a slide", async () => {
     const [m] = (
       await editor.upload('/api/media', [{ filename: 'a.png', content: await makePng() }])
     ).json();
@@ -127,7 +127,7 @@ describe('lista, modifica ed eliminazione', () => {
     expect((await editor.get('/api/media?inUse=true')).json().total).toBe(1);
   });
 
-  it('eliminazione in blocco saltando i media in uso e rimuovendo i file', async () => {
+  it('bulk deletion skipping media in use and removing the files', async () => {
     const files = await Promise.all([1, 2, 3].map((i) => makePng(10 + i, 10)));
     const uploaded = (
       await editor.upload(

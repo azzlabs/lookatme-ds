@@ -40,8 +40,8 @@ async function finish(id: number) {
   return (await editor.get(`/api/imports/${id}`)).json();
 }
 
-describe('importazione di immagini', () => {
-  it('crea una slide per immagine, in ordine naturale, con il tag', async () => {
+describe('image import', () => {
+  it('creates one slide per image, in natural order, with the tag', async () => {
     const imp = await createImport('images', 'Vetrina', { durationMs: 8000, fit: 'contain' });
     const pngs = await Promise.all([1, 2, 3].map((i) => makePng(20 * i, 20)));
     await editor.upload(`/api/imports/${imp.id}/files`, [
@@ -74,7 +74,7 @@ describe('importazione di immagini', () => {
     });
   });
 
-  it("rispetta l'ordine scelto e rifiuta i file che non sono immagini", async () => {
+  it('follows the chosen order and rejects files that are not images', async () => {
     const imp = await createImport('images', 'Ordine');
     const bad = await editor.upload(`/api/imports/${imp.id}/files`, [
       { filename: 'doc.pdf', content: await makePdf([[100, 100]]) },
@@ -93,8 +93,8 @@ describe('importazione di immagini', () => {
   });
 });
 
-describe('importazione PDF', () => {
-  it('converte le pagine scelte in slide immagine adattate al riquadro', async () => {
+describe('PDF import', () => {
+  it('converts the chosen pages to image slides fitted to the box', async () => {
     const imp = await createImport('pdf', 'Listino', {
       slideNamePattern: '{name} — p. {page}',
       pdf: { pages: '1, 3' },
@@ -131,7 +131,7 @@ describe('importazione PDF', () => {
     expect(media.items[1].width).toBeLessThan(800);
   }, 30_000);
 
-  it('fallisce con un messaggio chiaro se il PDF è danneggiato o le pagine non esistono', async () => {
+  it("fails with a clear message if the PDF is damaged or the pages don't exist", async () => {
     const imp = await createImport('pdf', 'Rotto', { pdf: { pages: '5-6' } });
     await editor.upload(`/api/imports/${imp.id}/files`, [
       { filename: 'x.pdf', content: await makePdf([[100, 100]]) },
@@ -145,7 +145,7 @@ describe('importazione PDF', () => {
     });
   }, 30_000);
 
-  it('accetta un solo file PDF', async () => {
+  it('accepts a single PDF file', async () => {
     const imp = await createImport('pdf', 'Due');
     const notPdf = await editor.upload(`/api/imports/${imp.id}/files`, [
       { filename: 'a.pdf', content: await makePng() },
@@ -154,15 +154,15 @@ describe('importazione PDF', () => {
   });
 });
 
-describe('annullamento ed eliminazione', () => {
-  it('annulla durante il caricamento', async () => {
+describe('cancellation and deletion', () => {
+  it('cancels during the upload', async () => {
     const imp = await createImport('images', 'Annullata');
     const res = await editor.post(`/api/imports/${imp.id}/cancel`);
     expect(res.json().status).toBe('cancelled');
     expect((await editor.post(`/api/imports/${imp.id}/start`)).statusCode).toBe(409);
   });
 
-  it("elimina l'importazione con slide e media creati", async () => {
+  it('deletes the import with the created slides and media', async () => {
     const imp = await createImport('images', 'Da eliminare');
     await editor.upload(`/api/imports/${imp.id}/files`, [
       { filename: 'a.png', content: await makePng(33, 33) },
@@ -178,8 +178,8 @@ describe('annullamento ed eliminazione', () => {
   });
 });
 
-describe('ripresa dopo un riavvio', () => {
-  it("riprende un'importazione rimasta in coda", async () => {
+describe('resuming after a restart', () => {
+  it('resumes an import left in the queue', async () => {
     const imp = await createImport('images', 'Ripresa');
     await editor.upload(`/api/imports/${imp.id}/files`, [
       { filename: 'a.png', content: await makePng(44, 44) },
@@ -203,8 +203,8 @@ describe('ripresa dopo un riavvio', () => {
   });
 });
 
-describe('aggiunta al canale', () => {
-  it("aggiunge le slide in cima al canale nell'ordine dell'importazione", async () => {
+describe('adding to a channel', () => {
+  it('adds the slides at the start of the channel in import order', async () => {
     const [m] = (
       await editor.upload('/api/media', [{ filename: 'x.png', content: await makePng(5, 5) }])
     ).json();

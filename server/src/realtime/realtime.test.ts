@@ -20,13 +20,13 @@ const nextMessage = (ws: WebSocket) =>
 const closed = (ws: WebSocket) =>
   new Promise<number>((resolve) => ws.once('close', (code) => resolve(code)));
 
-describe('WebSocket della dashboard', () => {
-  it('rifiuta le connessioni senza sessione', async () => {
+describe('dashboard WebSocket', () => {
+  it('rejects connections without a session', async () => {
     const ws = await t.app.injectWS('/api/ws/admin');
     expect(await closed(ws)).toBe(4401);
   });
 
-  it('notifica le modifiche ai dati', async () => {
+  it('notifies data changes', async () => {
     const ws = await t.app.injectWS('/api/ws/admin', { headers: { cookie: editor.cookie! } });
     const msg = nextMessage(ws);
     await editor.post('/api/tags', { name: 'Promo' });
@@ -34,7 +34,7 @@ describe('WebSocket della dashboard', () => {
     ws.terminate();
   });
 
-  it('chiude la connessione al logout', async () => {
+  it('closes the connection on logout', async () => {
     const ws = await t.app.injectWS('/api/ws/admin', { headers: { cookie: editor.cookie! } });
     const code = closed(ws);
     await editor.post('/api/auth/logout');

@@ -39,7 +39,7 @@ Permissions: **V** = viewer, **E** = editor, **A** = admin. Each role includes t
 | ------------- | --------------------------------------------- | --------------------------------------------------------------------- |
 | `page`        | `1`                                           | from 1                                                                |
 | `pageSize`    | `25`                                          | allowed values 10, 25, 50, 100                                        |
-| `q`           | `promo natale`                                | text search, case- and accent-insensitive, on the fields listed below |
+| `q`           | `christmas promo`                             | text search, case- and accent-insensitive, on the fields listed below |
 | `sort`        | `updatedAt`                                   | only the fields allowed for that list; otherwise `400`                |
 | `order`       | `desc`                                        | `asc` \| `desc`                                                       |
 | filters       | `type=image,video`                            | named parameters; multiple values separated by commas (= OR)          |
@@ -73,7 +73,7 @@ Bulk actions work on a **selection**, which can be:
 
 ```jsonc
 { "ids": [4, 8, 15] }                                  // items ticked by hand
-{ "filter": { "q": "natale", "tags": [3], "type": ["image"] } }  // "all 132 results"
+{ "filter": { "q": "christmas", "tags": [3], "type": ["image"] } }  // "all 132 results"
 { "filter": { ... }, "excludeIds": [8] }               // all results except a few
 ```
 
@@ -82,7 +82,10 @@ The filter has the same fields as the corresponding list. The server resolves th
 Response:
 
 ```json
-{ "affected": 130, "skipped": [{ "id": 21, "reason": "Usata nella composizione \"Home\"" }] }
+{
+  "affected": 130,
+  "skipped": [{ "id": 21, "reason": "\"Home\" is used in a channel or in a composition" }]
+}
 ```
 
 Limit: 5000 items per request. Each bulk action produces a single activity log row with the action and the affected ids.
@@ -159,18 +162,18 @@ Media URLs are public but unguessable (UUIDs): the player loads them without a s
 }
 ```
 
-| `action.type`           | Parameters                                            | Effect                                                                                                     |
-| ----------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `addTags`               | `tagIds` and/or `newTags` (names, created if missing) | adds the tags                                                                                              |
-| `removeTags`            | `tagIds`                                              | removes the tags                                                                                           |
-| `setTags`               | `tagIds`, `newTags`                                   | replaces all tags                                                                                          |
-| `addToChannel`          | `channelId`, `position: start\|end`, `durationMs?`    | adds the slides to the channel in the list's current order                                                 |
-| `removeFromChannel`     | `channelId`                                           | removes the slides from that channel                                                                       |
-| `removeFromAllChannels` | —                                                     | removes the slides from all channels                                                                       |
-| `setDefaultDuration`    | `durationMs`                                          | sets the slides' default duration                                                                          |
-| `setDisplay`            | `fit?`, `background?`, `position?`                    | changes the fit (`image` and `video` slides only; the others are skipped)                                  |
-| `duplicate`             | `suffix?` (default " (copia)")                        | duplicates the slides with their tags                                                                      |
-| `delete`                | `force?`                                              | deletes; with `force` removes them from channels first; slides included in compositions are always skipped |
+| `action.type`           | Parameters                                                                        | Effect                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `addTags`               | `tagIds` and/or `newTags` (names, created if missing)                             | adds the tags                                                                                              |
+| `removeTags`            | `tagIds`                                                                          | removes the tags                                                                                           |
+| `setTags`               | `tagIds`, `newTags`                                                               | replaces all tags                                                                                          |
+| `addToChannel`          | `channelId`, `position: start\|end`, `durationMs?`                                | adds the slides to the channel in the list's current order                                                 |
+| `removeFromChannel`     | `channelId`                                                                       | removes the slides from that channel                                                                       |
+| `removeFromAllChannels` | —                                                                                 | removes the slides from all channels                                                                       |
+| `setDefaultDuration`    | `durationMs`                                                                      | sets the slides' default duration                                                                          |
+| `setDisplay`            | `fit?`, `background?`, `position?`                                                | changes the fit (`image` and `video` slides only; the others are skipped)                                  |
+| `duplicate`             | `suffix?` (default " (copy)"; the dashboard sends the one of the user's language) | duplicates the slides with their tags                                                                      |
+| `delete`                | `force?`                                                                          | deletes; with `force` removes them from channels first; slides included in compositions are always skipped |
 
 ## Tags
 

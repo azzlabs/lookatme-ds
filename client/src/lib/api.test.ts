@@ -5,7 +5,7 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 describe('apiFetch', () => {
-  it('restituisce il JSON e invia gli header standard', async () => {
+  it('returns the JSON and sends the standard headers', async () => {
     let sent: Headers | undefined;
     const result = await apiFetch<{ ok: boolean }>(
       '/api/x',
@@ -20,7 +20,7 @@ describe('apiFetch', () => {
     expect(sent?.get('Content-Type')).toBe('application/json');
   });
 
-  it('converte gli errori del formato standard', async () => {
+  it('converts errors in the standard format', async () => {
     const err = await apiFetch('/api/x', {}, () =>
       Promise.resolve(json(409, { error: { code: 'IN_USE', message: 'In uso', details: [1] } })),
     ).catch((e: unknown) => e);
@@ -28,7 +28,7 @@ describe('apiFetch', () => {
     expect(err).toMatchObject({ status: 409, code: 'IN_USE', message: 'In uso', details: [1] });
   });
 
-  it('gestisce risposte non JSON e errori di rete', async () => {
+  it('handles non-JSON responses and network errors', async () => {
     const htmlErr = await apiFetch('/api/x', {}, () =>
       Promise.resolve(new Response('<html>', { status: 502 })),
     ).catch((e: unknown) => e);

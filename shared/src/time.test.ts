@@ -10,17 +10,17 @@ import {
 const HOUR = 3600_000;
 
 describe('time', () => {
-  it('riconosce i fusi validi', () => {
+  it('recognizes valid time zones', () => {
     expect(isValidTimeZone('Europe/Rome')).toBe(true);
     expect(isValidTimeZone('Mars/Olympus')).toBe(false);
   });
 
-  it("calcola lo scarto con l'ora solare e legale", () => {
+  it('computes the offset in winter and summer time', () => {
     expect(timeZoneOffsetMs(Date.UTC(2026, 0, 15, 12), 'Europe/Rome')).toBe(HOUR);
     expect(timeZoneOffsetMs(Date.UTC(2026, 6, 15, 12), 'Europe/Rome')).toBe(2 * HOUR);
   });
 
-  it("calcola l'inizio del giorno nel fuso", () => {
+  it('computes the start of the day in the time zone', () => {
     expect(new Date(zonedDayStart('2026-11-15', 'Europe/Rome')).toISOString()).toBe(
       '2026-11-14T23:00:00.000Z',
     );
@@ -32,14 +32,14 @@ describe('time', () => {
     );
   });
 
-  it('converte data e ora locali nel fuso e ritorno', () => {
+  it('converts local date and time in the time zone and back', () => {
     const ms = zonedDateTimeToEpoch('2026-11-15T14:30', 'Europe/Rome');
     expect(new Date(ms).toISOString()).toBe('2026-11-15T13:30:00.000Z');
     expect(epochToZonedInput(ms, 'Europe/Rome')).toBe('2026-11-15T14:30');
     expect(epochToZonedInput(Date.UTC(2026, 6, 1, 10), 'Europe/Rome')).toBe('2026-07-01T12:00');
   });
 
-  it("gestisce i giorni di cambio dell'ora", () => {
+  it('handles DST switch days', () => {
     // 29/03/2026: in Italy clocks go forward at 02:00
     expect(new Date(zonedDayStart('2026-03-29', 'Europe/Rome')).toISOString()).toBe(
       '2026-03-28T23:00:00.000Z',

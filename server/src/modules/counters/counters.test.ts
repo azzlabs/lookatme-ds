@@ -47,8 +47,8 @@ const queue = (ws: WebSocket) => {
     });
 };
 
-describe('contatori', () => {
-  it('gli operatori chiamano il prossimo numero con la loro targhetta', async () => {
+describe('counters', () => {
+  it('operators call the next number with their label', async () => {
     const c = await newCounter();
     expect(c).toMatchObject({ value: 0, keepHistory: true, wrapAt: null, callCount: 0 });
     expect(c.publicToken).toMatch(/^[\w-]{20,}$/);
@@ -70,7 +70,7 @@ describe('contatori', () => {
     expect(calls.items[0]).toMatchObject({ number: 2, label: 'Sportello 2' });
   });
 
-  it("il tasto indietro corregge l'ultima chiamata", async () => {
+  it('the back button corrects the last call', async () => {
     const c = await newCounter();
     await next(c.publicToken);
     await next(c.publicToken);
@@ -81,7 +81,7 @@ describe('contatori', () => {
     expect((await prev(c.publicToken)).json().value).toBe(0); // doesn't go below zero
   });
 
-  it('riparte da 1 dopo il numero massimo e può non tenere lo storico', async () => {
+  it('starts again from 1 after the maximum number and can skip the history', async () => {
     const c = await newCounter({ wrapAt: 2, keepHistory: false });
     await next(c.publicToken);
     await next(c.publicToken);
@@ -89,7 +89,7 @@ describe('contatori', () => {
     expect((await editor.get(`/api/counters/${c.id}`)).json().callCount).toBe(0);
   });
 
-  it('valida la targhetta, il token e limita le chiamate a raffica', async () => {
+  it('validates the label and the token and limits bursts of calls', async () => {
     const c = await newCounter();
     expect(
       (await operator.post(`/api/call/${c.publicToken}/next`, { label: ' ' })).statusCode,
@@ -100,7 +100,7 @@ describe('contatori', () => {
     expect(codes.filter((x) => x === 429).length).toBeGreaterThan(0);
   });
 
-  it('azzera, rigenera il link e richiede i permessi in dashboard', async () => {
+  it('resets, regenerates the link and requires permissions in the dashboard', async () => {
     const c = await newCounter();
     await next(c.publicToken);
     const reset = await editor.post(`/api/counters/${c.id}/reset`, {
@@ -122,7 +122,7 @@ describe('contatori', () => {
     expect((await viewer.post(`/api/counters/${c.id}/reset`, {})).statusCode).toBe(403);
   });
 
-  it('la ricerca e l’ordinamento della lista', async () => {
+  it('list search and sorting', async () => {
     await newCounter({ name: 'Ufficio tributi' });
     await newCounter({ name: 'Anagrafe' });
     const list = (await editor.get('/api/counters?q=tributi')).json();
@@ -134,7 +134,7 @@ describe('contatori', () => {
     ]);
   });
 
-  it('i widget ricevono valore e storico; gli operatori collegati gli aggiornamenti', async () => {
+  it('widgets get value and history; connected operators get the updates', async () => {
     const c = await newCounter();
     const data = async () => (await editor.get(`/api/widgets/data/counter?id=${c.id}`)).json();
     expect((await data()).data).toMatchObject({ id: c.id, value: 0, calls: [] });
@@ -168,7 +168,7 @@ describe('contatori', () => {
     expect(closed).toBe(4404);
   });
 
-  it('due operatori insieme ottengono numeri diversi', async () => {
+  it('two operators at once get different numbers', async () => {
     const c = await newCounter();
     const results = await Promise.all([
       next(c.publicToken, 'A'),

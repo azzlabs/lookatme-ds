@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from './config.js';
 
 describe('config', () => {
-  it('cookie Secure solo con PUBLIC_URL in HTTPS, salvo override', () => {
+  it('Secure cookie only with an HTTPS PUBLIC_URL, unless overridden', () => {
     expect(loadConfig({}).cookieSecure).toBe(false);
     expect(loadConfig({ PUBLIC_URL: 'http://192.168.1.10:3000' }).cookieSecure).toBe(false);
     expect(loadConfig({ PUBLIC_URL: 'https://signage.example.com' }).cookieSecure).toBe(true);
@@ -11,11 +11,11 @@ describe('config', () => {
     );
   });
 
-  it('in produzione richiede SESSION_SECRET', () => {
+  it('in production requires SESSION_SECRET', () => {
     expect(() => loadConfig({ NODE_ENV: 'production' })).toThrow(/SESSION_SECRET/);
   });
 
-  it('le variabili vuote valgono come non impostate (docker-compose)', () => {
+  it('empty variables count as unset (docker-compose)', () => {
     const c = loadConfig({ PUBLIC_URL: '', COOKIE_SECURE: '', MAX_UPLOAD_MB: '' });
     expect(c.publicUrl).toBeUndefined();
     expect(c.cookieSecure).toBe(false);

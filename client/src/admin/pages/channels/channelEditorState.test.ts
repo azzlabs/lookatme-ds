@@ -31,8 +31,8 @@ const slide = (
   updatedAt: 0,
 });
 
-describe('editor del canale', () => {
-  it('"Applica a tutte" salta i video fino alla fine, salvo richiesta', () => {
+describe('channel editor', () => {
+  it('"Apply to all" skips videos that play until the end, unless asked', () => {
     const items = [fromSlide(slide(1, 'image')), fromSlide(slide(2, 'video', 42_000))];
     const a = applyDuration(items, 5000, null, false);
     expect(a.map((i) => i.durationMs)).toEqual([5000, null]);
@@ -41,7 +41,7 @@ describe('editor del canale', () => {
     expect(b.map(itemDuration)).toEqual([5000, 5000]);
   });
 
-  it('applica solo alle selezionate e calcola la durata del giro', () => {
+  it('applies only to the selected items and computes the loop duration', () => {
     const items = [
       fromSlide(slide(1, 'image')),
       fromSlide(slide(2, 'image')),

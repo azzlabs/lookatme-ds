@@ -20,7 +20,7 @@ beforeEach(async () => {
 afterEach(() => t.close());
 
 describe('backup', () => {
-  it("archivia database, media e miniature e si ripristina in un'altra cartella", async () => {
+  it('archives database, media and thumbnails and restores into another folder', async () => {
     // In tests the database is in memory: write it where the backup looks for it.
     await t.db.$client.backup(t.ctx.config.databasePath);
     const r = await createBackup(t.ctx.config, { now: new Date('2026-11-16T03:30:00Z') });
@@ -46,7 +46,7 @@ describe('backup', () => {
     expect(existsSync(path.join(other.dataDir, 'backup.json'))).toBe(false);
   });
 
-  it('rifiuta archivi che non sono backup', async () => {
+  it('rejects archives that are not backups', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'lam-bad-'));
     writeFileSync(path.join(dir, 'x.txt'), 'x');
     const bad = path.join(dir, 'bad.tar.gz');
@@ -54,7 +54,7 @@ describe('backup', () => {
     await expect(restoreBackup(t.ctx.config, bad)).rejects.toThrow(/not a LookAtMe-DS backup/);
   });
 
-  it('conserva solo gli ultimi archivi', async () => {
+  it('keeps only the latest archives', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'lam-keep-'));
     for (const d of ['01', '02', '03', '04']) {
       writeFileSync(path.join(dir, `lookatme-2026-11-${d}T03-00-00.tar.gz`), '');
@@ -71,7 +71,7 @@ describe('backup', () => {
     ]);
   });
 
-  it('pianifica il backup giornaliero', () => {
+  it('schedules the daily backup', () => {
     const from = new Date(2026, 10, 16, 3, 45);
     expect(nextDailyRun('03:30', from)).toEqual(new Date(2026, 10, 17, 3, 30));
     expect(nextDailyRun('04:00', from)).toEqual(new Date(2026, 10, 16, 4, 0));

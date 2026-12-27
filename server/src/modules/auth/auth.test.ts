@@ -25,8 +25,8 @@ const setupBody = {
   timezone: 'Europe/London',
 };
 
-describe('configurazione iniziale', () => {
-  it('crea il primo admin, imposta il fuso e apre la sessione', async () => {
+describe('initial setup', () => {
+  it('creates the first admin, sets the time zone and opens the session', async () => {
     expect((await client.get('/api/setup')).json()).toEqual({ needsSetup: true });
 
     const res = await client.post('/api/setup', setupBody);
@@ -38,13 +38,13 @@ describe('configurazione iniziale', () => {
     expect((await client.get('/api/setup')).json()).toEqual({ needsSetup: false });
   });
 
-  it('si può fare una sola volta', async () => {
+  it('can be done only once', async () => {
     await client.post('/api/setup', setupBody);
     const res = await new TestClient(t.app).post('/api/setup', { ...setupBody, email: 'x@y.it' });
     expect(res.statusCode).toBe(409);
   });
 
-  it('valida i dati', async () => {
+  it('validates the data', async () => {
     const res = await client.post('/api/setup', {
       ...setupBody,
       password: 'corta',
@@ -96,7 +96,7 @@ describe('language', () => {
 describe('login', () => {
   beforeEach(() => createUser(t.db, { email: 'mario@example.com' }));
 
-  it('accetta credenziali corrette (email senza distinzione di maiuscole)', async () => {
+  it('accepts correct credentials (case-insensitive email)', async () => {
     const res = await client.post('/api/auth/login', {
       email: ' Mario@Example.com ',
       password: TEST_PASSWORD,
@@ -109,13 +109,13 @@ describe('login', () => {
     expect(cookie.expires).toBeUndefined(); // without "Remember me" it is a session cookie
   });
 
-  it('con "Ricordami" il cookie ha una scadenza', async () => {
+  it('with "Remember me" the cookie has an expiry', async () => {
     const res = await client.login('mario@example.com', TEST_PASSWORD, true);
     const cookie = res.cookies.find((c) => c.name === 'lam_sid')!;
     expect(cookie.expires!.getTime()).toBeGreaterThan(Date.now() + 29 * 24 * 3600_000);
   });
 
-  it('dà lo stesso errore per email inesistente e password sbagliata', async () => {
+  it('gives the same error for an unknown email and a wrong password', async () => {
     const a = await client.post('/api/auth/login', {
       email: 'nessuno@x.it',
       password: 'xxxxxxxxxx',
@@ -129,7 +129,7 @@ describe('login', () => {
     expect(a.json().error.message).toBe(b.json().error.message);
   });
 
-  it('blocca dopo 5 tentativi falliti sulla stessa email', async () => {
+  it('blocks after 5 failed attempts on the same email', async () => {
     for (let i = 0; i < 5; i++) {
       await client.post('/api/auth/login', { email: 'mario@example.com', password: 'sbagliata!' });
     }
@@ -140,7 +140,7 @@ describe('login', () => {
     expect(res.statusCode).toBe(429);
   });
 
-  it('rifiuta gli utenti disattivati', async () => {
+  it('rejects deactivated users', async () => {
     await createUser(t.db, { email: 'off@example.com', isActive: false });
     const res = await client.post('/api/auth/login', {
       email: 'off@example.com',
@@ -149,7 +149,7 @@ describe('login', () => {
     expect(res.statusCode).toBe(403);
   });
 
-  it('registra accessi riusciti e falliti', async () => {
+  it('records successful and failed sign-ins', async () => {
     await client.post('/api/auth/login', { email: 'mario@example.com', password: 'sbagliata!' });
     await client.login('mario@example.com');
     const actions = t.db
@@ -160,7 +160,7 @@ describe('login', () => {
     expect(actions).toEqual(['login_failed', 'login']);
   });
 
-  it('logout chiude la sessione', async () => {
+  it('logout closes the session', async () => {
     await client.login('mario@example.com');
     const cookie = client.cookie;
     expect((await client.post('/api/auth/logout')).statusCode).toBe(204);
@@ -169,15 +169,15 @@ describe('login', () => {
     expect((await other.get('/api/auth/me')).statusCode).toBe(401);
   });
 
-  it('rifiuta cookie manomessi', async () => {
+  it('rejects tampered cookies', async () => {
     await client.login('mario@example.com');
     client.cookie = client.cookie!.replace(/.$/, (c) => (c === 'a' ? 'b' : 'a'));
     expect((await client.get('/api/auth/me')).statusCode).toBe(401);
   });
 });
 
-describe('cambio password', () => {
-  it('richiede la password attuale e chiude le altre sessioni', async () => {
+describe('password change', () => {
+  it('requires the current password and closes the other sessions', async () => {
     await createUser(t.db, { email: 'mario@example.com' });
     const other = new TestClient(t.app);
     await other.login('mario@example.com');
@@ -201,7 +201,7 @@ describe('cambio password', () => {
     await new TestClient(t.app).login('mario@example.com', 'nuova-password-ok');
   });
 
-  it('con cambio obbligatorio blocca le altre API finché non si cambia', async () => {
+  it('with a mandatory change blocks the other APIs until it is changed', async () => {
     await createUser(t.db, { email: 'nuovo@example.com', role: 'admin', mustChangePassword: true });
     await client.login('nuovo@example.com');
     expect((await client.get('/api/auth/me')).json().mustChangePassword).toBe(true);
@@ -218,8 +218,8 @@ describe('cambio password', () => {
   });
 });
 
-describe('sessioni', () => {
-  it('elenca le sessioni e chiude le altre', async () => {
+describe('sessions', () => {
+  it('lists the sessions and closes the others', async () => {
     await createUser(t.db, { email: 'mario@example.com' });
     const other = new TestClient(t.app);
     await other.login('mario@example.com');
@@ -235,8 +235,8 @@ describe('sessioni', () => {
   });
 });
 
-describe('profilo', () => {
-  it('aggiorna nome ed email, rifiutando email duplicate', async () => {
+describe('profile', () => {
+  it('updates name and email, rejecting duplicate emails', async () => {
     await createUser(t.db, { email: 'mario@example.com' });
     await createUser(t.db, { email: 'luigi@example.com' });
     await client.login('mario@example.com');

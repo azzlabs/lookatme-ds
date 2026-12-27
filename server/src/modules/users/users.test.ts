@@ -15,8 +15,8 @@ beforeEach(async () => {
 });
 afterEach(() => t.close());
 
-describe('permessi', () => {
-  it('solo gli admin gestiscono gli utenti', async () => {
+describe('permissions', () => {
+  it('only admins manage users', async () => {
     await createUser(t.db, { email: 'editor@example.com', role: 'editor' });
     const editor = new TestClient(t.app);
     await editor.login('editor@example.com');
@@ -25,7 +25,7 @@ describe('permessi', () => {
   });
 });
 
-describe('lista', () => {
+describe('list', () => {
   beforeEach(async () => {
     await createUser(t.db, { email: 'nicolo@example.com', name: 'Nicolò Bianchi', role: 'viewer' });
     await createUser(t.db, {
@@ -37,7 +37,7 @@ describe('lista', () => {
     await createUser(t.db, { email: 'bea@example.com', name: 'Beatrice', role: 'editor' });
   });
 
-  it('pagina e ordina', async () => {
+  it('paginates and sorts', async () => {
     const res = (await admin.get('/api/users?pageSize=10&sort=name&order=desc')).json();
     expect(res.total).toBe(4);
     expect(res.items.map((u: { name: string }) => u.name)).toEqual([
@@ -48,31 +48,31 @@ describe('lista', () => {
     ]);
   });
 
-  it('cerca senza distinzione di maiuscole e accenti', async () => {
+  it('searches case- and accent-insensitively', async () => {
     const res = (await admin.get('/api/users?q=NICOLO')).json();
     expect(res.items.map((u: { email: string }) => u.email)).toEqual(['nicolo@example.com']);
   });
 
-  it('filtra per ruolo (valori multipli) e stato', async () => {
+  it('filters by role (multiple values) and status', async () => {
     const byRole = (await admin.get('/api/users?role=viewer,admin')).json();
     expect(byRole.total).toBe(2);
     const inactive = (await admin.get('/api/users?active=false')).json();
     expect(inactive.items.map((u: { name: string }) => u.name)).toEqual(['Zeno']);
   });
 
-  it('rifiuta parametri non ammessi', async () => {
+  it('rejects parameters that are not allowed', async () => {
     expect((await admin.get('/api/users?sort=passwordHash')).statusCode).toBe(400);
     expect((await admin.get('/api/users?pageSize=7')).statusCode).toBe(400);
   });
 
-  it('non trapela nessun hash', async () => {
+  it("doesn't leak any hash", async () => {
     const res = await admin.get('/api/users');
     expect(res.body).not.toContain('argon2');
   });
 });
 
-describe('creazione e modifica', () => {
-  it('genera una password temporanea se non indicata', async () => {
+describe('creation and editing', () => {
+  it('generates a temporary password if not given', async () => {
     const res = await admin.post('/api/users', {
       name: 'Nuovo',
       email: 'nuovo@example.com',
@@ -85,7 +85,7 @@ describe('creazione e modifica', () => {
     await new TestClient(t.app).login('nuovo@example.com', temporaryPassword);
   });
 
-  it('rifiuta email duplicate', async () => {
+  it('rejects duplicate emails', async () => {
     const res = await admin.post('/api/users', {
       name: 'Doppio',
       email: 'ADMIN@example.com',
@@ -95,13 +95,13 @@ describe('creazione e modifica', () => {
     expect(res.statusCode).toBe(409);
   });
 
-  it("protegge l'ultimo admin e il proprio account", async () => {
+  it('protects the last admin and your own account', async () => {
     expect((await admin.patch(`/api/users/${adminId}`, { isActive: false })).statusCode).toBe(409);
     expect((await admin.patch(`/api/users/${adminId}`, { role: 'editor' })).statusCode).toBe(409);
     expect((await admin.delete(`/api/users/${adminId}`)).statusCode).toBe(409);
   });
 
-  it('disattivare un utente chiude le sue sessioni', async () => {
+  it('deactivating a user closes their sessions', async () => {
     const u = await createUser(t.db, { email: 'mario@example.com' });
     const mario = new TestClient(t.app);
     await mario.login('mario@example.com');
@@ -109,7 +109,7 @@ describe('creazione e modifica', () => {
     expect((await mario.get('/api/auth/me')).statusCode).toBe(401);
   });
 
-  it('reimposta la password', async () => {
+  it('resets the password', async () => {
     const u = await createUser(t.db, { email: 'mario@example.com' });
     const { temporaryPassword } = (await admin.post(`/api/users/${u.id}/reset-password`)).json();
     const mario = new TestClient(t.app);
@@ -117,15 +117,15 @@ describe('creazione e modifica', () => {
     expect(res.json().mustChangePassword).toBe(true);
   });
 
-  it('elimina un utente', async () => {
+  it('deletes a user', async () => {
     const u = await createUser(t.db, { email: 'mario@example.com' });
     expect((await admin.delete(`/api/users/${u.id}`)).statusCode).toBe(204);
     expect((await admin.get(`/api/users/${u.id}`)).statusCode).toBe(404);
   });
 });
 
-describe('azioni bulk', () => {
-  it('disattiva per id saltando il proprio account', async () => {
+describe('bulk actions', () => {
+  it('deactivates by id skipping your own account', async () => {
     const a = await createUser(t.db, { email: 'a@example.com' });
     const res = await admin.post('/api/users/bulk', {
       selection: { ids: [a.id, adminId] },
@@ -137,7 +137,7 @@ describe('azioni bulk', () => {
     });
   });
 
-  it('agisce su tutti i risultati di un filtro, meno gli esclusi', async () => {
+  it('acts on all results of a filter, minus the excluded ones', async () => {
     const a = await createUser(t.db, { email: 'a@example.com', role: 'viewer' });
     const b = await createUser(t.db, { email: 'b@example.com', role: 'viewer' });
     await createUser(t.db, { email: 'c@example.com', role: 'editor' });

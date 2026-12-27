@@ -36,8 +36,8 @@ async function createSlide(name: string, extra: Record<string, unknown> = {}) {
   return res.json();
 }
 
-describe('creazione e modifica', () => {
-  it('crea una slide immagine con tag nuovi ed esistenti e thumbnail del media', async () => {
+describe('creation and editing', () => {
+  it('creates an image slide with new and existing tags and the media thumbnail', async () => {
     const promo = (await editor.post('/api/tags', { name: 'Promo' })).json();
     const s = await createSlide('Natale', { tagIds: [promo.id], newTags: ['Vetrina'] });
     expect(s.tags.map((x: { name: string }) => x.name)).toEqual(['Promo', 'Vetrina']);
@@ -46,7 +46,7 @@ describe('creazione e modifica', () => {
     expect(s.config).toMatchObject({ mediaId: imageId, fit: 'cover' });
   });
 
-  it('valida il tipo del media e gli URL dei frame', async () => {
+  it('validates the media type and frame URLs', async () => {
     const wrong = await editor.post('/api/slides', {
       name: 'V',
       type: 'video',
@@ -70,7 +70,7 @@ describe('creazione e modifica', () => {
     expect(ok.json()).toMatchObject({ type: 'frame', thumbUrl: null, media: [] });
   });
 
-  it('aggiorna contenuto e tag, e restituisce i dati per il renderer', async () => {
+  it('updates content and tags, and returns the data for the renderer', async () => {
     const s = await createSlide('A', { newTags: ['X'] });
     const res = await editor.put(`/api/slides/${s.id}`, {
       name: 'B',
@@ -90,7 +90,7 @@ describe('creazione e modifica', () => {
   });
 });
 
-describe('lista e filtri', () => {
+describe('list and filters', () => {
   beforeEach(async () => {
     await createSlide('Listino p. 1', { newTags: ['Listino', 'Bar'] });
     await createSlide('Listino p. 2', { newTags: ['Listino'] });
@@ -103,7 +103,7 @@ describe('lista e filtri', () => {
       .json()
       .find((x: { name: string }) => x.name === name).id;
 
-  it('filtra per tag in modalità "almeno uno" e "tutti"', async () => {
+  it('filters by tag in "at least one" and "all" modes', async () => {
     const listino = await tagId('Listino');
     const bar = await tagId('Bar');
     const any = await editor.get(`/api/slides?tags=${listino},${bar}&sort=name&order=asc`);
@@ -112,7 +112,7 @@ describe('lista e filtri', () => {
     expect(names(all)).toEqual(['Listino p. 1']);
   });
 
-  it('filtra le slide senza tag e cerca anche nei nomi dei tag', async () => {
+  it('filters untagged slides and also searches in tag names', async () => {
     expect(names(await editor.get('/api/slides?untagged=true'))).toEqual(['Senza tag']);
     expect(names(await editor.get('/api/slides?q=bar&sort=name&order=asc'))).toEqual([
       'Benvenuti',
@@ -120,7 +120,7 @@ describe('lista e filtri', () => {
     ]);
   });
 
-  it('rinominare un tag aggiorna la ricerca delle slide', async () => {
+  it("renaming a tag updates the slides' search", async () => {
     const bar = await tagId('Bar');
     await editor.patch(`/api/tags/${bar}`, { name: 'Caffetteria' });
     expect((await editor.get('/api/slides?q=caffetteria')).json().total).toBe(2);
@@ -128,8 +128,8 @@ describe('lista e filtri', () => {
   });
 });
 
-describe('azioni bulk', () => {
-  it('aggiunge e toglie tag su tutti i risultati di un filtro', async () => {
+describe('bulk actions', () => {
+  it('adds and removes tags on all results of a filter', async () => {
     await createSlide('A', { newTags: ['Listino'] });
     await createSlide('B', { newTags: ['Listino'] });
     await createSlide('C');
@@ -150,7 +150,7 @@ describe('azioni bulk', () => {
     expect((await editor.get(`/api/slides?tags=${estate}`)).json().total).toBe(0);
   });
 
-  it('cambia la visualizzazione saltando i frame', async () => {
+  it('changes the display skipping frames', async () => {
     const img = await createSlide('Img');
     const frame = (
       await editor.post('/api/slides', {
@@ -171,7 +171,7 @@ describe('azioni bulk', () => {
     });
   });
 
-  it('duplica con i tag, imposta la durata ed elimina', async () => {
+  it('duplicates with tags, sets the duration and deletes', async () => {
     const s = await createSlide('Orig', { newTags: ['T'] });
     await editor.post('/api/slides/bulk', {
       selection: { ids: [s.id] },
@@ -196,8 +196,8 @@ describe('azioni bulk', () => {
   });
 });
 
-describe('tag', () => {
-  it('nomi unici senza distinzione di maiuscole, unione ed eliminazione', async () => {
+describe('tags', () => {
+  it('case-insensitive unique names, merge and deletion', async () => {
     const a = (await editor.post('/api/tags', { name: 'Promo' })).json();
     expect((await editor.post('/api/tags', { name: 'PROMO' })).statusCode).toBe(409);
     const b = (await editor.post('/api/tags', { name: 'Promozioni' })).json();

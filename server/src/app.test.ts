@@ -52,20 +52,20 @@ afterAll(async () => {
 });
 
 describe('GET /api/health', () => {
-  it('risponde ok', async () => {
+  it('answers ok', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/health' });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ status: 'ok', database: 'ok' });
   });
 });
 
-describe('protezione CSRF', () => {
-  it("rifiuta le richieste di modifica senza l'header X-Requested-With", async () => {
+describe('CSRF protection', () => {
+  it('rejects changing requests without the X-Requested-With header', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/test/echo', payload: {} });
     expect(res.statusCode).toBe(403);
   });
 
-  it("accetta le richieste con l'header", async () => {
+  it('accepts requests with the header', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/test/echo',
@@ -76,8 +76,8 @@ describe('protezione CSRF', () => {
   });
 });
 
-describe('formato degli errori', () => {
-  it('AppError → codice e dettagli', async () => {
+describe('error format', () => {
+  it('AppError → code and details', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/test/app-error' });
     expect(res.statusCode).toBe(409);
     expect(res.json()).toEqual({
@@ -104,13 +104,13 @@ describe('formato degli errori', () => {
     expect(missing.json().error.message).toBe('Endpoint non trovato: GET /api/nope');
   });
 
-  it('validazione → 400 VALIDATION_ERROR', async () => {
+  it('validation → 400 VALIDATION_ERROR', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/test/validation' });
     expect(res.statusCode).toBe(400);
     expect(res.json().error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('errore imprevisto → 500 senza dettagli interni', async () => {
+  it('unexpected error → 500 without internal details', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/test/crash' });
     expect(res.statusCode).toBe(500);
     expect(res.json()).toEqual({
@@ -118,45 +118,45 @@ describe('formato degli errori', () => {
     });
   });
 
-  it('endpoint API inesistente → 404 JSON', async () => {
+  it('unknown API endpoint → 404 JSON', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/nope' });
     expect(res.statusCode).toBe(404);
     expect(res.json().error.code).toBe('NOT_FOUND');
   });
 });
 
-describe('client statico', () => {
-  it('serve la dashboard sulla radice', async () => {
+describe('static client', () => {
+  it('serves the dashboard on the root', async () => {
     const res = await app.inject({ method: 'GET', url: '/' });
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain('admin');
   });
 
-  it('serve la dashboard per le rotte SPA', async () => {
+  it('serves the dashboard for SPA routes', async () => {
     const res = await app.inject({ method: 'GET', url: '/admin/slides?page=2' });
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain('admin');
   });
 
-  it('serve il player su /play/:key', async () => {
+  it('serves the player on /play/:key', async () => {
     const res = await app.inject({ method: 'GET', url: '/play/abc123' });
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain('player');
   });
 
-  it('serve gli asset', async () => {
+  it('serves the assets', async () => {
     const res = await app.inject({ method: 'GET', url: '/assets/app.js' });
     expect(res.statusCode).toBe(200);
   });
 });
 
 describe('database', () => {
-  it('registra la funzione normalize()', () => {
+  it('registers the normalize() function', () => {
     const row = db.$client.prepare("SELECT normalize('Perché ÀRIA') AS v").get() as { v: string };
     expect(row.v).toBe('perche aria');
   });
 
-  it('il seed non sovrascrive le impostazioni', () => {
+  it("the seed doesn't overwrite the settings", () => {
     expect(seed(db)).toBe(0);
   });
 });

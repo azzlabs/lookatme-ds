@@ -50,8 +50,8 @@ const createRule = async (body: Record<string, unknown>) => {
   return res.json();
 };
 
-describe('programmazione', () => {
-  it('crea, modifica ed elimina una regola', async () => {
+describe('scheduling', () => {
+  it('creates, edits and deletes a rule', async () => {
     const r = await createRule({
       channelId: promo.id,
       name: 'Colazione',
@@ -78,7 +78,7 @@ describe('programmazione', () => {
     expect((await editor.get(`/api/schedules/${r.id}`)).statusCode).toBe(404);
   });
 
-  it('valida orari, giorni, date e canale', async () => {
+  it('validates times, days, dates and channel', async () => {
     const bad = await editor.post(`/api/screens/${screen.id}/schedules`, {
       channelId: promo.id,
       startTime: '7:00',
@@ -94,7 +94,7 @@ describe('programmazione', () => {
     expect(noChannel.statusCode).toBe(400);
   });
 
-  it('il manifest contiene le regole e i canali programmati', async () => {
+  it('the manifest contains the rules and the scheduled channels', async () => {
     const r = await createRule({ channelId: promo.id, startTime: '07:00', endTime: '11:00' });
     await createRule({ channelId: promo.id, endDate: '2020-01-01' }); // expired: excluded
     await createRule({ channelId: promo.id, isEnabled: false }); // suspended: excluded
@@ -107,7 +107,7 @@ describe('programmazione', () => {
     expect(Object.keys(manifest.channels).map(Number).sort()).toEqual([hall.id, promo.id].sort());
   });
 
-  it('lista con filtri di stato e azioni bulk', async () => {
+  it('list with state filters and bulk actions', async () => {
     await createRule({ channelId: promo.id, name: 'Scaduta', endDate: '2020-01-01' });
     await createRule({ channelId: promo.id, name: 'Futura', startDate: '2099-01-01' });
     await createRule({ channelId: hall.id, name: 'Sempre' });
@@ -127,7 +127,7 @@ describe('programmazione', () => {
     expect(await names('enabled=false')).toEqual(['Futura', 'Scaduta']);
   });
 
-  it('timeline e dettaglio dello schermo', async () => {
+  it('timeline and screen detail', async () => {
     await createRule({ channelId: promo.id, name: 'Sempre promo', priority: 1 });
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date());
     const timeline = (
@@ -146,7 +146,7 @@ describe('programmazione', () => {
     ).toBe(400);
   });
 
-  it('prossimi cambi di canale per la dashboard', async () => {
+  it('upcoming channel changes for the dashboard', async () => {
     // One-hour window starting in two hours (Rome time), every day.
     const fmt = (ms: number) =>
       new Intl.DateTimeFormat('it-IT', {
@@ -167,7 +167,7 @@ describe('programmazione', () => {
     expect(upcoming[1]).toMatchObject({ channel: { name: 'Hall' }, scheduleName: null });
   });
 
-  it('eliminare il canale elimina le sue regole', async () => {
+  it('deleting the channel deletes its rules', async () => {
     await createRule({ channelId: promo.id });
     await editor.delete(`/api/channels/${promo.id}`);
     expect((await editor.get('/api/schedules')).json().total).toBe(0);
