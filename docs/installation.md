@@ -132,6 +132,23 @@ docker compose start app
 npm run restore -- /path/to/lookatme-2026-11-16T03-30-00.tar.gz --yes
 ```
 
+## Forgotten password
+
+There is no "forgot password" e-mail flow. Another admin can reset it from **Users**; otherwise
+use the CLI on the server. Without `--password` a temporary password is generated and printed.
+Either way it must be changed at the next login, and the user's open sessions are closed.
+
+```sh
+# Docker
+docker compose exec app node dist/db/cli.js users
+docker compose exec app node dist/db/cli.js reset-password admin@example.com
+
+# Without Docker
+npm run users
+npm run reset-password -- admin@example.com            # or the id shown by "users"
+npm run reset-password -- 1 --password 'new-password'
+```
+
 ## Common problems
 
 | Symptom                                           | Likely cause and solution                                                                       |

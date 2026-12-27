@@ -57,19 +57,21 @@ Server configuration: copy `server/.env.example` to `server/.env`.
 
 ## Commands
 
-| Command               | Description                                                      |
-| --------------------- | ---------------------------------------------------------------- |
-| `npm run dev`         | server and client in development mode                            |
-| `npm run build`       | production build of client and server                            |
-| `npm start`           | starts the production server (also serves the client)            |
-| `npm test`            | tests of all workspaces                                          |
-| `npm run typecheck`   | type checking                                                    |
-| `npm run lint`        | ESLint                                                           |
-| `npm run format`      | Prettier                                                         |
-| `npm run db:generate` | generates a migration from the Drizzle schema                    |
-| `npm run db:migrate`  | applies the migrations                                           |
-| `npm run db:seed`     | inserts the initial settings                                     |
-| `npm run backup`      | archive of database and media (`-- --dest DIR --keep N`)         |
-| `npm run restore`     | restores an archive (`-- <file> --yes`, with the server stopped) |
+| Command                  | Description                                                      |
+| ------------------------ | ---------------------------------------------------------------- |
+| `npm run dev`            | server and client in development mode                            |
+| `npm run build`          | production build of client and server                            |
+| `npm start`              | starts the production server (also serves the client)            |
+| `npm test`               | tests of all workspaces                                          |
+| `npm run typecheck`      | type checking                                                    |
+| `npm run lint`           | ESLint                                                           |
+| `npm run format`         | Prettier                                                         |
+| `npm run db:generate`    | generates a migration from the Drizzle schema                    |
+| `npm run db:migrate`     | applies the migrations                                           |
+| `npm run db:seed`        | inserts the initial settings                                     |
+| `npm run backup`         | archive of database and media (`-- --dest DIR --keep N`)         |
+| `npm run restore`        | restores an archive (`-- <file> --yes`, with the server stopped) |
+| `npm run users`          | lists the users                                                  |
+| `npm run reset-password` | new password for a user (`-- <email\|id> [--password PWD]`)      |
 
 Data (database and media) lives in `server/data/` (configurable with `DATA_DIR`).

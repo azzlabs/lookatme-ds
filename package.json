@@ -25,7 +25,9 @@
     "db:migrate": "npm run db:migrate -w server",
     "db:seed": "npm run db:seed -w server",
     "backup": "npm run backup -w server --",
-    "restore": "npm run restore -w server --"
+    "restore": "npm run restore -w server --",
+    "users": "npm run users -w server",
+    "reset-password": "npm run reset-password -w server --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

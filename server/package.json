@@ -13,7 +13,9 @@
     "db:migrate": "tsx src/db/cli.ts migrate",
     "db:seed": "tsx src/db/cli.ts seed",
     "backup": "tsx src/db/cli.ts backup",
-    "restore": "tsx src/db/cli.ts restore"
+    "restore": "tsx src/db/cli.ts restore",
+    "users": "tsx src/db/cli.ts users",
+    "reset-password": "tsx src/db/cli.ts reset-password"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
