@@ -39,6 +39,8 @@ docker compose --profile https up -d --build
 
 **Updating**: `git pull && docker compose up -d --build` (database migrations run automatically on startup).
 
+**Published image**: every push to `master` and every `vX.Y.Z` tag publishes `ghcr.io/azzlabs/lookatme-ds` (amd64 and arm64; tags `latest`, `sha-<commit>`, `X.Y.Z`, `X.Y`). Set `IMAGE=ghcr.io/azzlabs/lookatme-ds` in `.env`, then `docker compose pull && docker compose up -d`. See [docs/installation.md](docs/installation.md#using-the-published-image).
+
 **Backup**: automatic every day (`BACKUP_DAILY_AT`, archives in `/data/backups`), or by hand with `docker compose exec app node dist/db/cli.js backup`. Restore and details in [docs/installation.md](docs/installation.md#backup-and-restore).
 
 **Lighter image**: `WITH_FFMPEG=false` in `.env` drops ffmpeg (about half of the image), but videos will no longer get an automatic duration and thumbnail.
@@ -55,7 +57,7 @@ npm run dev          # server on :3000 and client on :5173 (with a proxy to /api
 
 Server configuration: copy `server/.env.example` to `server/.env`.
 
-CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every push and pull request to `dev` and `master`: format check, lint, typecheck, tests and build, plus a build of the Docker image with a smoke test on `/api/health`.
+CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every push and pull request to `dev` and `master`: format check, lint, typecheck, tests and build, plus a build of the Docker image with a smoke test on `/api/health`; on `master` and on `v*` tags it then publishes the image to GHCR.
 
 ## Commands
 

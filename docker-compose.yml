@@ -18,7 +18,9 @@ services:
       context: .
       args:
         WITH_FFMPEG: ${WITH_FFMPEG:-true}
-    image: lookatme-ds:${IMAGE_TAG:-latest}
+    # Local build by default; set IMAGE=ghcr.io/azzlabs/lookatme-ds in .env to use the published
+    # image (docker compose pull), and IMAGE_TAG to pin a version (e.g. 1.2.0).
+    image: ${IMAGE:-lookatme-ds}:${IMAGE_TAG:-latest}
     restart: unless-stopped
     # Minimal init process: forwards signals and reaps child processes (ffmpeg).
     init: true
@@ -27,7 +29,7 @@ services:
     environment:
       # ── Required ────────────────────────────────────────────────────────────
       # Session cookie signing: at least 32 random characters (openssl rand -hex 32).
-      SESSION_SECRET: ${SESSION_SECRET:?Imposta SESSION_SECRET nel file .env (almeno 32 caratteri)}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in the .env file (at least 32 characters)}
 
       # ── Public address and network ────────────────────────────────────────
       # URL dashboard and screens use to reach the server (screen links, QR codes).

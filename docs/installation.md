@@ -33,6 +33,26 @@ In `.env` also set `PUBLIC_URL` to the address the screens use to reach the serv
 All variables are in the `environment` block of `docker-compose.yml`, each with a comment;
 values are changed in `.env`. After a change: `docker compose up -d`.
 
+### Using the published image
+
+Instead of building on the server you can use the image published on GitHub Container Registry
+(amd64 and arm64, so it also runs on a Raspberry Pi 4/5). You still need `docker-compose.yml`,
+`.env.example` and, for HTTPS, `docker/Caddyfile` from the repository. In `.env`:
+
+```sh
+IMAGE=ghcr.io/azzlabs/lookatme-ds
+IMAGE_TAG=latest            # or a version, e.g. 1.2.0 (tags vX.Y.Z of the repository)
+```
+
+Then start without `--build`:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+`latest` follows the `master` branch; `sha-<commit>` tags identify a single build.
+
 ### HTTPS (recommended)
 
 With a domain pointing to the server and ports 80 and 443 free, the `https` profile also starts
@@ -95,6 +115,8 @@ WantedBy=multi-user.target
 git pull
 docker compose up -d --build      # or: npm ci && npm run build and restart the service
 ```
+
+With the published image: `docker compose pull && docker compose up -d`.
 
 Database migrations run automatically on startup. Players reload themselves every night at
 4:00; to update them right away use "Reload" on the screens from the dashboard.
