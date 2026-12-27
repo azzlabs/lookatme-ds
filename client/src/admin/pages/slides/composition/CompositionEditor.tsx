@@ -884,7 +884,8 @@ export function CompositionEditor(props: CompositionEditorProps) {
           </Button>
           {canEdit && (
             <Button variant="info" icon={Save} split loading={save.isPending} onClick={onSave}>
-              Salva{dirty ? ' •' : ''}
+              {t('common.save')}
+              {dirty ? ' •' : ''}
             </Button>
           )}
         </header>
@@ -1139,7 +1140,7 @@ function PreviewOverlay({
         onClick={onClose}
         className="absolute top-4 right-4 flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 text-sm text-white backdrop-blur hover:bg-white/25"
       >
-        <X className="size-4" aria-hidden /> Chiudi (Esc)
+        <X className="size-4" aria-hidden /> {t('common.close')} (Esc)
       </button>
     </div>
   );

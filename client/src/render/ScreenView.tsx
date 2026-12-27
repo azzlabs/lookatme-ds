@@ -4,7 +4,7 @@ import type { ChannelControls } from './ChannelRenderer.js';
 import { ChannelView } from './ChannelView.js';
 import { RenderEnvProvider } from './widgets/context.js';
 import { realId } from './widgets/expand.js';
-import { locale } from '../lib/i18n.js';
+import { locale, t } from '../lib/i18n.js';
 
 /** Check the schedule again at least every minute (safety net). */
 const MAX_CHECK_MS = 60_000;
@@ -123,7 +123,7 @@ export function IdleScreen({
         {capitalize(fmt({ weekday: 'long', day: 'numeric', month: 'long' }))}
       </div>
       <div style={{ fontSize: 32, marginTop: 64, color: 'rgba(255,255,255,0.35)' }}>
-        {name} · Nessun contenuto programmato
+        {name} · {t('player.nothingScheduled')}
       </div>
     </div>
   );

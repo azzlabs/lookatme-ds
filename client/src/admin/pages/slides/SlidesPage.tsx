@@ -185,7 +185,7 @@ export function SlidesPage() {
     <Dropdown
       trigger={(p) => (
         <Button icon={Plus} {...p}>
-          Nuova slide <ChevronDown className="size-4" aria-hidden />
+          {t('slidesPage.newSlide')} <ChevronDown className="size-4" aria-hidden />
         </Button>
       )}
     >

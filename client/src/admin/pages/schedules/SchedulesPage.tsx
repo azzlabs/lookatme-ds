@@ -191,7 +191,7 @@ export function SchedulesPage() {
           <CardHeader
             title={
               <span>
-                Settimana di{' '}
+                {t('schedules.weekOf')}{' '}
                 <Link to={`/admin/screens/${screen.id}`} className="hover:underline">
                   {screen.name}
                 </Link>

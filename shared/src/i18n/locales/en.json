@@ -280,6 +280,7 @@
     "guidesOff": "Guides and snapping off",
     "guidesOn": "Guides and snapping on",
     "hAlign": "Horizontal alignment",
+    "heightShort": "H",
     "hidden": "Hidden",
     "hide": "Hide",
     "includeSlide": "Include a slide",
@@ -354,6 +355,7 @@
     "undo": "Undo (⌘Z)",
     "unsavedMessage": "You have unsaved changes to this composition. A draft stays saved in this browser and will be offered to you the next time you open it.",
     "vAlign": "Vertical alignment",
+    "widthShort": "W",
     "wouldCycle": "It would create a cycle: this slide already includes the composition",
     "zoomFit": "Fit ({percent}%)",
     "zoomIn": "Zoom in (⌘+)",
@@ -904,6 +906,7 @@
     "connected": "connected",
     "fullScreen": "Full screen",
     "notConnected": "not connected",
+    "nothingScheduled": "No content scheduled",
     "retrying": "Retrying in a few seconds…",
     "serverUnreachable": "Server unreachable",
     "unconfiguredDetail": "Open the dashboard on {host} and copy the screen's address."
@@ -994,6 +997,7 @@
     "onDate": "on {date}",
     "period": "Period",
     "previousWeek": "Previous week",
+    "weekOf": "Week of",
     "priority": "Priority",
     "priorityHint": "If two rules overlap the highest priority wins.",
     "rule": "Rule",
@@ -1159,6 +1163,11 @@
     "widget": "Widget"
   },
   "slidePicker": {
+    "add": "Add slides",
+    "addAllFiltered_one": "Add the {count} slide matching the filter",
+    "addAllFiltered_other": "Add all {count} slides matching the filter",
+    "addSelected_one": "Add {count} slide",
+    "addSelected_other": "Add {count} slides",
     "noneFound": "No slides found",
     "search": "Search by name or tag",
     "title": "Add slides to the channel"
@@ -1197,6 +1206,7 @@
     "leaveThem": "Leave them",
     "longest": "Longest duration",
     "modified": "Modified",
+    "newSlide": "New slide",
     "recentlyCreated": "Recently created",
     "recentlyModified": "Recently modified",
     "remove": "Remove",

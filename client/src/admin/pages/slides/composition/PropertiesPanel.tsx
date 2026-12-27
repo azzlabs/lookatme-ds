@@ -330,7 +330,7 @@ function CanvasProperties({
         </Select>
         <div className="grid grid-cols-2 gap-2">
           <NumField
-            label="L"
+            label={t('composition.widthShort')}
             value={c.width}
             min={100}
             max={7680}
@@ -339,7 +339,7 @@ function CanvasProperties({
             }
           />
           <NumField
-            label="A"
+            label={t('composition.heightShort')}
             value={c.height}
             min={100}
             max={7680}
@@ -509,8 +509,18 @@ function LayerProperties({
         <div className="mb-2 grid grid-cols-2 gap-2">
           <NumField label="X" value={l.x} onChange={(x) => patch({ x }, 'x')} />
           <NumField label="Y" value={l.y} onChange={(y) => patch({ y }, 'y')} />
-          <NumField label="L" value={l.w} min={4} onChange={(w) => patch({ w }, 'w')} />
-          <NumField label="A" value={l.h} min={4} onChange={(h) => patch({ h }, 'h')} />
+          <NumField
+            label={t('composition.widthShort')}
+            value={l.w}
+            min={4}
+            onChange={(w) => patch({ w }, 'w')}
+          />
+          <NumField
+            label={t('composition.heightShort')}
+            value={l.h}
+            min={4}
+            onChange={(h) => patch({ h }, 'h')}
+          />
           <NumField
             label="↻"
             value={l.rotation}

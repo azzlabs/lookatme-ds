@@ -115,7 +115,7 @@ export function SlidePickerModal({
               loading={loadingAll}
               onClick={() => void addAll()}
             >
-              Aggiungi tutte le {Math.min(total, MAX_ADD)} slide del filtro
+              {t('slidePicker.addAllFiltered', { count: Math.min(total, MAX_ADD) })}
             </Button>
           )}
           <Button variant="secondary" onClick={close}>
@@ -128,7 +128,9 @@ export function SlidePickerModal({
               close();
             }}
           >
-            Aggiungi {picked.size || ''} slide
+            {picked.size
+              ? t('slidePicker.addSelected', { count: picked.size })
+              : t('slidePicker.add')}
           </Button>
         </>
       }

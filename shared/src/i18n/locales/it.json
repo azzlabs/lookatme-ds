@@ -280,6 +280,7 @@
     "guidesOff": "Guide e aggancio disattivati",
     "guidesOn": "Guide e aggancio attivi",
     "hAlign": "Allineamento orizzontale",
+    "heightShort": "A",
     "hidden": "Nascosto",
     "hide": "Nascondi",
     "includeSlide": "Includi una slide",
@@ -354,6 +355,7 @@
     "undo": "Annulla (⌘Z)",
     "unsavedMessage": "Hai modifiche non salvate a questa composizione. Una bozza resta salvata in questo browser e ti verrà proposta alla prossima apertura.",
     "vAlign": "Allineamento verticale",
+    "widthShort": "L",
     "wouldCycle": "Creerebbe un ciclo: questa slide include già la composizione",
     "zoomFit": "Adatta ({percent}%)",
     "zoomIn": "Ingrandisci (⌘+)",
@@ -904,6 +906,7 @@
     "connected": "collegato",
     "fullScreen": "Schermo intero",
     "notConnected": "non collegato",
+    "nothingScheduled": "Nessun contenuto programmato",
     "retrying": "Nuovo tentativo tra pochi secondi…",
     "serverUnreachable": "Server non raggiungibile",
     "unconfiguredDetail": "Apri la dashboard su {host} e copia l'indirizzo dello schermo."
@@ -994,6 +997,7 @@
     "onDate": "il {date}",
     "period": "Periodo",
     "previousWeek": "Settimana precedente",
+    "weekOf": "Settimana di",
     "priority": "Priorità",
     "priorityHint": "Se due regole si sovrappongono vince la priorità più alta.",
     "rule": "Regola",
@@ -1159,6 +1163,11 @@
     "widget": "Widget"
   },
   "slidePicker": {
+    "add": "Aggiungi slide",
+    "addAllFiltered_one": "Aggiungi l'unica slide del filtro",
+    "addAllFiltered_other": "Aggiungi tutte le {count} slide del filtro",
+    "addSelected_one": "Aggiungi {count} slide",
+    "addSelected_other": "Aggiungi {count} slide",
     "noneFound": "Nessuna slide trovata",
     "search": "Cerca per nome o tag",
     "title": "Aggiungi slide al canale"
@@ -1197,6 +1206,7 @@
     "leaveThem": "Lasciale",
     "longest": "Durata maggiore",
     "modified": "Modificata",
+    "newSlide": "Nuova slide",
     "recentlyCreated": "Create di recente",
     "recentlyModified": "Modificate di recente",
     "remove": "Togli",
