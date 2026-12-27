@@ -2,7 +2,12 @@
   "name": "lookatme-ds",
   "version": "0.1.0",
   "private": true,
-  "description": "Digital signage: dashboard di gestione e player per schermi",
+  "description": "Self-hosted digital signage: management dashboard and full-screen player for screens",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/azzlabs/lookatme-ds.git"
+  },
   "type": "module",
   "workspaces": [
     "shared",
