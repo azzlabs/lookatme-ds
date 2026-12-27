@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { boolParam, bulkSelectionSchema, csvParam, listQuerySchema } from './api.js';
 import { emailSchema, nameSchema, passwordSchema, ROLES, type Role } from './auth.js';
+import type { Language } from './i18n/index.js';
 
 export interface UserDto {
   id: number;
   email: string;
   name: string;
   role: Role;
+  language: Language;
   isActive: boolean;
   mustChangePassword: boolean;
   lastLoginAt: number | null;

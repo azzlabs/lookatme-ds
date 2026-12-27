@@ -2,8 +2,9 @@ import type { WidgetProps } from '@lookatme/shared';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { Ticker, WidgetBox, WidgetMessage } from './common.js';
-import { fitFont, formatDateIt } from './layout.js';
+import { fitFont, formatWidgetDate } from './layout.js';
 import { useBoxSize, useRenderEnv, useTicker } from './state.js';
+import { t } from '../../lib/i18n.js';
 
 export interface WidgetComponentProps<P> {
   props: P;
@@ -37,7 +38,7 @@ export function ClockWidget({ props, active }: WidgetComponentProps<WidgetProps<
   const needsSeconds = props.style === 'analog' || props.format === 'HH:mm:ss';
   const now = useTicker(needsSeconds ? 1000 : 60_000, active);
   const [ref, { w, h }] = useBoxSize<HTMLDivElement>();
-  const date = props.showDate ? formatDateIt(now, tz, props.dateFormat) : null;
+  const date = props.showDate ? formatWidgetDate(now, tz, props.dateFormat) : null;
 
   if (props.style === 'analog') {
     const { h: hh, m, s } = timeParts(now, tz);
@@ -132,7 +133,7 @@ export function DateWidget({ props, active }: WidgetComponentProps<WidgetProps<'
   const env = useRenderEnv();
   const now = useTicker(60_000, active);
   const [ref, { w, h }] = useBoxSize<HTMLDivElement>();
-  const text = formatDateIt(now, props.timezone || env.timezone, props.dateFormat);
+  const text = formatWidgetDate(now, props.timezone || env.timezone, props.dateFormat);
   return (
     <WidgetBox style={props} boxRef={ref}>
       <div style={{ fontSize: fitFont(w, h, 0.6, text.length, props.scale) }}>{text}</div>
@@ -199,10 +200,10 @@ export function TextWidget({ props, active }: WidgetComponentProps<WidgetProps<'
 // ── Countdown ───────────────────────────────────────────────────────────────
 
 const UNIT_LABELS = {
-  days: 'giorni',
-  hours: 'ore',
-  minutes: 'minuti',
-  seconds: 'secondi',
+  days: t('widgetRender.days'),
+  hours: t('widgetRender.hours'),
+  minutes: t('widgetRender.minutes'),
+  seconds: t('widgetRender.seconds'),
 } as const;
 const UNIT_MS = { days: 86_400_000, hours: 3_600_000, minutes: 60_000, seconds: 1000 } as const;
 
@@ -212,7 +213,7 @@ export function CountdownWidget({ props, active }: WidgetComponentProps<WidgetPr
   if (!props.target) {
     return (
       <WidgetBox style={props} boxRef={ref}>
-        <WidgetMessage text="Imposta la data di arrivo" size={h * 0.08} />
+        <WidgetMessage text={t('widgetRender.setTarget')} size={h * 0.08} />
       </WidgetBox>
     );
   }
@@ -233,7 +234,9 @@ export function CountdownWidget({ props, active }: WidgetComponentProps<WidgetPr
         <div style={{ fontSize: numSize * 0.32, marginBottom: numSize * 0.15 }}>{props.label}</div>
       )}
       {done ? (
-        <div style={{ fontSize: numSize * 0.6 }}>{props.afterText || 'Ci siamo!'}</div>
+        <div style={{ fontSize: numSize * 0.6 }}>
+          {props.afterText || t('widgetRender.itsTime')}
+        </div>
       ) : (
         <div style={{ display: 'flex', gap: numSize * 0.35, justifyContent: 'center' }}>
           {values.map(({ unit, value }) => (
@@ -304,7 +307,7 @@ export function QrCodeWidget({ props }: WidgetComponentProps<WidgetProps<'qrcode
   if (!props.value) {
     return (
       <WidgetBox style={props} boxRef={ref}>
-        <WidgetMessage text="Inserisci il contenuto del QR code" size={h * 0.08} />
+        <WidgetMessage text={t('widgetRender.enterQr')} size={h * 0.08} />
       </WidgetBox>
     );
   }

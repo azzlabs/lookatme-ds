@@ -1,11 +1,8 @@
 import {
-  FIT_LABELS,
   FITS,
-  LAYER_TYPE_LABELS,
   SHAPES,
   TEXT_FONTS,
   WIDGET_IDS,
-  WIDGET_LABELS,
   defaultWidgetConfig,
   type LayerContent,
   type RenderMediaDto,
@@ -47,6 +44,7 @@ import { WidgetPropsForm } from '../WidgetPropsForm.js';
 import type { AlignMode, EditorDoc, EditorLayer } from './model.js';
 import { layerName } from './model.js';
 import { NumField, PanelTitle } from './panels.js';
+import { t } from '../../../../lib/i18n.js';
 
 type Content<T extends LayerContent['type']> = Extract<LayerContent, { type: T }>;
 
@@ -68,12 +66,12 @@ export interface SlideMeta {
 }
 
 const RESOLUTIONS = [
-  { w: 1920, h: 1080, label: 'Full HD orizzontale (1920 × 1080)' },
-  { w: 1080, h: 1920, label: 'Full HD verticale (1080 × 1920)' },
-  { w: 3840, h: 2160, label: '4K orizzontale (3840 × 2160)' },
-  { w: 2160, h: 3840, label: '4K verticale (2160 × 3840)' },
+  { w: 1920, h: 1080, label: t('importsPage.resFullHdLandscape') },
+  { w: 1080, h: 1920, label: t('importsPage.resFullHdPortrait') },
+  { w: 3840, h: 2160, label: t('importsPage.resUhdLandscape') },
+  { w: 2160, h: 3840, label: t('importsPage.resUhdPortrait') },
   { w: 1280, h: 720, label: 'HD (1280 × 720)' },
-  { w: 1080, h: 1080, label: 'Quadrato (1080 × 1080)' },
+  { w: 1080, h: 1080, label: t('composition.resSquare') },
 ];
 
 export function PropertiesPanel({
@@ -160,7 +158,7 @@ function ColorField({
       <div className="flex items-center gap-2">
         {allowTransparent && (
           <Checkbox
-            label={<span className="text-xs">Trasparente</span>}
+            label={<span className="text-xs">{t('common.transparent')}</span>}
             checked={transparent}
             onChange={(e) => onChange(e.target.checked ? 'transparent' : '#ffffff')}
           />
@@ -231,7 +229,7 @@ function MultiSelection({
       <AlignTools actions={actions} distribute={count >= 3} />
       <div className="p-3">
         <Button variant="danger" size="sm" icon={Trash2} onClick={actions.remove}>
-          Elimina livelli
+          {t('composition.deleteLayers')}
         </Button>
       </div>
     </fieldset>
@@ -240,15 +238,15 @@ function MultiSelection({
 
 function AlignTools({ actions, distribute }: { actions: PropertiesActions; distribute: boolean }) {
   const items: { mode: AlignMode; icon: LucideIcon; title: string }[] = [
-    { mode: 'left', icon: AlignStartVertical, title: 'Allinea a sinistra' },
-    { mode: 'hcenter', icon: AlignCenterVertical, title: 'Centra orizzontalmente' },
-    { mode: 'right', icon: AlignEndVertical, title: 'Allinea a destra' },
-    { mode: 'top', icon: AlignStartHorizontal, title: 'Allinea in alto' },
-    { mode: 'vcenter', icon: AlignCenterHorizontal, title: 'Centra verticalmente' },
-    { mode: 'bottom', icon: AlignEndHorizontal, title: 'Allinea in basso' },
+    { mode: 'left', icon: AlignStartVertical, title: t('composition.alignLeft') },
+    { mode: 'hcenter', icon: AlignCenterVertical, title: t('composition.centerH') },
+    { mode: 'right', icon: AlignEndVertical, title: t('composition.alignRight') },
+    { mode: 'top', icon: AlignStartHorizontal, title: t('composition.alignTop') },
+    { mode: 'vcenter', icon: AlignCenterHorizontal, title: t('composition.centerV') },
+    { mode: 'bottom', icon: AlignEndHorizontal, title: t('composition.alignBottom') },
   ];
   return (
-    <Section title="Allinea">
+    <Section title={t('composition.alignSection')}>
       <div className="flex flex-wrap gap-1">
         {items.map((i) => (
           <button
@@ -266,8 +264,8 @@ function AlignTools({ actions, distribute }: { actions: PropertiesActions; distr
           <>
             <button
               type="button"
-              title="Distribuisci orizzontalmente"
-              aria-label="Distribuisci orizzontalmente"
+              title={t('composition.distributeH')}
+              aria-label={t('composition.distributeH')}
               onClick={() => actions.distribute('x')}
               className="rounded p-1.5 text-gray-600 hover:bg-gray-100"
             >
@@ -275,8 +273,8 @@ function AlignTools({ actions, distribute }: { actions: PropertiesActions; distr
             </button>
             <button
               type="button"
-              title="Distribuisci verticalmente"
-              aria-label="Distribuisci verticalmente"
+              title={t('composition.distributeV')}
+              aria-label={t('composition.distributeV')}
               onClick={() => actions.distribute('y')}
               className="rounded p-1.5 text-gray-600 hover:bg-gray-100"
             >
@@ -285,9 +283,7 @@ function AlignTools({ actions, distribute }: { actions: PropertiesActions; distr
           </>
         )}
       </div>
-      <p className="mt-1 text-xs text-gray-500">
-        Con un solo livello rispetto alla tela, con più livelli rispetto alla selezione.
-      </p>
+      <p className="mt-1 text-xs text-gray-500">{t('composition.alignHint')}</p>
     </Section>
   );
 }
@@ -314,10 +310,10 @@ function CanvasProperties({
   const bgMedia = c.background.mediaId ? media[c.background.mediaId] : undefined;
   return (
     <fieldset disabled={disabled}>
-      <PanelTitle>Tela</PanelTitle>
-      <Section title="Risoluzione">
+      <PanelTitle>{t('composition.canvas')}</PanelTitle>
+      <Section title={t('importsPage.resolution')}>
         <Select
-          aria-label="Risoluzione"
+          aria-label={t('importsPage.resolution')}
           value={preset ? `${preset.w}x${preset.h}` : 'custom'}
           onChange={(e) => {
             const r = RESOLUTIONS.find((x) => `${x.w}x${x.h}` === e.target.value);
@@ -330,7 +326,7 @@ function CanvasProperties({
               {r.label}
             </option>
           ))}
-          <option value="custom">Personalizzata</option>
+          <option value="custom">{t('screens.custom')}</option>
         </Select>
         <div className="grid grid-cols-2 gap-2">
           <NumField
@@ -352,13 +348,11 @@ function CanvasProperties({
             }
           />
         </div>
-        <p className="mt-1 text-xs text-gray-500">
-          I livelli restano in proporzione: cambiare risoluzione li adatta alla nuova tela.
-        </p>
+        <p className="mt-1 text-xs text-gray-500">{t('composition.resolutionHint')}</p>
       </Section>
-      <Section title="Sfondo">
+      <Section title={t('widgetFields.background')}>
         <ColorField
-          label="Colore"
+          label={t('fields.color')}
           value={c.background.color}
           allowTransparent
           onChange={(color) =>
@@ -385,7 +379,7 @@ function CanvasProperties({
                 )
               }
             >
-              {bgMedia ? 'Cambia immagine' : 'Immagine di sfondo'}
+              {bgMedia ? t('composition.changeImage') : t('composition.backgroundImage')}
             </Button>
             {c.background.mediaId && (
               <button
@@ -398,7 +392,7 @@ function CanvasProperties({
                   }))
                 }
               >
-                Rimuovi immagine
+                {t('composition.removeImage')}
               </button>
             )}
           </div>
@@ -408,7 +402,7 @@ function CanvasProperties({
         )}
         {c.background.mediaId && (
           <Select
-            aria-label="Adattamento dello sfondo"
+            aria-label={t('composition.bgFit')}
             value={c.background.fit}
             onChange={(e) =>
               actions.patchCanvas((cv) => ({
@@ -420,15 +414,15 @@ function CanvasProperties({
           >
             {FITS.map((f) => (
               <option key={f} value={f}>
-                {FIT_LABELS[f]}
+                {t(`fits.${f}`)}
               </option>
             ))}
           </Select>
         )}
       </Section>
-      <Section title="Slide">
+      <Section title={t('slideEditor.slide')}>
         <Field
-          label="Durata predefinita (secondi)"
+          label={t('slideEditor.defaultDurationSeconds')}
           error={errors.defaultDurationMs}
           className="mb-3"
         >
@@ -445,13 +439,11 @@ function CanvasProperties({
             />
           )}
         </Field>
-        <Field label="Tag" className="mb-0">
+        <Field label={t('fields.tag')} className="mb-0">
           {(a) => <TagInput id={a.id} value={meta.tags} onChange={meta.setTags} />}
         </Field>
       </Section>
-      <p className="px-3 py-3 text-xs text-gray-500">
-        Seleziona un livello per modificarne le proprietà. Doppio clic su un testo per scriverlo.
-      </p>
+      <p className="px-3 py-3 text-xs text-gray-500">{t('composition.selectLayerHint')}</p>
     </fieldset>
   );
 }
@@ -491,23 +483,23 @@ function LayerProperties({
             type="button"
             onClick={actions.remove}
             className="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-danger"
-            title="Elimina livello (Canc)"
-            aria-label="Elimina livello"
+            title={t('composition.deleteLayerTitle')}
+            aria-label={t('composition.deleteLayer')}
           >
             <Trash2 className="size-4" />
           </button>
         }
       >
-        {LAYER_TYPE_LABELS[l.content.type]}
+        {t(`layerTypes.${l.content.type}`)}
       </PanelTitle>
       {errorList.length > 0 && (
         <Alert tone="danger" className="m-3 mb-0 text-sm">
           {errorList[0]}
         </Alert>
       )}
-      <Section title="Livello">
+      <Section title={t('composition.layer')}>
         <Input
-          aria-label="Nome del livello"
+          aria-label={t('composition.layerName')}
           value={l.name}
           placeholder={layerName(l)}
           onChange={(e) => patch({ name: e.target.value }, 'name')}
@@ -536,7 +528,7 @@ function LayerProperties({
           />
         </div>
         <label className="mb-2 flex items-center gap-2 text-sm text-gray-700">
-          <span className="w-16 shrink-0">Opacità</span>
+          <span className="w-16 shrink-0">{t('composition.opacity')}</span>
           <input
             type="range"
             min={0}
@@ -548,12 +540,24 @@ function LayerProperties({
           <span className="w-9 text-right text-xs">{Math.round(l.opacity * 100)}%</span>
         </label>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
-          <Switch label="Ombra" checked={l.shadow} onChange={(shadow) => patch({ shadow })} />
-          <Switch label="Bloccato" checked={l.locked} onChange={(locked) => patch({ locked })} />
-          <Switch label="Nascosto" checked={l.hidden} onChange={(hidden) => patch({ hidden })} />
+          <Switch
+            label={t('composition.shadow')}
+            checked={l.shadow}
+            onChange={(shadow) => patch({ shadow })}
+          />
+          <Switch
+            label={t('composition.locked')}
+            checked={l.locked}
+            onChange={(locked) => patch({ locked })}
+          />
+          <Switch
+            label={t('composition.hidden')}
+            checked={l.hidden}
+            onChange={(hidden) => patch({ hidden })}
+          />
         </div>
       </Section>
-      <Section title="Contenuto" content>
+      <Section title={t('slideEditor.content')} content>
         <ContentForm
           layer={l}
           media={media}
@@ -594,7 +598,7 @@ function ContentForm({
       return (
         <>
           <Select
-            aria-label="Widget"
+            aria-label={t('slideEditor.widget')}
             value={c.widget}
             onChange={(e) => {
               const def = defaultWidgetConfig(e.target.value as WidgetId);
@@ -604,7 +608,7 @@ function ContentForm({
           >
             {WIDGET_IDS.map((w) => (
               <option key={w} value={w}>
-                {WIDGET_LABELS[w].name}
+                {t(`widgets.${w}.name`)}
               </option>
             ))}
           </Select>
@@ -623,7 +627,7 @@ function ContentForm({
     case 'frame':
       return (
         <>
-          <Field label="Indirizzo della pagina" error={errors['content.url']} className="mb-3">
+          <Field label={t('slideEditor.pageUrl')} error={errors['content.url']} className="mb-3">
             {(a) => (
               <div className="flex gap-1">
                 <Input
@@ -658,18 +662,18 @@ function ContentForm({
               value={c.refreshIntervalSec}
               min={0}
               max={86_400}
-              suffix="s (0 = mai)"
+              suffix={t('composition.refreshSuffix')}
               onChange={(v) => setContent({ refreshIntervalSec: Math.round(v) }, 'refresh')}
             />
           </div>
           <div className="flex flex-col gap-1">
             <Switch
-              label="Sfondo trasparente"
+              label={t('slideEditor.transparent')}
               checked={c.transparent}
               onChange={(transparent) => setContent({ transparent })}
             />
             <Switch
-              label="Consenti script"
+              label={t('composition.allowScripts')}
               checked={c.allowScripts}
               onChange={(allowScripts) => setContent({ allowScripts })}
             />
@@ -683,24 +687,24 @@ function ContentForm({
         <>
           <div className="mb-3">
             <IconButtons
-              label="Forma"
+              label={t('composition.shape')}
               value={c.shape}
               onChange={(shape) => setContent({ shape })}
               options={SHAPES.map((s) => ({
                 value: s,
-                text: s === 'rect' ? 'Rettangolo' : 'Ellisse',
-                title: s === 'rect' ? 'Rettangolo' : 'Ellisse',
+                text: s === 'rect' ? t('composition.rect') : t('composition.ellipse'),
+                title: s === 'rect' ? t('composition.rect') : t('composition.ellipse'),
               }))}
             />
           </div>
           <ColorField
-            label="Riempimento"
+            label={t('composition.fill')}
             value={c.fill}
             allowTransparent
             onChange={(fill) => setContent({ fill }, 'fill')}
           />
           <ColorField
-            label="Bordo"
+            label={t('composition.stroke')}
             value={c.stroke}
             allowTransparent
             onChange={(stroke) => setContent({ stroke }, 'stroke')}
@@ -711,12 +715,12 @@ function ContentForm({
               value={c.strokeWidth}
               min={0}
               max={500}
-              suffix="px di bordo"
+              suffix={t('composition.strokeSuffix')}
               onChange={(strokeWidth) => setContent({ strokeWidth }, 'sw')}
             />
           </div>
           <Switch
-            label="Bordo tratteggiato"
+            label={t('composition.dashed')}
             checked={c.dashed}
             onChange={(dashed) => setContent({ dashed })}
           />
@@ -757,7 +761,7 @@ function MediaForm({
           variant="light"
           onClick={() => actions.pickMedia(c.type, (x) => setContent({ mediaId: x.id }))}
         >
-          {c.type === 'image' ? 'Cambia immagine' : 'Cambia video'}
+          {c.type === 'image' ? t('composition.changeImage') : t('composition.changeVideo')}
         </Button>
       </div>
       {errors['content.mediaId'] && (
@@ -765,19 +769,19 @@ function MediaForm({
       )}
       <div className="mb-2 grid grid-cols-2 gap-2">
         <Select
-          aria-label="Adattamento"
+          aria-label={t('widgetFields.fit')}
           value={c.fit}
           onChange={(e) => setContent({ fit: e.target.value as (typeof FITS)[number] })}
           className="text-sm"
         >
           {FITS.map((f) => (
             <option key={f} value={f}>
-              {FIT_LABELS[f]}
+              {t(`fits.${f}`)}
             </option>
           ))}
         </Select>
         <Select
-          aria-label="Posizione"
+          aria-label={t('positions.label')}
           value={c.position}
           onChange={(e) => setContent({ position: e.target.value })}
           className="text-sm"
@@ -790,18 +794,22 @@ function MediaForm({
         </Select>
       </div>
       <ColorField
-        label="Sfondo"
+        label={t('widgetFields.background')}
         value={c.background}
         onChange={(background) => setContent({ background }, 'bg')}
       />
       {c.type === 'video' && (
         <div className="flex flex-col gap-1">
           <Switch
-            label="Senza audio"
+            label={t('slideEditor.muted')}
             checked={c.muted}
             onChange={(muted) => setContent({ muted })}
           />
-          <Switch label="Ripeti" checked={c.loop} onChange={(loop) => setContent({ loop })} />
+          <Switch
+            label={t('composition.loop')}
+            checked={c.loop}
+            onChange={(loop) => setContent({ loop })}
+          />
         </div>
       )}
     </>
@@ -820,21 +828,29 @@ function TextForm({
 }) {
   const exec = (cmd: string, value?: string) => document.execCommand(cmd, false, value);
   const tools: { icon: LucideIcon; title: string; run: () => void }[] = [
-    { icon: Bold, title: 'Grassetto (Ctrl/⌘+B)', run: () => exec('bold') },
-    { icon: Italic, title: 'Corsivo (Ctrl/⌘+I)', run: () => exec('italic') },
-    { icon: Underline, title: 'Sottolineato (Ctrl/⌘+U)', run: () => exec('underline') },
-    { icon: Strikethrough, title: 'Barrato', run: () => exec('strikeThrough') },
+    { icon: Bold, title: t('composition.bold'), run: () => exec('bold') },
+    { icon: Italic, title: t('composition.italic'), run: () => exec('italic') },
+    { icon: Underline, title: t('composition.underline'), run: () => exec('underline') },
+    { icon: Strikethrough, title: t('composition.strike'), run: () => exec('strikeThrough') },
     {
       icon: Link2,
-      title: 'Link',
+      title: t('composition.link'),
       run: () => {
-        const url = window.prompt('Indirizzo del link (https://…)');
+        const url = window.prompt(t('composition.linkPrompt'));
         if (url && /^(https?:\/\/|mailto:)/i.test(url.trim())) exec('createLink', url.trim());
       },
     },
-    { icon: List, title: 'Elenco puntato', run: () => exec('insertUnorderedList') },
-    { icon: ListOrdered, title: 'Elenco numerato', run: () => exec('insertOrderedList') },
-    { icon: RemoveFormatting, title: 'Togli la formattazione', run: () => exec('removeFormat') },
+    { icon: List, title: t('composition.bulletList'), run: () => exec('insertUnorderedList') },
+    {
+      icon: ListOrdered,
+      title: t('composition.numberedList'),
+      run: () => exec('insertOrderedList'),
+    },
+    {
+      icon: RemoveFormatting,
+      title: t('composition.clearFormat'),
+      run: () => exec('removeFormat'),
+    },
   ];
   return (
     <>
@@ -862,13 +878,11 @@ function TextForm({
         ))}
       </div>
       <p className="mb-3 text-xs text-gray-500">
-        {editing
-          ? 'Seleziona il testo e scegli la formattazione.'
-          : 'Doppio clic sul testo nella tela per scriverlo.'}
+        {editing ? t('composition.textToolbarHint') : t('composition.textEditHint')}
       </p>
       <div className="mb-2 grid grid-cols-2 gap-2">
         <Select
-          aria-label="Carattere"
+          aria-label={t('widgetFields.font')}
           value={c.fontFamily}
           onChange={(e) =>
             setContent({ fontFamily: e.target.value as (typeof TEXT_FONTS)[number] })
@@ -877,7 +891,11 @@ function TextForm({
         >
           {TEXT_FONTS.map((f) => (
             <option key={f} value={f}>
-              {f === 'system-ui' ? 'Di sistema' : f === 'monospace' ? 'Monospaziato' : f}
+              {f === 'system-ui'
+                ? t('widgetFields.fontSystem')
+                : f === 'monospace'
+                  ? t('widgetFields.fontMonospace')
+                  : f}
             </option>
           ))}
         </Select>
@@ -909,34 +927,34 @@ function TextForm({
       </div>
       <div className="mb-2 grid grid-cols-2 gap-2">
         <IconButtons
-          label="Allineamento orizzontale"
+          label={t('composition.hAlign')}
           value={c.align}
           onChange={(align) => setContent({ align })}
           options={[
-            { value: 'left', text: '⇤', title: 'A sinistra' },
-            { value: 'center', text: '↔', title: 'Al centro' },
-            { value: 'right', text: '⇥', title: 'A destra' },
-            { value: 'justify', text: '☰', title: 'Giustificato' },
+            { value: 'left', text: '⇤', title: t('widgetFields.positionLeft') },
+            { value: 'center', text: '↔', title: t('composition.alignCenterOpt') },
+            { value: 'right', text: '⇥', title: t('widgetFields.positionRight') },
+            { value: 'justify', text: '☰', title: t('composition.justify') },
           ]}
         />
         <IconButtons
-          label="Allineamento verticale"
+          label={t('composition.vAlign')}
           value={c.verticalAlign}
           onChange={(verticalAlign) => setContent({ verticalAlign })}
           options={[
-            { value: 'top', text: '⤒', title: 'In alto' },
-            { value: 'middle', text: '↕', title: 'Al centro' },
-            { value: 'bottom', text: '⤓', title: 'In basso' },
+            { value: 'top', text: '⤒', title: t('widgetFields.alignTop') },
+            { value: 'middle', text: '↕', title: t('composition.alignCenterOpt') },
+            { value: 'bottom', text: '⤓', title: t('widgetFields.alignBottom') },
           ]}
         />
       </div>
       <ColorField
-        label="Colore del testo"
+        label={t('widgetFields.textColor')}
         value={c.color}
         onChange={(color) => setContent({ color }, 'color')}
       />
       <ColorField
-        label="Sfondo"
+        label={t('widgetFields.background')}
         value={c.background}
         allowTransparent
         onChange={(background) => setContent({ background }, 'bg')}
@@ -967,9 +985,9 @@ function SlideForm({
         {q.data ? (
           <strong>{q.data.name}</strong>
         ) : q.isError ? (
-          <span className="text-danger">Slide non trovata</span>
+          <span className="text-danger">{t('errors.slides.notFound')}</span>
         ) : (
-          <span className="text-gray-500">Caricamento…</span>
+          <span className="text-gray-500">{t('common.loading')}</span>
         )}
       </p>
       {errors['content.slideId'] && (
@@ -981,7 +999,7 @@ function SlideForm({
           variant="light"
           onClick={() => actions.pickSlide((slideId) => setContent({ slideId }))}
         >
-          Cambia slide
+          {t('composition.changeSlide')}
         </Button>
         <a
           href={`/admin/slides/${c.slideId}`}
@@ -989,13 +1007,10 @@ function SlideForm({
           rel="noreferrer"
           className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
         >
-          Apri slide <ExternalLink className="size-3.5" aria-hidden />
+          {t('composition.openSlide')} <ExternalLink className="size-3.5" aria-hidden />
         </a>
       </div>
-      <p className="mt-2 text-xs text-gray-500">
-        Le modifiche alla slide inclusa si vedono anche qui. Una composizione inclusa mantiene le
-        proporzioni della sua tela.
-      </p>
+      <p className="mt-2 text-xs text-gray-500">{t('composition.includedSlideHint')}</p>
     </>
   );
 }

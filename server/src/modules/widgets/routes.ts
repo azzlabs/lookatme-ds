@@ -2,13 +2,13 @@ import { DATA_SOURCES, dataSourceParamsSchemas, type WidgetDataEnvelope } from '
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AppContext } from '../../context.js';
-import { requireRole } from '../../lib/auth.js';
+import { requestT, requireRole } from '../../lib/auth.js';
 import { checkFrame, fetchWpCategories, geocode } from './providers.js';
 
 const httpUrl = z
   .string()
-  .url('Indirizzo non valido')
-  .refine((u) => /^https?:\/\//i.test(u), 'Sono ammessi solo indirizzi http e https');
+  .url()
+  .refine((u) => /^https?:\/\//i.test(u), 'validation.httpOnly');
 
 /** Widget data for the dashboard (previews and editor). Players receive it via WebSocket. */
 export function widgetsRoutes(app: FastifyInstance, { sources, fetcher }: AppContext): void {
@@ -37,6 +37,7 @@ export function widgetsRoutes(app: FastifyInstance, { sources, fetcher }: AppCon
   /** Checks whether a page can be shown in a "web page" slide. */
   app.get('/api/widgets/check-frame', editor, async (request) => {
     const { url } = z.object({ url: httpUrl }).parse(request.query);
-    return checkFrame(fetcher, url);
+    const { reason, ...check } = await checkFrame(fetcher, url);
+    return { ...check, reason: requestT(request)(reason.key, reason.params) };
   });
 }

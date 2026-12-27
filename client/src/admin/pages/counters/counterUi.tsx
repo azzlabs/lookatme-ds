@@ -1,4 +1,5 @@
 import { Checkbox, Field, Input, Switch } from '../../../ui/Form.js';
+import { t } from '../../../lib/i18n.js';
 
 export interface CounterForm {
   name: string;
@@ -18,7 +19,7 @@ export function CounterFields({
 }) {
   return (
     <>
-      <Field label="Nome" required error={errors.name} hint='Es. "Anagrafe" o "Banco salumi"'>
+      <Field label={t('fields.name')} required error={errors.name} hint={t('counters.nameHint')}>
         {(a) => (
           <Input
             {...a}
@@ -30,20 +31,16 @@ export function CounterFields({
       </Field>
       <div className="mb-4">
         <Switch
-          label="Tieni lo storico di chi ha chiamato quale numero"
+          label={t('counters.keepHistory')}
           checked={value.keepHistory}
           onChange={(keepHistory) => onChange({ ...value, keepHistory })}
         />
       </div>
-      <Field
-        label="Ricomincia da 1"
-        error={errors.wrapAt}
-        hint="Utile con i biglietti numerati a rotolo (es. dopo il 99)."
-      >
+      <Field label={t('counters.wrap')} error={errors.wrapAt} hint={t('counters.wrapHint')}>
         {(a) => (
           <div className="flex flex-wrap items-center gap-3">
             <Checkbox
-              label="dopo il numero"
+              label={t('counters.afterNumber')}
               checked={value.wrapAt !== null}
               onChange={(e) => onChange({ ...value, wrapAt: e.target.checked ? 99 : null })}
             />

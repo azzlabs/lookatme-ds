@@ -7,12 +7,6 @@ import { colorSchema } from './tags.js';
 export const CHANNEL_LAYOUTS = ['slideshow', 'scroll', 'grid'] as const;
 export type ChannelLayout = (typeof CHANNEL_LAYOUTS)[number];
 
-export const CHANNEL_LAYOUT_LABELS: Record<ChannelLayout, string> = {
-  slideshow: 'Slideshow',
-  scroll: 'Scorrimento',
-  grid: 'Griglia',
-};
-
 export const TRANSITIONS = [
   'none',
   'fade',
@@ -27,20 +21,6 @@ export const TRANSITIONS = [
   'flip',
 ] as const;
 export type Transition = (typeof TRANSITIONS)[number];
-
-export const TRANSITION_LABELS: Record<Transition, string> = {
-  none: 'Nessuna',
-  fade: 'Dissolvenza',
-  'slide-left': 'Scorrimento da destra',
-  'slide-right': 'Scorrimento da sinistra',
-  'slide-up': 'Scorrimento dal basso',
-  'slide-down': "Scorrimento dall'alto",
-  'push-left': 'Spinta verso sinistra',
-  'push-up': "Spinta verso l'alto",
-  'zoom-in': 'Zoom in entrata',
-  'zoom-out': 'Zoom in uscita',
-  flip: 'Rotazione',
-};
 
 export const EASINGS = ['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'] as const;
 
@@ -68,7 +48,9 @@ export const scrollOptionsSchema = z.object({
 });
 export type ScrollOptions = z.output<typeof scrollOptionsSchema>;
 
-const colorOrTransparent = z.string().regex(/^(#[0-9a-fA-F]{6}|transparent)$/, 'Colore non valido');
+const colorOrTransparent = z
+  .string()
+  .regex(/^(#[0-9a-fA-F]{6}|transparent)$/, 'validation.invalidColor');
 
 export const GRID_OVERFLOWS = ['paginate', 'rotate-cells'] as const;
 
@@ -110,9 +92,9 @@ export type ChannelLayoutConfig = z.output<typeof channelLayoutSchema>;
 export const slugSchema = z
   .string()
   .trim()
-  .min(1, 'Lo slug è obbligatorio')
-  .max(60, 'Massimo 60 caratteri')
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Solo lettere minuscole, numeri e trattini');
+  .min(1)
+  .max(60)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'validation.slugFormat');
 
 /** "Menù Colazione!" → "menu-colazione". */
 export function slugify(text: string): string {
@@ -128,7 +110,7 @@ export function slugify(text: string): string {
 
 export const channelInputSchema = z
   .object({
-    name: z.string().trim().min(1, 'Il nome è obbligatorio').max(100, 'Massimo 100 caratteri'),
+    name: z.string().trim().min(1).max(100),
     slug: slugSchema,
     description: z.string().trim().max(500).default(''),
     background: colorSchema.default('#000000'),
@@ -147,13 +129,13 @@ export const channelItemInputSchema = z
     validTo: z.number().int().nullable().default(null),
   })
   .refine((i) => i.validFrom === null || i.validTo === null || i.validFrom < i.validTo, {
-    message: 'La fine della validità deve essere dopo l’inizio',
+    message: 'validation.validToAfterFrom',
     path: ['validTo'],
   });
 export type ChannelItemInput = z.input<typeof channelItemInputSchema>;
 
 export const channelItemsInputSchema = z.object({
-  items: z.array(channelItemInputSchema).max(2000, 'Massimo 2000 elementi per canale'),
+  items: z.array(channelItemInputSchema).max(2000),
 });
 
 export interface ChannelDto {

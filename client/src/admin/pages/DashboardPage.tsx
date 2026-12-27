@@ -1,5 +1,4 @@
 import {
-  formatBytes,
   type ListResponse,
   type ScreenDto,
   type StatsDto,
@@ -18,6 +17,7 @@ import { Table, TD, TH, THead, TR } from '../../ui/Table.js';
 import { ProgressBar } from '../../ui/Upload.js';
 import { lastSeenLabel, useChannelOptions } from './screens/screenMeta.js';
 import { StatusDot } from './screens/screenUi.js';
+import { formatBytes, t } from '../../lib/i18n.js';
 
 /** Dashboard: statistics and screen status, updated in real time via WebSocket. */
 export function DashboardPage() {
@@ -36,7 +36,7 @@ export function DashboardPage() {
       <PageHeading title="Dashboard" />
       <div className="mb-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Schermi online"
+          label={t('dashboard.screensOnline')}
           value={s ? `${s.screens.online} / ${s.screens.total}` : '—'}
           icon={Monitor}
           color={
@@ -44,35 +44,37 @@ export function DashboardPage() {
           }
         />
         <StatCard
-          label="Canali"
+          label={t('nav.channels')}
           value={s ? formatNumber(s.channels) : '—'}
           icon={Tv}
           color="primary"
         />
         <StatCard
-          label="Slide"
+          label={t('nav.slides')}
           value={s ? formatNumber(s.slides) : '—'}
           icon={Layers}
           color="info"
         />
         <StatCard
-          label="Spazio media"
+          label={t('dashboard.mediaSpace')}
           value={s ? formatBytes(s.media.bytes) : '—'}
           icon={Images}
           color="warning"
         >
           {s && (
-            <div className="mt-1 text-xs text-gray-500">{formatNumber(s.media.count)} file</div>
+            <div className="mt-1 text-xs text-gray-500">
+              {t('dashboard.files', { count: s.media.count, n: formatNumber(s.media.count) })}
+            </div>
           )}
         </StatCard>
       </div>
 
       <Card>
         <CardHeader
-          title="Stato degli schermi"
+          title={t('dashboard.screenStatus')}
           actions={
             <Link to="/admin/screens" className="text-sm text-primary hover:underline">
-              Tutti gli schermi
+              {t('dashboard.allScreens')}
             </Link>
           }
         />
@@ -81,19 +83,19 @@ export function DashboardPage() {
             <Spinner />
           </div>
         ) : !screens.data?.items.length ? (
-          <EmptyState icon={Monitor} title="Nessuno schermo">
+          <EmptyState icon={Monitor} title={t('dashboard.noScreens')}>
             <Link to="/admin/screens" className="text-primary hover:underline">
-              Aggiungi il primo schermo
+              {t('dashboard.addFirstScreen')}
             </Link>{' '}
-            e apri il suo indirizzo sul dispositivo.
+            {t('dashboard.thenOpenAddress')}
           </EmptyState>
         ) : (
           <Table>
             <THead>
-              <TH>Schermo</TH>
-              <TH>Stato</TH>
-              <TH>Canale in onda</TH>
-              <TH>Ultimo contatto</TH>
+              <TH>{t('fields.screen')}</TH>
+              <TH>{t('fields.status')}</TH>
+              <TH>{t('dashboard.channelOnAir')}</TH>
+              <TH>{t('dashboard.lastContact')}</TH>
             </THead>
             <tbody>
               {screens.data.items.map((sc) => (
@@ -126,7 +128,7 @@ export function DashboardPage() {
             <ProgressBar
               value={s.screens.online / s.screens.total}
               tone={s.screens.online === s.screens.total ? 'success' : 'warning'}
-              label="Schermi online"
+              label={t('dashboard.screensOnline')}
             />
           </div>
         )}
@@ -147,10 +149,10 @@ function UpcomingChanges() {
   return (
     <Card>
       <CardHeader
-        title="Prossimi cambi di programmazione (24 ore)"
+        title={t('dashboard.upcoming')}
         actions={
           <Link to="/admin/schedules" className="text-sm text-primary hover:underline">
-            Programmazione
+            {t('nav.schedules')}
           </Link>
         }
       />
@@ -159,15 +161,13 @@ function UpcomingChanges() {
           <Spinner />
         </div>
       ) : !upcoming.data?.length ? (
-        <p className="px-5 py-4 text-sm text-gray-500">
-          Nessun cambio di canale previsto nelle prossime 24 ore.
-        </p>
+        <p className="px-5 py-4 text-sm text-gray-500">{t('dashboard.noUpcoming')}</p>
       ) : (
         <Table>
           <THead>
-            <TH>Quando</TH>
-            <TH>Schermo</TH>
-            <TH>Passa a</TH>
+            <TH>{t('dashboard.when')}</TH>
+            <TH>{t('fields.screen')}</TH>
+            <TH>{t('dashboard.switchesTo')}</TH>
           </THead>
           <tbody>
             {upcoming.data.map((u, i) => (
@@ -185,10 +185,14 @@ function UpcomingChanges() {
                   {u.channel ? (
                     u.channel.name
                   ) : (
-                    <span className="text-gray-400">Nessun canale</span>
+                    <span className="text-gray-400">{t('common.noChannel')}</span>
                   )}
                   <span className="ml-2 text-xs text-gray-500">
-                    {u.scheduleName ? `(${u.scheduleName})` : u.channel ? '(predefinito)' : ''}
+                    {u.scheduleName
+                      ? `(${u.scheduleName})`
+                      : u.channel
+                        ? t('dashboard.defaultNote')
+                        : ''}
                   </span>
                 </TD>
               </TR>

@@ -44,14 +44,3 @@ export function layerAsSlideConfig(content: LayerContent): unknown {
   const { type: _type, ...rest } = content;
   return rest;
 }
-
-/** Layer type labels. */
-export const LAYER_TYPE_LABELS: Record<LayerContent['type'], string> = {
-  image: 'Immagine',
-  video: 'Video',
-  widget: 'Widget',
-  frame: 'Webpage',
-  text: 'Testo',
-  shape: 'Forma',
-  slide: 'Slide',
-};

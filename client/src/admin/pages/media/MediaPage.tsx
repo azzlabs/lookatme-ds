@@ -1,12 +1,4 @@
-import {
-  formatBytes,
-  formatDuration,
-  MEDIA_ACCEPT,
-  MEDIA_KIND_LABELS,
-  MEDIA_KINDS,
-  type BulkResult,
-  type MediaDto,
-} from '@lookatme/shared';
+import { MEDIA_ACCEPT, MEDIA_KINDS, type BulkResult, type MediaDto } from '@lookatme/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Images, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
@@ -37,23 +29,24 @@ import { Dropzone, UploadList } from '../../../ui/Upload.js';
 import { MediaDetailModal } from './MediaDetailModal.js';
 import { MediaThumb } from './MediaThumb.js';
 import { useMediaUpload } from './useMediaUpload.js';
+import { formatBytes, formatDuration, t } from '../../../lib/i18n.js';
 
 const DEFAULTS = { sort: 'createdAt', order: 'desc', filterKeys: ['kind', 'inUse'] } as const;
 const KIND_OPTIONS: FilterOption[] = MEDIA_KINDS.map((k) => ({
   value: k,
-  label: MEDIA_KIND_LABELS[k],
+  label: t(`mediaKinds.${k}`),
 }));
 const USE_OPTIONS: FilterOption[] = [
-  { value: 'true', label: 'In uso' },
-  { value: 'false', label: 'Non usati' },
+  { value: 'true', label: t('media.inUse') },
+  { value: 'false', label: t('media.unused') },
 ];
 const SORTS = [
-  { value: 'createdAt:desc', label: 'Più recenti' },
-  { value: 'createdAt:asc', label: 'Meno recenti' },
-  { value: 'name:asc', label: 'Nome (A-Z)' },
-  { value: 'name:desc', label: 'Nome (Z-A)' },
-  { value: 'sizeBytes:desc', label: 'Più pesanti' },
-  { value: 'sizeBytes:asc', label: 'Più leggeri' },
+  { value: 'createdAt:desc', label: t('sort.newest') },
+  { value: 'createdAt:asc', label: t('sort.oldest') },
+  { value: 'name:asc', label: t('sort.nameAsc') },
+  { value: 'name:desc', label: t('sort.nameDesc') },
+  { value: 'sizeBytes:desc', label: t('sort.largest') },
+  { value: 'sizeBytes:asc', label: t('sort.smallest') },
 ];
 
 export function MediaPage() {
@@ -78,7 +71,9 @@ export function MediaPage() {
       }),
     onSuccess: (res) => {
       toast.success(
-        `${res.affected} media eliminati${res.skipped.length ? `, ${res.skipped.length} saltati perché in uso` : ''}`,
+        res.skipped.length
+          ? t('media.deletedSkipped', { count: res.affected, skipped: res.skipped.length })
+          : t('media.deletedMany', { count: res.affected }),
       );
       selection.clear();
       return qc.invalidateQueries({ queryKey: ['media'] });
@@ -87,19 +82,19 @@ export function MediaPage() {
   });
 
   const chips = chipsFromParams(list, {
-    kind: { name: 'Tipo', options: KIND_OPTIONS },
-    inUse: { name: 'Utilizzo', options: USE_OPTIONS },
+    kind: { name: t('fields.type'), options: KIND_OPTIONS },
+    inUse: { name: t('tagsPage.usage'), options: USE_OPTIONS },
   });
   const sortValue = `${list.state.sort}:${list.state.order}`;
 
   return (
     <>
       <PageHeading
-        title="Media"
+        title={t('nav.media')}
         actions={
           <Can role="editor">
             <Button icon={Upload} split onClick={() => setShowUpload((s) => !s)}>
-              Carica file
+              {t('media.uploadFiles')}
             </Button>
           </Can>
         }
@@ -111,7 +106,7 @@ export function MediaPage() {
             <Dropzone
               accept={MEDIA_ACCEPT}
               onFiles={(files) => void uploader.upload(files)}
-              hint="Immagini (JPEG, PNG, WebP, GIF, SVG) e video (MP4, WebM)"
+              hint={t('media.acceptedHint')}
             />
             <UploadList items={uploader.items} />
           </CardBody>
@@ -124,15 +119,19 @@ export function MediaPage() {
         loading={refreshing}
         toolbar={
           <>
-            <SearchInput value={list.state.q} onChange={list.setQ} placeholder="Cerca per nome" />
+            <SearchInput
+              value={list.state.q}
+              onChange={list.setQ}
+              placeholder={t('common.searchByName')}
+            />
             <FilterMenu
-              label="Tipo"
+              label={t('fields.type')}
               options={KIND_OPTIONS}
               values={list.state.filters.kind ?? []}
               onChange={(v) => list.setFilter('kind', v)}
             />
             <FilterMenu
-              label="Utilizzo"
+              label={t('tagsPage.usage')}
               single
               options={USE_OPTIONS}
               values={list.state.filters.inUse ?? []}
@@ -141,7 +140,7 @@ export function MediaPage() {
             <div className="ml-auto flex items-center gap-2 text-sm">
               {canEdit && items.length > 0 && <SelectPageCheckbox selection={selection} />}
               <Select
-                aria-label="Ordina per"
+                aria-label={t('sort.sortBy')}
                 value={SORTS.some((s) => s.value === sortValue) ? sortValue : 'createdAt:desc'}
                 onChange={(e) => {
                   const [sort, order] = e.target.value.split(':') as [string, 'asc' | 'desc'];
@@ -161,7 +160,7 @@ export function MediaPage() {
         chips={<FilterChips chips={chips} onClearAll={list.clearFilters} />}
         bulkBar={
           canEdit && (
-            <BulkActionBar selection={selection} total={total} noun={['media', 'media']}>
+            <BulkActionBar selection={selection} total={total} entity="media">
               <Button
                 size="sm"
                 variant="danger"
@@ -170,16 +169,16 @@ export function MediaPage() {
                 onClick={async () => {
                   if (
                     await confirm({
-                      title: 'Eliminare i media selezionati?',
-                      message: `${selection.count} media verranno eliminati definitivamente. Quelli usati da slide verranno saltati.`,
-                      confirmLabel: 'Elimina',
+                      title: t('media.deleteManyTitle'),
+                      message: t('media.deleteManyMessage', { count: selection.count }),
+                      confirmLabel: t('common.delete'),
                       variant: 'danger',
                     })
                   )
                     bulkDelete.mutate();
                 }}
               >
-                Elimina
+                {t('common.delete')}
               </Button>
             </BulkActionBar>
           )
@@ -201,16 +200,16 @@ export function MediaPage() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={Images}
-            title={list.hasFilters ? 'Nessun media per questi filtri' : 'Nessun media caricato'}
+            title={list.hasFilters ? t('media.emptyFiltered') : t('media.empty')}
             action={
               list.hasFilters ? (
                 <Button variant="link" onClick={list.clearFilters}>
-                  Azzera filtri
+                  {t('list.clearFilters')}
                 </Button>
               ) : (
                 canEdit && (
                   <Button icon={Upload} onClick={() => setShowUpload(true)}>
-                    Carica file
+                    {t('media.uploadFiles')}
                   </Button>
                 )
               )
@@ -242,7 +241,7 @@ export function MediaPage() {
                         <span>
                           {m.width && m.height
                             ? `${m.width}×${m.height}`
-                            : MEDIA_KIND_LABELS[m.kind]}
+                            : t(`mediaKinds.${m.kind}`)}
                           {m.durationMs ? ` · ${formatDuration(m.durationMs)}` : ''}
                         </span>
                         <span>{formatBytes(m.sizeBytes)}</span>
@@ -263,7 +262,7 @@ export function MediaPage() {
                   )}
                   {m.usageCount > 0 && (
                     <Badge tone="success" className="absolute top-2 right-2">
-                      In uso
+                      {t('media.inUse')}
                     </Badge>
                   )}
                 </li>

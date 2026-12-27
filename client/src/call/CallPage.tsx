@@ -3,6 +3,7 @@ import { Minus, Pencil, Ticket } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiClientError, apiFetch } from '../lib/api.js';
 import { cn } from '../lib/cn.js';
+import { setLanguage, t } from '../lib/i18n.js';
 import { storage } from '../lib/storage.js';
 import { CounterConnection } from './connection.js';
 
@@ -27,6 +28,12 @@ export function CallPage() {
   const [connected, setConnected] = useState(false);
   const [pending, setPending] = useState<'next' | 'prev' | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // The page uses the screens' language (global setting): it reloads if it changes.
+  const language = status.kind === 'ready' ? status.state.language : null;
+  useEffect(() => {
+    if (language) setLanguage(language);
+  }, [language]);
 
   useEffect(() => {
     if (!token) return;
@@ -73,31 +80,28 @@ export function CallPage() {
   if (status.kind === 'loading')
     return (
       <Shell>
-        <p className="text-white/70">Caricamento…</p>
+        <p className="text-white/70">{t('common.loading')}</p>
       </Shell>
     );
   if (status.kind === 'invalid') {
     return (
       <Shell>
-        <p className="text-2xl font-bold">Link non valido</p>
-        <p className="mt-2 max-w-sm text-white/75">
-          Questo indirizzo non è attivo (forse è stato rigenerato). Chiedi il nuovo link a chi
-          gestisce gli schermi.
-        </p>
+        <p className="text-2xl font-bold">{t('call.invalidLink')}</p>
+        <p className="mt-2 max-w-sm text-white/75">{t('call.invalidLinkHint')}</p>
       </Shell>
     );
   }
   if (status.kind === 'error') {
     return (
       <Shell>
-        <p className="text-2xl font-bold">Server non raggiungibile</p>
+        <p className="text-2xl font-bold">{t('player.serverUnreachable')}</p>
         <p className="mt-2 text-white/75">{status.message}</p>
         <button
           type="button"
           onClick={() => location.reload()}
           className="mt-6 rounded-full bg-white px-6 py-3 font-bold text-primary"
         >
-          Riprova
+          {t('widgetForm.retry')}
         </button>
       </Shell>
     );
@@ -126,18 +130,20 @@ export function CallPage() {
         type="button"
         onClick={() => setEditing(true)}
         className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-bold"
-        title="Cambia targhetta"
+        title={t('call.changeLabel')}
       >
         {label} <Pencil className="size-3.5" aria-hidden />
       </button>
 
-      <p className="text-sm tracking-widest text-white/70 uppercase">Numero attuale</p>
+      <p className="text-sm tracking-widest text-white/70 uppercase">
+        {t('counters.currentNumber')}
+      </p>
       <p className="text-8xl leading-none font-extrabold tabular-nums" aria-live="polite">
         {state.value}
       </p>
       <p className="mt-2 min-h-6 text-white/75">
         {state.lastCall && state.lastCall.number === state.value
-          ? `chiamato da ${state.lastCall.label}`
+          ? t('call.calledBy', { label: state.lastCall.label })
           : ''}
       </p>
 
@@ -150,7 +156,7 @@ export function CallPage() {
         )}
       >
         <span className="text-xl font-bold">
-          {pending === 'next' ? 'Chiamata…' : 'Chiama il prossimo'}
+          {pending === 'next' ? t('call.calling') : t('call.callNext')}
         </span>
         <span className="text-6xl font-extrabold tabular-nums">{state.next}</span>
       </button>
@@ -161,7 +167,7 @@ export function CallPage() {
         disabled={!!pending || state.value <= 0}
         className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-white/40 px-4 py-2 text-sm text-white/85 disabled:opacity-40"
       >
-        <Minus className="size-4" aria-hidden /> Torna al numero precedente
+        <Minus className="size-4" aria-hidden /> {t('call.previous')}
       </button>
 
       {error && (
@@ -187,7 +193,7 @@ function Shell({
       <header className="mb-8 flex w-full max-w-md items-center justify-between gap-3 text-left">
         <span className="flex min-w-0 items-center gap-2 text-lg font-extrabold">
           <Ticket className="size-6 shrink-0" aria-hidden />
-          <span className="truncate">{title ?? 'Chiama numero'}</span>
+          <span className="truncate">{title ?? t('widgets.counter.name')}</span>
         </span>
         {connected !== undefined && (
           <span className="flex shrink-0 items-center gap-1.5 text-xs text-white/75">
@@ -195,7 +201,7 @@ function Shell({
               className={cn('size-2 rounded-full', connected ? 'bg-success' : 'bg-warning')}
               aria-hidden
             />
-            {connected ? 'collegato' : 'riconnessione…'}
+            {connected ? t('player.connected') : t('call.reconnecting')}
           </span>
         )}
       </header>
@@ -222,19 +228,16 @@ function LabelForm({
   return (
     <form onSubmit={submit} className="w-full max-w-sm text-left">
       <label htmlFor="label" className="mb-2 block text-xl font-bold">
-        La tua targhetta
+        {t('call.yourLabel')}
       </label>
-      <p className="mb-4 text-sm text-white/80">
-        È il nome che compare sugli schermi insieme al numero chiamato, es. "Sportello 2". Resta
-        salvata su questo dispositivo.
-      </p>
+      <p className="mb-4 text-sm text-white/80">{t('call.labelHint')}</p>
       <input
         id="label"
         autoFocus
         value={value}
         maxLength={COUNTER_LABEL_MAX}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Es. Sportello 2"
+        placeholder={t('call.labelPlaceholder')}
         className="mb-4 w-full rounded-xl border-0 px-4 py-3 text-lg text-gray-800 outline-none focus:ring-4 focus:ring-white/40"
       />
       <button
@@ -242,11 +245,11 @@ function LabelForm({
         disabled={!value.trim()}
         className="w-full rounded-xl bg-white py-3 text-lg font-extrabold text-primary disabled:opacity-60"
       >
-        Inizia
+        {t('call.start')}
       </button>
       {onCancel && (
         <button type="button" onClick={onCancel} className="mt-3 w-full py-2 text-sm text-white/80">
-          Annulla
+          {t('common.cancel')}
         </button>
       )}
     </form>

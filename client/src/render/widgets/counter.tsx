@@ -10,6 +10,7 @@ import { playChime } from './chime.js';
 import { WidgetBox, WidgetMessage } from './common.js';
 import { fitFont } from './layout.js';
 import { useBoxSize, useRenderEnv, useWidgetData } from './state.js';
+import { locale, t } from '../../lib/i18n.js';
 
 const FLASH_CSS =
   '@keyframes lamcounterflash{0%{transform:scale(1.18);filter:brightness(1.6)}35%{transform:scale(1)}50%{filter:brightness(1.35)}100%{filter:brightness(1)}}';
@@ -36,7 +37,7 @@ export function CounterWidget({ props, active }: WidgetComponentProps<WidgetProp
   if (!props.counterId) {
     return (
       <WidgetBox style={props} boxRef={ref}>
-        <WidgetMessage text="Scegli un contatore" size={h * 0.08} />
+        <WidgetMessage text={t('widgetRender.chooseCounter')} size={h * 0.08} />
       </WidgetBox>
     );
   }
@@ -44,7 +45,7 @@ export function CounterWidget({ props, active }: WidgetComponentProps<WidgetProp
     return (
       <WidgetBox style={props} boxRef={ref}>
         <WidgetMessage
-          text={env?.error ? 'Contatore non disponibile' : 'Caricamento…'}
+          text={env?.error ? t('widgetRender.counterUnavailable') : t('common.loading')}
           size={h * 0.08}
         />
       </WidgetBox>
@@ -52,7 +53,7 @@ export function CounterWidget({ props, active }: WidgetComponentProps<WidgetProp
   }
 
   const time = (at: number) =>
-    new Intl.DateTimeFormat('it-IT', {
+    new Intl.DateTimeFormat(locale(), {
       timeZone: timezone,
       hour: '2-digit',
       minute: '2-digit',
@@ -153,7 +154,7 @@ export function CounterWidget({ props, active }: WidgetComponentProps<WidgetProp
           <div
             style={{ fontSize: fs * 0.8, opacity: 0.6, textAlign: 'center', marginTop: rowH * 0.3 }}
           >
-            Nessuna chiamata
+            {t('widgetRender.noCalls')}
           </div>
         )}
         {rows.map((c, i) => (

@@ -15,7 +15,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { epochToZonedInput, formatDuration, zonedDateTimeToEpoch } from '@lookatme/shared';
+import { epochToZonedInput, zonedDateTimeToEpoch } from '@lookatme/shared';
 import { CalendarClock, GripVertical, Infinity as InfinityIcon, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -29,6 +29,7 @@ import { TagList } from '../../../ui/Tags.js';
 import { msToSec, secToMs } from '../slides/slideMeta.js';
 import { SlideThumb, SlideTypeLabel } from '../slides/slideUi.js';
 import { itemDuration, itemUntilEnd, type EditorItem } from './channelEditorState.js';
+import { formatDuration, t, tNode } from '../../../lib/i18n.js';
 
 export function ChannelItemsList({
   items,
@@ -172,9 +173,9 @@ function Row({
           {...attributes}
           {...listeners}
           disabled={dragDisabled}
-          aria-label={`Sposta ${item.slide.name}`}
+          aria-label={t('channelItems.move', { name: item.slide.name })}
           title={
-            dragDisabled ? 'Togli il filtro per riordinare trascinando' : 'Trascina per riordinare'
+            dragDisabled ? t('channelItems.removeFilterToDrag') : t('channelItems.dragToReorder')
           }
           className={cn(
             'text-gray-400',
@@ -188,7 +189,7 @@ function Row({
       )}
       {!readOnly && (
         <Checkbox
-          aria-label={`Seleziona ${item.slide.name}`}
+          aria-label={t('list.selectRow', { label: item.slide.name })}
           checked={selected}
           onChange={onSelect}
         />
@@ -214,10 +215,14 @@ function Row({
               )}
             >
               <CalendarClock className="size-3.5" aria-hidden />
-              {item.validFrom ? `dal ${formatDateTime(item.validFrom, tz)}` : ''}
+              {item.validFrom
+                ? t('channelItems.validFrom', { date: formatDateTime(item.validFrom, tz) })
+                : ''}
               {item.validFrom && item.validTo ? ' ' : ''}
-              {item.validTo ? `al ${formatDateTime(item.validTo, tz)}` : ''}
-              {expired && ' (scaduta)'}
+              {item.validTo
+                ? t('channelItems.validTo', { date: formatDateTime(item.validTo, tz) })
+                : ''}
+              {expired && ` ${t('channelItems.expired')}`}
             </span>
           )}
         </div>
@@ -229,10 +234,12 @@ function Row({
             type="number"
             min={1}
             step={0.5}
-            aria-label={`Durata di ${item.slide.name} in secondi`}
+            aria-label={t('channelItems.durationOf', { name: item.slide.name })}
             disabled={readOnly}
             value={item.durationMs === null ? '' : msToSec(item.durationMs)}
-            placeholder={untilEnd ? 'fine video' : String(msToSec(item.slide.defaultDurationMs))}
+            placeholder={
+              untilEnd ? t('channelItems.videoEnd') : String(msToSec(item.slide.defaultDurationMs))
+            }
             onChange={(e) => {
               const v = e.target.value;
               onPatch({ durationMs: v === '' ? null : Math.max(1000, secToMs(Number(v))) });
@@ -245,30 +252,30 @@ function Row({
         </div>
         <div
           className="mt-0.5 flex items-center gap-1 text-[11px] text-gray-500"
-          title="Durata effettiva"
+          title={t('channelItems.effectiveDuration')}
         >
-          {untilEnd && <InfinityIcon className="size-3" aria-label="Fino alla fine del video" />}
+          {untilEnd && <InfinityIcon className="size-3" aria-label={t('channelItems.untilEnd')} />}
           {formatDuration(itemDuration(item))}
         </div>
       </div>
       {!readOnly && (
         <>
           <Switch
-            label={<span className="sr-only">Attiva</span>}
+            label={<span className="sr-only">{t('channelEditor.enable')}</span>}
             checked={item.isEnabled}
             onChange={(v) => onPatch({ isEnabled: v })}
           />
           <div className="flex shrink-0 items-center">
             <IconButton
               icon={CalendarClock}
-              label="Validità"
+              label={t('channelItems.validity')}
               onClick={onValidity}
               className={hasValidity ? 'text-info' : undefined}
             />
             <MoveMenu onMove={onMove} />
             <IconButton
               icon={Trash2}
-              label={`Togli ${item.slide.name} dal canale`}
+              label={t('channelItems.removeFromChannel', { name: item.slide.name })}
               onClick={onRemove}
               className="hover:text-danger"
             />
@@ -285,8 +292,8 @@ function MoveMenu({ onMove }: { onMove: (to: 'top' | 'bottom') => void }) {
       <button
         type="button"
         onClick={() => onMove('top')}
-        title="Sposta in cima"
-        aria-label="Sposta in cima"
+        title={t('channelItems.moveToTop')}
+        aria-label={t('channelItems.moveToTop')}
         className="rounded px-1 text-xs text-gray-400 hover:bg-gray-200 hover:text-gray-800"
       >
         ⤒
@@ -294,8 +301,8 @@ function MoveMenu({ onMove }: { onMove: (to: 'top' | 'bottom') => void }) {
       <button
         type="button"
         onClick={() => onMove('bottom')}
-        title="Sposta in fondo"
-        aria-label="Sposta in fondo"
+        title={t('channelItems.moveToBottom')}
+        aria-label={t('channelItems.moveToBottom')}
         className="rounded px-1 text-xs text-gray-400 hover:bg-gray-200 hover:text-gray-800"
       >
         ⤓
@@ -334,27 +341,26 @@ function ValidityModal({
         setLastKey(null);
         onClose();
       }}
-      title="Validità"
+      title={t('channelItems.validity')}
       size="sm"
       footer={
         <>
           <Button variant="link" className="mr-auto" onClick={() => onSave(null, null)}>
-            Sempre valida
+            {t('channelItems.alwaysValid')}
           </Button>
           <Button variant="secondary" onClick={onClose}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button variant="info" disabled={invalid} onClick={() => onSave(fromMs, toMs)}>
-            Applica
+            {t('channelItems.apply')}
           </Button>
         </>
       }
     >
       <p className="mb-4 text-sm">
-        La slide va in onda solo in questo periodo (orari nel fuso <strong>{tz}</strong>). Lascia
-        vuoto un estremo per non limitarlo.
+        {tNode('channelItems.validityHint', { tz: <strong>{tz}</strong> })}
       </p>
-      <Field label="Dal">
+      <Field label={t('audit.from')}>
         {(a) => (
           <Input
             {...a}
@@ -365,8 +371,8 @@ function ValidityModal({
         )}
       </Field>
       <Field
-        label="Al (escluso)"
-        error={invalid ? 'Deve essere dopo l’inizio' : undefined}
+        label={t('channelItems.toExcluded')}
+        error={invalid ? t('channelItems.mustBeAfterStart') : undefined}
         className="mb-0"
       >
         {(a) => (

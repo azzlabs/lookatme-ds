@@ -13,13 +13,9 @@ export interface TagWithCountDto extends TagDto {
   createdAt: number;
 }
 
-export const tagNameSchema = z
-  .string()
-  .trim()
-  .min(1, 'Il nome del tag è obbligatorio')
-  .max(50, 'Massimo 50 caratteri');
+export const tagNameSchema = z.string().trim().min(1).max(50);
 
-export const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Colore non valido (#RRGGBB)');
+export const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'validation.invalidColorHex');
 
 /** Palette of colors assigned automatically to tags (SB Admin 2 theme tones). */
 export const TAG_PALETTE = [

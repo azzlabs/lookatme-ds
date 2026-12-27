@@ -5,6 +5,7 @@ import { Link, NavLink } from 'react-router';
 import { useCurrentUser, useSettings } from '../../lib/auth.js';
 import { cn } from '../../lib/cn.js';
 import { NAV } from './nav.js';
+import { t } from '../../lib/i18n.js';
 
 /**
  * SB Admin 2 sidebar.
@@ -16,7 +17,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   const siteName = useSettings().data?.siteName ?? 'LookAtMe-DS';
   return (
     <nav
-      aria-label="Menu principale"
+      aria-label={t('layout.mainMenu')}
       className={cn(
         'bg-gradient-primary sticky top-0 flex h-screen shrink-0 flex-col overflow-x-hidden overflow-y-auto transition-[width]',
         // Narrow version = icons only with a small label below.
@@ -93,7 +94,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         <button
           type="button"
           onClick={onToggle}
-          aria-label={collapsed ? 'Espandi menu' : 'Riduci menu'}
+          aria-label={collapsed ? t('layout.expandMenu') : t('layout.collapseMenu')}
           className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-white/20 text-white/50 hover:bg-white/25 hover:text-white"
         >
           {collapsed ? <ChevronRight className="size-5" /> : <ChevronLeft className="size-5" />}

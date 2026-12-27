@@ -1,9 +1,10 @@
 import { LoaderCircle } from 'lucide-react';
 import { cn } from '../lib/cn.js';
+import { t } from '../lib/i18n.js';
 
 export function Spinner({
   className,
-  label = 'Caricamento…',
+  label = t('common.loading'),
 }: {
   className?: string;
   label?: string;

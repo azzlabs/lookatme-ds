@@ -1,6 +1,5 @@
 import {
   addDays,
-  describeDays,
   scheduleState,
   shadowedRules,
   weekdayOf,
@@ -54,6 +53,7 @@ import { useChannelOptions } from '../screens/screenMeta.js';
 import { channelColor, describeHours, describePeriod } from './scheduleMeta.js';
 import { ScheduleFormModal, type ScheduleDraft } from './ScheduleFormModal.js';
 import { WeekCalendar } from './WeekCalendar.js';
+import { describeDays, t } from '../../../lib/i18n.js';
 
 const DEFAULTS = {
   sort: 'priority',
@@ -61,18 +61,18 @@ const DEFAULTS = {
   filterKeys: ['screenId', 'channelId', 'state', 'enabled'],
 } as const;
 const STATE_OPTIONS: FilterOption[] = [
-  { value: 'active', label: 'In corso' },
-  { value: 'future', label: 'Future' },
-  { value: 'expired', label: 'Scadute' },
+  { value: 'active', label: t('schedules.stateActive') },
+  { value: 'future', label: t('schedules.stateFuture') },
+  { value: 'expired', label: t('schedules.stateExpired') },
 ];
 const ENABLED_OPTIONS: FilterOption[] = [
-  { value: 'true', label: 'Attive' },
-  { value: 'false', label: 'Sospese' },
+  { value: 'true', label: t('schedules.enabledYes') },
+  { value: 'false', label: t('schedules.enabledNo') },
 ];
 const STATE_BADGE: Record<string, { tone: Tone; label: string }> = {
-  active: { tone: 'success', label: 'In corso' },
-  future: { tone: 'info', label: 'Futura' },
-  expired: { tone: 'light', label: 'Scaduta' },
+  active: { tone: 'success', label: t('schedules.stateActive') },
+  future: { tone: 'info', label: t('schedules.badgeFuture') },
+  expired: { tone: 'light', label: t('schedules.badgeExpired') },
 };
 
 export function SchedulesPage() {
@@ -140,7 +140,7 @@ export function SchedulesPage() {
         body: { selection: selection.toBulk(), action },
       }),
     onSuccess: (res) => {
-      toast.success(`${res.affected} regole aggiornate`);
+      toast.success(t('schedules.updatedMany', { count: res.affected }));
       selection.clear();
       refresh();
     },
@@ -148,25 +148,25 @@ export function SchedulesPage() {
   });
 
   const chips = chipsFromParams(list, {
-    screenId: { name: 'Schermo', options: screenOptions },
-    channelId: { name: 'Canale', options: channelOptions },
-    state: { name: 'Periodo', options: STATE_OPTIONS },
-    enabled: { name: 'Stato', options: ENABLED_OPTIONS },
+    screenId: { name: t('fields.screen'), options: screenOptions },
+    channelId: { name: t('fields.channel'), options: channelOptions },
+    state: { name: t('schedules.period'), options: STATE_OPTIONS },
+    enabled: { name: t('fields.status'), options: ENABLED_OPTIONS },
   });
 
   return (
     <>
       <PageHeading
-        title="Programmazione"
+        title={t('nav.schedules')}
         actions={
           <>
             <Select
-              aria-label="Schermo"
+              aria-label={t('fields.screen')}
               value={screenId ?? ''}
               onChange={(e) => list.setFilter('screenId', e.target.value ? [e.target.value] : [])}
               className="w-56"
             >
-              <option value="">Tutti gli schermi</option>
+              <option value="">{t('dashboard.allScreens')}</option>
               {(screens.data?.items ?? []).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -179,7 +179,7 @@ export function SchedulesPage() {
                 split
                 onClick={() => setDraft({ screenId: screenId ?? undefined })}
               >
-                Nuova regola
+                {t('schedules.newRule')}
               </Button>
             )}
           </>
@@ -201,7 +201,7 @@ export function SchedulesPage() {
               <div className="flex items-center gap-1 text-sm">
                 <IconButton
                   icon={ChevronLeft}
-                  label="Settimana precedente"
+                  label={t('schedules.previousWeek')}
                   onClick={() => setWeekStart(addDays(weekStart, -7))}
                 />
                 <Button
@@ -209,11 +209,11 @@ export function SchedulesPage() {
                   variant="light"
                   onClick={() => setWeekStart(addDays(today, 1 - weekdayOf(today)))}
                 >
-                  Oggi
+                  {t('schedules.today')}
                 </Button>
                 <IconButton
                   icon={ChevronRight}
-                  label="Settimana successiva"
+                  label={t('schedules.nextWeek')}
                   onClick={() => setWeekStart(addDays(weekStart, 7))}
                 />
               </div>
@@ -248,22 +248,15 @@ export function SchedulesPage() {
                 onEdit={(rule) => setDraft({ rule })}
               />
               <div className="flex flex-wrap gap-x-6 gap-y-1 border-t border-border px-5 py-2 text-xs text-gray-500">
-                <span>
-                  Clicca su uno spazio vuoto per creare una regola, su un blocco per modificarla.
-                </span>
-                <span>
-                  La fascia sottile a destra di ogni giorno è ciò che va davvero in onda (chiara =
-                  canale predefinito).
-                </span>
-                <span>Bordo tratteggiato = regola sempre coperta da altre.</span>
+                <span>{t('schedules.calendarHelp1')}</span>
+                <span>{t('schedules.calendarHelp2')}</span>
+                <span>{t('schedules.calendarHelp3')}</span>
               </div>
             </>
           )}
         </Card>
       ) : (
-        <Alert tone="info">
-          Scegli uno schermo in alto per vedere il calendario della settimana.
-        </Alert>
+        <Alert tone="info">{t('schedules.chooseScreenForCalendar')}</Alert>
       )}
 
       {query.error && <Alert tone="danger">{errorMessage(query.error)}</Alert>}
@@ -274,24 +267,24 @@ export function SchedulesPage() {
             <SearchInput
               value={list.state.q}
               onChange={list.setQ}
-              placeholder="Cerca per nome o canale"
+              placeholder={t('schedules.searchPlaceholder')}
             />
             <FilterMenu
-              label="Canale"
+              label={t('fields.channel')}
               single
               options={channelOptions}
               values={list.state.filters.channelId ?? []}
               onChange={(v) => list.setFilter('channelId', v)}
             />
             <FilterMenu
-              label="Periodo"
+              label={t('schedules.period')}
               single
               options={STATE_OPTIONS}
               values={list.state.filters.state ?? []}
               onChange={(v) => list.setFilter('state', v)}
             />
             <FilterMenu
-              label="Stato"
+              label={t('fields.status')}
               single
               options={ENABLED_OPTIONS}
               values={list.state.filters.enabled ?? []}
@@ -302,14 +295,14 @@ export function SchedulesPage() {
         chips={<FilterChips chips={chips} onClearAll={list.clearFilters} />}
         bulkBar={
           canEdit && (
-            <BulkActionBar selection={selection} total={total} noun={['regola', 'regole']} feminine>
+            <BulkActionBar selection={selection} total={total} entity="schedules">
               <Button
                 size="sm"
                 variant="light"
                 icon={ToggleRight}
                 onClick={() => bulk.mutate({ type: 'enable' })}
               >
-                Attiva
+                {t('channelEditor.enable')}
               </Button>
               <Button
                 size="sm"
@@ -317,7 +310,7 @@ export function SchedulesPage() {
                 icon={ToggleLeft}
                 onClick={() => bulk.mutate({ type: 'disable' })}
               >
-                Sospendi
+                {t('schedules.suspend')}
               </Button>
               <Button
                 size="sm"
@@ -326,16 +319,16 @@ export function SchedulesPage() {
                 onClick={async () => {
                   if (
                     await confirm({
-                      title: 'Eliminare le regole selezionate?',
-                      message: `${selection.count} regole verranno eliminate.`,
-                      confirmLabel: 'Elimina',
+                      title: t('schedules.deleteManyTitle'),
+                      message: t('schedules.deleteManyMessage', { count: selection.count }),
+                      confirmLabel: t('common.delete'),
                       variant: 'danger',
                     })
                   )
                     bulk.mutate({ type: 'delete' });
                 }}
               >
-                Elimina
+                {t('common.delete')}
               </Button>
             </BulkActionBar>
           )
@@ -357,9 +350,9 @@ export function SchedulesPage() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={CalendarClock}
-            title={list.hasFilters ? 'Nessuna regola per questi filtri' : 'Nessuna programmazione'}
+            title={list.hasFilters ? t('schedules.emptyFiltered') : t('schedules.empty')}
           >
-            {!list.hasFilters && 'Senza regole ogni schermo mostra il suo canale predefinito.'}
+            {!list.hasFilters && t('schedules.emptyHint')}
           </EmptyState>
         ) : (
           <Table>
@@ -370,12 +363,12 @@ export function SchedulesPage() {
                 </TH>
               )}
               <SortableTH column="name" {...list.state} onSort={list.toggleSort}>
-                Regola
+                {t('schedules.rule')}
               </SortableTH>
-              {!screenId && <TH>Schermo</TH>}
-              <TH>Quando</TH>
+              {!screenId && <TH>{t('fields.screen')}</TH>}
+              <TH>{t('dashboard.when')}</TH>
               <SortableTH column="startDate" {...list.state} onSort={list.toggleSort}>
-                Periodo
+                {t('schedules.period')}
               </SortableTH>
               <SortableTH
                 column="priority"
@@ -383,9 +376,9 @@ export function SchedulesPage() {
                 onSort={list.toggleSort}
                 className="text-right"
               >
-                Priorità
+                {t('schedules.priority')}
               </SortableTH>
-              <TH>Stato</TH>
+              <TH>{t('fields.status')}</TH>
             </THead>
             <tbody>
               {items.map((s) => {
@@ -442,14 +435,14 @@ export function SchedulesPage() {
                         {s.isEnabled ? (
                           <Badge tone={state.tone}>{state.label}</Badge>
                         ) : (
-                          <Badge tone="secondary">Sospesa</Badge>
+                          <Badge tone="secondary">{t('schedules.suspended')}</Badge>
                         )}
                         {shadowed.has(s.id) && (
-                          <span
-                            title="Nelle prossime 4 settimane è sempre coperta da regole con priorità più alta"
-                            className="text-warning"
-                          >
-                            <TriangleAlert className="size-4" aria-label="Mai in onda" />
+                          <span title={t('schedules.shadowedTitle')} className="text-warning">
+                            <TriangleAlert
+                              className="size-4"
+                              aria-label={t('schedules.neverOnAir')}
+                            />
                           </span>
                         )}
                       </div>
@@ -466,7 +459,7 @@ export function SchedulesPage() {
         draft={draft}
         onClose={() => setDraft(null)}
         onSaved={() => {
-          toast.success('Programmazione salvata');
+          toast.success(t('schedules.saved'));
           refresh();
         }}
       />

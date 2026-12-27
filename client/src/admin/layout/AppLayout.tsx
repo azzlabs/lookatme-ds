@@ -7,6 +7,7 @@ import { useAdminSocket } from '../../lib/useAdminSocket.js';
 import { RestWidgetDataProvider } from '../../render/widgets/context.js';
 import { Sidebar } from './Sidebar.js';
 import { Topbar } from './Topbar.js';
+import { t } from '../../lib/i18n.js';
 
 const SIDEBAR_KEY = 'lam:sidebarCollapsed';
 
@@ -57,7 +58,7 @@ function ScrollToTop() {
   return (
     <button
       type="button"
-      aria-label="Torna su"
+      aria-label={t('layout.backToTop')}
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       className={cn(
         'fixed right-4 bottom-4 z-10 flex size-11 items-center justify-center rounded-default bg-gray-800/50 text-white transition-opacity hover:bg-gray-800',

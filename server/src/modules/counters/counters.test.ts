@@ -162,7 +162,7 @@ describe('contatori', () => {
     ws.terminate();
 
     await editor.delete(`/api/counters/${c.id}`);
-    expect((await data()).error).toMatch(/non trovato/);
+    expect((await data()).error).toMatch(/not found/);
     const gone = await t.app.injectWS(`/api/ws/call?token=${c.publicToken}`);
     const closed = await new Promise<number>((r) => gone.on('close', (code) => r(code)));
     expect(closed).toBe(4404);

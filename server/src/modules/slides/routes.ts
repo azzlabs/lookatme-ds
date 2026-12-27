@@ -12,7 +12,7 @@ import { z } from 'zod';
 import type { AppContext } from '../../context.js';
 import { channelSlides, channels, slides, slideTags } from '../../db/schema.js';
 import { audit } from '../../lib/audit.js';
-import { currentUser, requireRole } from '../../lib/auth.js';
+import { currentUser, requestT, requireRole } from '../../lib/auth.js';
 import { AppError } from '../../lib/errors.js';
 import { listResponse, resolveSelection } from '../../lib/list.js';
 import { addSlidesToChannel, getChannel } from '../channels/service.js';
@@ -160,7 +160,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
   app.post('/api/slides/:id/duplicate', editor, async (request, reply): Promise<SlideDetailDto> => {
     const me = currentUser(request);
     const { id } = idParams.parse(request.params);
-    const [newId] = duplicateSlides(ctx, [id], ' (copia)', me.id);
+    const [newId] = duplicateSlides(ctx, [id], requestT(request)('common.copySuffix'), me.id);
     audit(db, {
       userId: me.id,
       action: 'create',
@@ -183,7 +183,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
     const usage = slideUsage(db, [id]);
     const inCompositions = compositionUsage(db, [id]);
     if ((usage.length || inCompositions.length) && force !== 'true') {
-      throw new AppError('IN_USE', 'La slide è usata in canali o composizioni', {
+      throw new AppError('IN_USE', 'errors.slides.inUse', {
         usedBy: [
           ...usage.map((u) => ({ kind: 'channel', id: u.id, name: u.name, count: u.count })),
           ...inCompositions.map((u) => ({
@@ -217,6 +217,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.post('/api/slides/bulk', editor, async (request): Promise<BulkResult> => {
     const me = currentUser(request);
+    const t = requestT(request);
     const { selection, action } = slidesBulkSchema.parse(request.body);
     const ids = resolveSelection(selection, (f, limit) => slideIdsForFilter(db, f, limit));
     const result: BulkResult = { affected: 0, skipped: [] };
@@ -274,7 +275,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
             if (r.type !== 'image' && r.type !== 'video') {
               result.skipped.push({
                 id: r.id,
-                reason: `"${r.name}" non è un'immagine né un video`,
+                reason: t('errors.slides.notImageOrVideo', { name: r.name }),
               });
               continue;
             }
@@ -319,7 +320,7 @@ export function slidesRoutes(app: FastifyInstance, ctx: AppContext): void {
           for (const id of used) {
             result.skipped.push({
               id,
-              reason: `"${names.get(id)}" è usata in un canale o in una composizione`,
+              reason: t('errors.slides.inUseNamed', { name: names.get(id) ?? '' }),
             });
           }
         }

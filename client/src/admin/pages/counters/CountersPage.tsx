@@ -15,6 +15,7 @@ import { Modal } from '../../../ui/Modal.js';
 import { SortableTH, Table, TD, TH, THead, TR } from '../../../ui/Table.js';
 import { useToast } from '../../../ui/Toast.js';
 import { CounterFields, type CounterForm } from './counterUi.js';
+import { t, tNode } from '../../../lib/i18n.js';
 
 const DEFAULTS = { sort: 'name', order: 'asc', filterKeys: [] } as const;
 
@@ -32,25 +33,27 @@ export function CountersPage() {
   return (
     <>
       <PageHeading
-        title="Contatori"
+        title={t('nav.counters')}
         actions={
           canEdit && (
             <Button icon={Plus} onClick={() => setCreating(true)}>
-              Nuovo contatore
+              {t('counters.new')}
             </Button>
           )
         }
       />
       <p className="mb-4 max-w-3xl text-sm text-gray-600">
-        Un contatore è un numero che gli operatori fanno avanzare da una pagina dedicata (anche dal
-        telefono). Gli schermi lo mostrano con il widget <strong>Chiama numero</strong>, in tempo
-        reale; lo stesso contatore può comparire su più schermi.
+        {tNode('counters.intro', { widget: <strong>{t('widgets.counter.name')}</strong> })}
       </p>
 
       <DataList
         loading={refreshing}
         toolbar={
-          <SearchInput value={list.state.q} onChange={list.setQ} placeholder="Cerca contatore" />
+          <SearchInput
+            value={list.state.q}
+            onChange={list.setQ}
+            placeholder={t('counters.search')}
+          />
         }
         footer={
           total > 0 && (
@@ -69,16 +72,15 @@ export function CountersPage() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={Ticket}
-            title={list.hasFilters ? 'Nessun contatore trovato' : 'Nessun contatore'}
+            title={list.hasFilters ? t('counters.noneFound') : t('counters.empty')}
           >
-            {!list.hasFilters &&
-              'Crea un contatore, poi aggiungi il widget "Chiama numero" a una slide.'}
+            {!list.hasFilters && t('counters.emptyHint')}
           </EmptyState>
         ) : (
           <Table>
             <THead>
               <SortableTH column="name" {...list.state} onSort={list.toggleSort}>
-                Nome
+                {t('fields.name')}
               </SortableTH>
               <SortableTH
                 column="value"
@@ -86,11 +88,11 @@ export function CountersPage() {
                 onSort={list.toggleSort}
                 className="text-right"
               >
-                Numero
+                {t('counters.number')}
               </SortableTH>
-              <TH>Ultima chiamata</TH>
+              <TH>{t('counters.lastCall')}</TH>
               <SortableTH column="updatedAt" {...list.state} onSort={list.toggleSort}>
-                Aggiornato
+                {t('counters.updated')}
               </SortableTH>
             </THead>
             <tbody>
@@ -112,7 +114,7 @@ export function CountersPage() {
                       </>
                     ) : (
                       <span className="text-gray-400">
-                        {c.keepHistory ? '—' : 'Storico non attivo'}
+                        {c.keepHistory ? '—' : t('counters.historyOff')}
                       </span>
                     )}
                   </TD>
@@ -140,7 +142,7 @@ function NewCounterModal({ open, onClose }: { open: boolean; onClose: () => void
       apiFetch<CounterDto>('/api/counters', { method: 'POST', body }),
     onSuccess: (c) => {
       void qc.invalidateQueries({ queryKey: ['counters'] });
-      toast.success('Contatore creato');
+      toast.success(t('counters.created'));
       onClose();
       void navigate(`/admin/counters/${c.id}`);
     },
@@ -159,14 +161,14 @@ function NewCounterModal({ open, onClose }: { open: boolean; onClose: () => void
     <Modal
       open={open}
       onClose={onClose}
-      title="Nuovo contatore"
+      title={t('counters.new')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button loading={create.isPending} onClick={submit}>
-            Crea
+            {t('common.create')}
           </Button>
         </>
       }

@@ -7,6 +7,7 @@ import { cn } from '../../../lib/cn.js';
 import type { ListParams } from '../../../lib/useListParams.js';
 import { Card, CardHeader } from '../../../ui/Card.js';
 import { Checkbox } from '../../../ui/Form.js';
+import { t } from '../../../lib/i18n.js';
 
 /** List of tags with the number of slides: click = filter. */
 export function TagSidebar({ list }: { list: ListParams }) {
@@ -28,12 +29,12 @@ export function TagSidebar({ list }: { list: ListParams }) {
   return (
     <Card className="lg:sticky lg:top-[calc(var(--spacing-topbar)+1.5rem)]">
       <CardHeader
-        title="Tag"
+        title={t('nav.tags')}
         actions={
           <Link
             to="/admin/tags"
-            title="Gestisci i tag"
-            aria-label="Gestisci i tag"
+            title={t('tagSidebar.manage')}
+            aria-label={t('tagSidebar.manage')}
             className="text-gray-400 hover:text-primary"
           >
             <Settings2 className="size-4" />
@@ -61,7 +62,7 @@ export function TagSidebar({ list }: { list: ListParams }) {
           );
         })}
         {tags.data && tags.data.items.length === 0 && (
-          <p className="px-4 py-2 text-sm text-gray-500">Nessun tag ancora.</p>
+          <p className="px-4 py-2 text-sm text-gray-500">{t('tagSidebar.none')}</p>
         )}
         {tags.data && tags.data.total > tags.data.items.length && (
           <Link to="/admin/tags" className="block px-4 py-1.5 text-sm text-primary hover:underline">
@@ -74,9 +75,9 @@ export function TagSidebar({ list }: { list: ListParams }) {
           <div
             className="flex items-center gap-2"
             role="radiogroup"
-            aria-label="Modalità del filtro per tag"
+            aria-label={t('tagSidebar.modeAria')}
           >
-            <span className="text-gray-500">Slide con</span>
+            <span className="text-gray-500">{t('tagSidebar.slidesWith')}</span>
             {(['any', 'all'] as const).map((m) => (
               <label key={m} className="flex cursor-pointer items-center gap-1">
                 <input
@@ -86,13 +87,13 @@ export function TagSidebar({ list }: { list: ListParams }) {
                   onChange={() => list.setFilter('tagMode', m === 'any' ? [] : ['all'])}
                   className="accent-primary"
                 />
-                {m === 'any' ? 'almeno uno' : 'tutti'}
+                {m === 'any' ? t('tagSidebar.any') : t('tagSidebar.all')}
               </label>
             ))}
           </div>
         )}
         <Checkbox
-          label="Solo slide senza tag"
+          label={t('tagSidebar.onlyUntagged')}
           checked={untagged}
           onChange={(e) => list.setFilter('untagged', e.target.checked ? ['true'] : [])}
         />

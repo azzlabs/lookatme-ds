@@ -1,6 +1,7 @@
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
 import { createContext, use, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { cn } from '../lib/cn.js';
+import { t } from '../lib/i18n.js';
 
 type ToastTone = 'success' | 'danger' | 'info';
 
@@ -58,23 +59,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
         className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
       >
-        {items.map((t) => {
-          const Icon = ICONS[t.tone];
+        {items.map((toast) => {
+          const Icon = ICONS[toast.tone];
           return (
             <div
-              key={t.id}
-              role={t.tone === 'danger' ? 'alert' : 'status'}
+              key={toast.id}
+              role={toast.tone === 'danger' ? 'alert' : 'status'}
               className={cn(
                 'pointer-events-auto flex items-start gap-3 rounded-default border border-l-4 border-border bg-white px-4 py-3 shadow-card',
-                BAR[t.tone],
+                BAR[toast.tone],
               )}
             >
-              <Icon className={cn('mt-0.5 size-4 shrink-0', ICON_COLOR[t.tone])} aria-hidden />
-              <div className="min-w-0 flex-1 text-sm text-gray-800">{t.message}</div>
+              <Icon className={cn('mt-0.5 size-4 shrink-0', ICON_COLOR[toast.tone])} aria-hidden />
+              <div className="min-w-0 flex-1 text-sm text-gray-800">{toast.message}</div>
               <button
                 type="button"
-                onClick={() => dismiss(t.id)}
-                aria-label="Chiudi notifica"
+                onClick={() => dismiss(toast.id)}
+                aria-label={t('common.closeNotification')}
                 className="text-gray-400 hover:text-gray-800"
               >
                 <X className="size-4" aria-hidden />
@@ -89,6 +90,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export function useToast(): ToastApi {
   const api = use(ToastContext);
-  if (!api) throw new Error('useToast richiede ToastProvider');
+  if (!api) throw new Error('useToast requires ToastProvider');
   return api;
 }

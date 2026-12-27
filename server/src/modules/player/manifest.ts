@@ -21,7 +21,7 @@ import {
   slides,
   type screens,
 } from '../../db/schema.js';
-import { getTimezone } from '../../lib/settings.js';
+import { getSettings } from '../../lib/settings.js';
 import { toRenderMedia } from '../media/service.js';
 import { rulesForScreen } from '../schedules/service.js';
 import { includedClosure } from '../slides/refs.js';
@@ -131,7 +131,7 @@ export function manifestVersion(content: Omit<Manifest, 'version' | 'generatedAt
 
 /** Complete manifest of a screen (see specs/06-screens-player.md#manifest). */
 export function buildManifest(db: Db, screen: ScreenRow): Manifest {
-  const timezone = getTimezone(db);
+  const { timezone, screenLanguage: language } = getSettings(db);
   const rules = rulesForScreen(db, screen.id, timezone);
   const channelIds = [
     ...(screen.defaultChannelId ? [screen.defaultChannelId] : []),
@@ -140,6 +140,7 @@ export function buildManifest(db: Db, screen: ScreenRow): Manifest {
   const bundle = loadChannelBundle(db, channelIds);
   const content: Omit<Manifest, 'version' | 'generatedAt'> = {
     timezone,
+    language,
     screen: {
       id: screen.id,
       name: screen.name,

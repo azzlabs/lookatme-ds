@@ -4,7 +4,7 @@ The look follows Start Bootstrap's **SB Admin 2** theme (Bootstrap 4, MIT): vert
 
 Reference: <https://startbootstrap.com/theme/sb-admin-2> — sources <https://github.com/StartBootstrap/startbootstrap-sb-admin-2>.
 
-UI labels are in Italian (see [decision 6](README.md#decisions-taken)); this document describes them in English.
+The interface is available in English and Italian (see [decision 6](README.md#decisions-taken) and [01](01-architecture.md#internationalization)): the language is chosen per user in the profile.
 
 ## Design tokens
 
@@ -215,6 +215,8 @@ History of imports with status and realtime progress; detail with errors and cre
 - Thumbnail grid, drop area for multiple uploads with a per-file progress bar; detail with metadata, rename, "used in", delete; bulk deletion of unused media.
 
 ### Users, Settings, Activity log, Profile
+
+The profile contains the user's language; the Settings page (admin) contains site name, time zone and the **screen language** used by the players and by the operator pages.
 
 Standard table/form pages using the components above.
 

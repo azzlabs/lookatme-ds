@@ -41,6 +41,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
 export function useNotifications(): NotificationsApi {
   const api = use(Ctx);
-  if (!api) throw new Error('useNotifications richiede NotificationsProvider');
+  if (!api) throw new Error('useNotifications requires NotificationsProvider');
   return api;
 }

@@ -28,7 +28,7 @@ beforeAll(async () => {
 
   app.post('/api/test/echo', () => ({ ok: true }));
   app.get('/api/test/app-error', () => {
-    throw new AppError('IN_USE', 'Slide in uso', { usedBy: [1] });
+    throw new AppError('IN_USE', 'errors.slides.inUse', { usedBy: [1] });
   });
   app.get<{ Querystring: { n: string } }>('/api/test/validation', {
     schema: {
@@ -81,8 +81,27 @@ describe('formato degli errori', () => {
     const res = await app.inject({ method: 'GET', url: '/api/test/app-error' });
     expect(res.statusCode).toBe(409);
     expect(res.json()).toEqual({
-      error: { code: 'IN_USE', message: 'Slide in uso', details: { usedBy: [1] } },
+      error: {
+        code: 'IN_USE',
+        message: 'The slide is used in channels or compositions',
+        details: { usedBy: [1] },
+      },
     });
+  });
+
+  it('messages follow Accept-Language when there is no user', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/test/app-error',
+      headers: { 'accept-language': 'it-IT,it;q=0.9,en;q=0.8' },
+    });
+    expect(res.json().error.message).toBe('La slide è usata in canali o composizioni');
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/api/nope',
+      headers: { 'accept-language': 'it' },
+    });
+    expect(missing.json().error.message).toBe('Endpoint non trovato: GET /api/nope');
   });
 
   it('validazione → 400 VALIDATION_ERROR', async () => {
@@ -95,7 +114,7 @@ describe('formato degli errori', () => {
     const res = await app.inject({ method: 'GET', url: '/api/test/crash' });
     expect(res.statusCode).toBe(500);
     expect(res.json()).toEqual({
-      error: { code: 'INTERNAL_ERROR', message: 'Errore interno del server' },
+      error: { code: 'INTERNAL_ERROR', message: 'Internal server error' },
     });
   });
 

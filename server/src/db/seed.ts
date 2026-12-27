@@ -5,6 +5,7 @@ import { settings } from './schema.js';
 export const DEFAULT_SETTINGS: Record<string, unknown> = {
   site_name: 'LookAtMe-DS',
   timezone: 'Europe/Rome',
+  screen_language: 'en',
 };
 
 export function seed(db: Db): number {

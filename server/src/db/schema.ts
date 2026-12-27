@@ -7,6 +7,7 @@ import type {
   MediaKind,
   Orientation,
   PlayerInfo,
+  Language,
   Role,
   LayoutOptions,
   SlideContent,
@@ -45,6 +46,7 @@ export const users = sqliteTable(
     name: text('name').notNull(),
     passwordHash: text('password_hash').notNull(),
     role: text('role').$type<Role>().notNull(),
+    language: text('language').$type<Language>().notNull().default('en'),
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
     mustChangePassword: integer('must_change_password', { mode: 'boolean' })
       .notNull()

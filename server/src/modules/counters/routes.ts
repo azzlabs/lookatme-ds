@@ -114,7 +114,7 @@ export function countersRoutes(app: FastifyInstance, ctx: AppContext): void {
     const { id } = idParams.parse(request.params);
     const row = getCounter(db, id);
     db.delete(counters).where(eq(counters.id, id)).run();
-    hub.disconnect(id, COUNTER_WS_CLOSE.unknown, 'Contatore eliminato');
+    hub.disconnect(id, COUNTER_WS_CLOSE.unknown, 'Counter deleted');
     audit(db, {
       userId: me.id,
       action: 'delete',
@@ -157,7 +157,7 @@ export function countersRoutes(app: FastifyInstance, ctx: AppContext): void {
       .set({ publicToken: newCounterToken(), updatedAt: Date.now() })
       .where(eq(counters.id, id))
       .run();
-    hub.disconnect(id, COUNTER_WS_CLOSE.revoked, 'Link non più valido');
+    hub.disconnect(id, COUNTER_WS_CLOSE.revoked, 'Link no longer valid');
     audit(db, { userId: me.id, action: 'regenerate-token', entity: 'counter', entityId: id });
     realtime.dataChanged('counters', [id]);
     return counterDetail(db, id);
@@ -207,14 +207,14 @@ export function countersRoutes(app: FastifyInstance, ctx: AppContext): void {
     const now = Date.now();
     const list = (recent.get(id) ?? []).filter((t) => now - t < 1000);
     if (list.length >= MAX_ACTIONS_PER_SECOND) {
-      throw new AppError('RATE_LIMITED', 'Troppe chiamate ravvicinate, riprova tra un attimo');
+      throw new AppError('RATE_LIMITED', 'errors.counters.tooFast');
     }
     list.push(now);
     recent.set(id, list);
   };
   const byToken = (token: string) => {
     const row = findByToken(db, token);
-    if (!row) throw new AppError('NOT_FOUND', 'Link non valido o non più attivo');
+    if (!row) throw new AppError('NOT_FOUND', 'errors.counters.invalidLink');
     return row;
   };
 
@@ -247,7 +247,7 @@ export function countersRoutes(app: FastifyInstance, ctx: AppContext): void {
     const { token } = z.object({ token: z.string().default('') }).parse(request.query);
     const row = findByToken(db, token);
     if (!row) {
-      socket.close(COUNTER_WS_CLOSE.unknown, 'Link non valido');
+      socket.close(COUNTER_WS_CLOSE.unknown, 'Invalid link');
       return;
     }
     hub.add(row.id, socket);

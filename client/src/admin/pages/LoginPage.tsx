@@ -9,6 +9,7 @@ import { Alert } from '../../ui/Feedback.js';
 import { Checkbox, Field, Input } from '../../ui/Form.js';
 import { FullPageSpinner } from '../../ui/Spinner.js';
 import { AuthLayout } from '../layout/AuthLayout.js';
+import { t } from '../../lib/i18n.js';
 
 /** Only paths inside the dashboard (no redirects to other sites). */
 function safeNext(next: string | null): string {
@@ -42,7 +43,7 @@ export function LoginPage() {
   const { errors } = form.formState;
 
   return (
-    <AuthLayout title="Bentornato!">
+    <AuthLayout title={t('login.title')}>
       <form onSubmit={onSubmit} noValidate>
         {login.error && <Alert tone="danger">{errorMessage(login.error)}</Alert>}
         <Field error={errors.email?.message}>
@@ -51,7 +52,7 @@ export function LoginPage() {
               pill
               type="email"
               autoComplete="username"
-              placeholder="Email"
+              placeholder={t('fields.email')}
               autoFocus
               {...a}
               {...form.register('email')}
@@ -64,23 +65,21 @@ export function LoginPage() {
               pill
               type="password"
               autoComplete="current-password"
-              placeholder="Password"
+              placeholder={t('fields.password')}
               {...a}
               {...form.register('password')}
             />
           )}
         </Field>
         <div className="mb-4 pl-4 text-sm">
-          <Checkbox label="Ricordami" {...form.register('remember')} />
+          <Checkbox label={t('login.remember')} {...form.register('remember')} />
         </div>
         <Button type="submit" pill block loading={login.isPending} className="py-3 text-sm">
-          Accedi
+          {t('login.submit')}
         </Button>
       </form>
       <hr className="my-6 border-border" />
-      <p className="text-center text-xs text-gray-500">
-        Password dimenticata? Chiedi a un amministratore di reimpostarla.
-      </p>
+      <p className="text-center text-xs text-gray-500">{t('login.forgotPassword')}</p>
     </AuthLayout>
   );
 }

@@ -1,5 +1,6 @@
 import { MonitorPlay } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { t } from '../../lib/i18n.js';
 
 /**
  * Pages outside the dashboard (login, initial setup, password change):
@@ -30,9 +31,7 @@ export function AuthLayout({
             <p className="text-xl font-extrabold tracking-[.05rem] text-gray-800 uppercase">
               LookAtMe-DS
             </p>
-            <p className="max-w-xs text-sm">
-              Gestisci schermi, canali e contenuti del tuo digital signage.
-            </p>
+            <p className="max-w-xs text-sm">{t('layout.tagline')}</p>
           </div>
         </div>
         <div className="px-6 py-12 sm:px-12">

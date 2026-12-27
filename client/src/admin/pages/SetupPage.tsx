@@ -1,5 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { listTimeZones, setupSchema, type MeDto } from '@lookatme/shared';
+import {
+  LANGUAGE_NAMES,
+  LANGUAGES,
+  listTimeZones,
+  setupSchema,
+  type Language,
+  type MeDto,
+} from '@lookatme/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
@@ -8,6 +15,7 @@ import { z } from 'zod';
 import { apiFetch } from '../../lib/api.js';
 import { useSetupStatus } from '../../lib/auth.js';
 import { applyServerErrors } from '../../lib/forms.js';
+import { getLanguage, setLanguage, t } from '../../lib/i18n.js';
 import { ME_QUERY_KEY } from '../../lib/queryClient.js';
 import { Button } from '../../ui/Button.js';
 import { Alert } from '../../ui/Feedback.js';
@@ -18,7 +26,7 @@ import { AuthLayout } from '../layout/AuthLayout.js';
 const formSchema = setupSchema
   .and(z.object({ confirm: z.string() }))
   .refine((v) => v.password === v.confirm, {
-    message: 'Le password non coincidono',
+    message: 'validation.passwordsDontMatch',
     path: ['confirm'],
   });
 type FormValues = z.input<typeof formSchema>;
@@ -39,7 +47,14 @@ export function SetupPage() {
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: '', email: '', password: '', confirm: '', timezone: browserTimeZone() },
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      confirm: '',
+      timezone: browserTimeZone(),
+      language: getLanguage(),
+    },
   });
 
   const mutation = useMutation({
@@ -49,6 +64,7 @@ export function SetupPage() {
       qc.setQueryData(['setup'], { needsSetup: false });
       qc.setQueryData(ME_QUERY_KEY, me);
       void navigate('/admin', { replace: true });
+      setLanguage(me.language);
     },
   });
 
@@ -64,6 +80,7 @@ export function SetupPage() {
           'email',
           'password',
           'timezone',
+          'language',
         ]);
         if (msg) form.setError('root', { message: msg });
       },
@@ -71,24 +88,39 @@ export function SetupPage() {
   );
 
   return (
-    <AuthLayout
-      title="Configurazione iniziale"
-      subtitle="Crea l'account amministratore per iniziare."
-    >
+    <AuthLayout title={t('setup.title')} subtitle={t('setup.subtitle')}>
       <form onSubmit={onSubmit} noValidate>
         {errors.root?.message && <Alert tone="danger">{errors.root.message}</Alert>}
-        <Field label="Nome" required error={errors.name?.message}>
+        <Field label={t('setup.language')} hint={t('setup.languageHint')}>
+          {(a) => (
+            <Select
+              {...a}
+              {...form.register('language', {
+                // The interface switches language right away (the page reloads).
+                onChange: (e: { target: { value: string } }) =>
+                  setLanguage(e.target.value as Language),
+              })}
+            >
+              {LANGUAGES.map((l) => (
+                <option key={l} value={l}>
+                  {LANGUAGE_NAMES[l]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label={t('fields.name')} required error={errors.name?.message}>
           {(a) => <Input autoComplete="name" autoFocus {...a} {...form.register('name')} />}
         </Field>
-        <Field label="Email" required error={errors.email?.message}>
+        <Field label={t('fields.email')} required error={errors.email?.message}>
           {(a) => <Input type="email" autoComplete="username" {...a} {...form.register('email')} />}
         </Field>
         <div className="grid gap-x-4 sm:grid-cols-2">
           <Field
-            label="Password"
+            label={t('fields.password')}
             required
             error={errors.password?.message}
-            hint="Almeno 10 caratteri"
+            hint={t('fields.passwordHint')}
           >
             {(a) => (
               <Input
@@ -99,7 +131,7 @@ export function SetupPage() {
               />
             )}
           </Field>
-          <Field label="Conferma password" required error={errors.confirm?.message}>
+          <Field label={t('fields.confirmPassword')} required error={errors.confirm?.message}>
             {(a) => (
               <Input
                 type="password"
@@ -111,10 +143,10 @@ export function SetupPage() {
           </Field>
         </div>
         <Field
-          label="Fuso orario"
+          label={t('settings.timezone')}
           required
           error={errors.timezone?.message}
-          hint="Usato per la programmazione di tutti gli schermi. Si può cambiare nelle impostazioni."
+          hint={t('setup.timezoneHint')}
         >
           {(a) => (
             <Select {...a} {...form.register('timezone')}>
@@ -127,7 +159,7 @@ export function SetupPage() {
           )}
         </Field>
         <Button type="submit" block loading={mutation.isPending} className="mt-2">
-          Crea amministratore
+          {t('setup.submit')}
         </Button>
       </form>
     </AuthLayout>

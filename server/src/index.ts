@@ -30,7 +30,7 @@ async function shutdown(signal: string) {
   closing = true;
   clearInterval(housekeeping);
   stopBackups();
-  app.log.info({ signal }, 'Arresto in corso');
+  app.log.info({ signal }, 'Shutting down');
   try {
     await app.close();
   } finally {

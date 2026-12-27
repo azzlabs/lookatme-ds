@@ -11,7 +11,8 @@ import {
 } from '@lookatme/shared';
 import { describe, expect, it } from 'vitest';
 import { dataSourcesFor, expandItems, realId, virtualId } from './expand.js';
-import { fitFont, formatDateIt, wordpressPosts } from './layout.js';
+import { setLanguage, t } from '../../lib/i18n.js';
+import { fitFont, formatWidgetDate, wordpressPosts } from './layout.js';
 
 const post = (id: number, image = true): WordPressPost => ({
   id,
@@ -122,10 +123,21 @@ describe('utilità di impaginazione', () => {
     expect(fitFont(1000, 100, 0.5, 5, 2)).toBe(100);
   });
 
-  it('formatDateIt usa il fuso e la maiuscola iniziale', () => {
+  it('formatWidgetDate usa il fuso e la maiuscola iniziale', () => {
     const ms = Date.parse('2026-11-15T23:30:00Z');
-    expect(formatDateIt(ms, 'Europe/Rome', 'long')).toBe('Lunedì 16 novembre');
-    expect(formatDateIt(ms, 'UTC', 'short')).toBe('15/11/2026');
+    expect(formatWidgetDate(ms, 'Europe/Rome', 'long')).toBe('Monday 16 November');
+    expect(formatWidgetDate(ms, 'UTC', 'short')).toBe('15/11/2026');
+  });
+
+  it('formatWidgetDate follows the current language', () => {
+    setLanguage('it', { reload: false });
+    try {
+      const ms = Date.parse('2026-11-15T23:30:00Z');
+      expect(formatWidgetDate(ms, 'Europe/Rome', 'long')).toBe('Lunedì 16 novembre');
+      expect(t('common.cancel')).toBe('Annulla');
+    } finally {
+      setLanguage('en', { reload: false });
+    }
   });
 
   it('wordpressPosts limita il numero di articoli', () => {

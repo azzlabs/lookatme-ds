@@ -4,6 +4,7 @@ import { Plus, X } from 'lucide-react';
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { apiFetch } from '../lib/api.js';
 import { cn } from '../lib/cn.js';
+import { t } from '../lib/i18n.js';
 
 /** Light or dark text depending on the background color. */
 function textOn(hex: string): string {
@@ -36,7 +37,7 @@ export function TagBadge({
         <button
           type="button"
           onClick={onRemove}
-          aria-label={`Rimuovi tag ${tag.name}`}
+          aria-label={t('tags.removeTag', { name: tag.name })}
           className="-mr-1 rounded-full p-0.5 hover:bg-black/15"
         >
           <X className="size-3" aria-hidden />
@@ -87,7 +88,7 @@ export const toTagRefs = (choices: TagChoice[]) => ({
 export function TagInput({
   value,
   onChange,
-  placeholder = 'Aggiungi tag…',
+  placeholder = t('tags.addPlaceholder'),
   allowCreate = true,
   id,
 }: {
@@ -222,7 +223,7 @@ export function TagInput({
                 highlight === options.length && 'bg-gray-100',
               )}
             >
-              <Plus className="size-3.5" aria-hidden /> Crea tag “{q}”
+              <Plus className="size-3.5" aria-hidden /> {t('tags.createTag', { name: q })}
             </li>
           )}
         </ul>

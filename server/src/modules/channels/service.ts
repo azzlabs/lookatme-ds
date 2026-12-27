@@ -92,7 +92,7 @@ export function channelIdsForFilter(
 
 export function getChannel(db: Tx, id: number): ChannelRow {
   const row = db.select().from(channels).where(eq(channels.id, id)).get();
-  if (!row) throw new AppError('NOT_FOUND', 'Canale non trovato');
+  if (!row) throw new AppError('NOT_FOUND', 'errors.channels.notFound');
   return row;
 }
 
@@ -159,7 +159,7 @@ export function checkSlidesExist(db: Tx, slideIds: number[]): void {
   if (!ids.length) return;
   const found = db.select({ id: slides.id }).from(slides).where(inArray(slides.id, ids)).all();
   if (found.length !== ids.length) {
-    throw new AppError('VALIDATION_ERROR', 'Una o più slide non esistono più: ricarica la pagina');
+    throw new AppError('VALIDATION_ERROR', 'errors.channels.slidesMissing');
   }
 }
 
@@ -219,9 +219,7 @@ export function withSlugConflict<T>(fn: () => T): T {
     return fn();
   } catch (err) {
     if (isUniqueViolation(err)) {
-      throw new AppError('CONFLICT', 'Esiste già un elemento con questo slug', {
-        slug: ['Slug già in uso'],
-      });
+      throw new AppError('CONFLICT', 'errors.slugExists', { slug: ['errors.slugInUse'] });
     }
     throw err;
   }
@@ -229,7 +227,7 @@ export function withSlugConflict<T>(fn: () => T): T {
 
 /** First free slug: "hall", "hall-2", "hall-3"… */
 export function freeSlug(db: Tx, base: string, table: typeof channels | typeof screens): string {
-  const root = base || 'nuovo';
+  const root = base || 'new';
   for (let i = 1; ; i++) {
     const candidate = i === 1 ? root : `${root.slice(0, 55)}-${i}`;
     const taken = db.select({ id: table.id }).from(table).where(eq(table.slug, candidate)).get();

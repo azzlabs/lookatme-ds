@@ -19,7 +19,7 @@ import { channels, media, schedules, screens, slides } from '../../db/schema.js'
 import { getTimezone } from '../../lib/settings.js';
 import { rulesForScreen } from '../schedules/service.js';
 import { audit } from '../../lib/audit.js';
-import { currentUser, requireRole } from '../../lib/auth.js';
+import { currentUser, requestT, requireRole } from '../../lib/auth.js';
 import { AppError } from '../../lib/errors.js';
 import {
   listResponse,
@@ -82,7 +82,7 @@ function whereFor(q: ListQuery, online: number[]): SQL | undefined {
 
 function getScreen(db: Db, id: number): ScreenRow {
   const row = db.select().from(screens).where(eq(screens.id, id)).get();
-  if (!row) throw new AppError('NOT_FOUND', 'Schermo non trovato');
+  if (!row) throw new AppError('NOT_FOUND', 'errors.screens.notFound');
   return row;
 }
 
@@ -94,8 +94,8 @@ function checkChannel(db: Db, channelId: number | null): string | null {
     .where(eq(channels.id, channelId))
     .get();
   if (!c) {
-    throw new AppError('VALIDATION_ERROR', 'Il canale scelto non esiste più', {
-      defaultChannelId: ['Canale non trovato'],
+    throw new AppError('VALIDATION_ERROR', 'errors.channels.gone', {
+      defaultChannelId: ['errors.channels.notFound'],
     });
   }
   return c.name;
@@ -290,6 +290,7 @@ export function screensRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.post('/api/screens/bulk', editor, async (request): Promise<BulkResult> => {
     const me = currentUser(request);
+    const t = requestT(request);
     const { selection, action } = screensBulkSchema.parse(request.body);
     const ids = resolveSelection(selection, (f, limit) => {
       const q = screensListQuerySchema.parse(f);
@@ -315,7 +316,7 @@ export function screensRoutes(app: FastifyInstance, ctx: AppContext): void {
         case 'command':
           for (const id of ids) {
             if (players.command(id, action.command) > 0) result.affected++;
-            else result.skipped.push({ id, reason: 'Schermo offline' });
+            else result.skipped.push({ id, reason: t('errors.screens.offline') });
           }
           break;
         case 'delete':

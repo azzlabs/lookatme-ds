@@ -1,3 +1,4 @@
+import type { Message } from './i18n/index.js';
 import type { ImportProgressEvent } from './imports.js';
 
 /** Entities the dashboard may need to reload (query prefixes). */
@@ -28,6 +29,7 @@ export type AdminServerMessage =
   | {
       type: 'notification';
       level: 'success' | 'info' | 'warning' | 'danger';
-      message: string;
+      /** Translated by the dashboard in the user's language. */
+      message: Message;
       link?: string;
     };

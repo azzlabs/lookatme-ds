@@ -39,6 +39,7 @@ import {
   useChannelOptions,
   type ScreenFormValues,
 } from './screenMeta.js';
+import { t } from '../../../lib/i18n.js';
 
 const DEFAULTS = { sort: 'name', order: 'asc', filterKeys: ['status', 'channelId'] } as const;
 const STATUS_OPTIONS: FilterOption[] = [
@@ -73,7 +74,7 @@ export function ScreensPage() {
         body: { command },
       }),
     onSuccess: (res) =>
-      res.delivered ? toast.success('Comando inviato') : toast.info('Lo schermo è offline'),
+      res.delivered ? toast.success(t('screens.commandSent')) : toast.info(t('screens.isOffline')),
     onError: (err) => toast.error(errorMessage(err)),
   });
   const bulk = useMutation({
@@ -84,7 +85,9 @@ export function ScreensPage() {
       }),
     onSuccess: (res) => {
       toast.success(
-        `${res.affected} schermi aggiornati${res.skipped.length ? `, ${res.skipped.length} saltati (offline)` : ''}`,
+        res.skipped.length
+          ? t('screens.updatedSkipped', { count: res.affected, skipped: res.skipped.length })
+          : t('screens.updatedMany', { count: res.affected }),
       );
       setChannelDialog(false);
       selection.clear();
@@ -94,18 +97,18 @@ export function ScreensPage() {
   });
 
   const chips = chipsFromParams(list, {
-    status: { name: 'Stato', options: STATUS_OPTIONS },
-    channelId: { name: 'Canale', options: channelOptions },
+    status: { name: t('fields.status'), options: STATUS_OPTIONS },
+    channelId: { name: t('fields.channel'), options: channelOptions },
   });
 
   return (
     <>
       <PageHeading
-        title="Schermi"
+        title={t('nav.screens')}
         actions={
           <Can role="editor">
             <Button icon={Plus} split onClick={() => setNewOpen(true)}>
-              Nuovo schermo
+              {t('screens.new')}
             </Button>
           </Can>
         }
@@ -118,17 +121,17 @@ export function ScreensPage() {
             <SearchInput
               value={list.state.q}
               onChange={list.setQ}
-              placeholder="Cerca per nome o posizione"
+              placeholder={t('screens.search')}
             />
             <FilterMenu
-              label="Stato"
+              label={t('fields.status')}
               single
               options={STATUS_OPTIONS}
               values={list.state.filters.status ?? []}
               onChange={(v) => list.setFilter('status', v)}
             />
             <FilterMenu
-              label="Canale"
+              label={t('fields.channel')}
               single
               options={channelOptions}
               values={list.state.filters.channelId ?? []}
@@ -139,9 +142,9 @@ export function ScreensPage() {
         chips={<FilterChips chips={chips} onClearAll={list.clearFilters} />}
         bulkBar={
           canEdit && (
-            <BulkActionBar selection={selection} total={total} noun={['schermo', 'schermi']}>
+            <BulkActionBar selection={selection} total={total} entity="screens">
               <Button size="sm" variant="light" icon={Tv} onClick={() => setChannelDialog(true)}>
-                Canale predefinito
+                {t('screens.defaultChannel')}
               </Button>
               <Button
                 size="sm"
@@ -149,7 +152,7 @@ export function ScreensPage() {
                 icon={Eye}
                 onClick={() => bulk.mutate({ type: 'command', command: 'identify' })}
               >
-                Identifica
+                {t('screens.identify')}
               </Button>
               <Button
                 size="sm"
@@ -157,7 +160,7 @@ export function ScreensPage() {
                 icon={RefreshCw}
                 onClick={() => bulk.mutate({ type: 'command', command: 'reload' })}
               >
-                Ricarica
+                {t('screens.reload')}
               </Button>
               <Button
                 size="sm"
@@ -166,16 +169,16 @@ export function ScreensPage() {
                 onClick={async () => {
                   if (
                     await confirm({
-                      title: 'Eliminare gli schermi selezionati?',
-                      message: `${selection.count} schermi verranno eliminati: i dispositivi collegati mostreranno "Schermo non configurato".`,
-                      confirmLabel: 'Elimina',
+                      title: t('screens.deleteManyTitle'),
+                      message: t('screens.deleteManyMessage', { count: selection.count }),
+                      confirmLabel: t('common.delete'),
                       variant: 'danger',
                     })
                   )
                     bulk.mutate({ type: 'delete' });
                 }}
               >
-                Elimina
+                {t('common.delete')}
               </Button>
             </BulkActionBar>
           )
@@ -197,18 +200,17 @@ export function ScreensPage() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={Monitor}
-            title={list.hasFilters ? 'Nessuno schermo per questi filtri' : 'Nessuno schermo'}
+            title={list.hasFilters ? t('screens.emptyFiltered') : t('dashboard.noScreens')}
             action={
               !list.hasFilters &&
               canEdit && (
                 <Button icon={Plus} onClick={() => setNewOpen(true)}>
-                  Aggiungi uno schermo
+                  {t('screens.addOne')}
                 </Button>
               )
             }
           >
-            {!list.hasFilters &&
-              'Crea uno schermo e apri il suo indirizzo sul dispositivo da usare in negozio, in sala o in vetrina.'}
+            {!list.hasFilters && t('screens.emptyHint')}
           </EmptyState>
         ) : (
           <Table>
@@ -219,18 +221,18 @@ export function ScreensPage() {
                 </TH>
               )}
               <SortableTH column="name" {...list.state} onSort={list.toggleSort}>
-                Nome
+                {t('fields.name')}
               </SortableTH>
               <SortableTH column="status" {...list.state} onSort={list.toggleSort}>
-                Stato
+                {t('fields.status')}
               </SortableTH>
-              <TH>In onda</TH>
-              <TH>Risoluzione</TH>
+              <TH>{t('screens.onAir')}</TH>
+              <TH>{t('importsPage.resolution')}</TH>
               <SortableTH column="lastSeenAt" {...list.state} onSort={list.toggleSort}>
-                Ultimo contatto
+                {t('dashboard.lastContact')}
               </SortableTH>
               <TH className="w-32">
-                <span className="sr-only">Azioni</span>
+                <span className="sr-only">{t('common.actions')}</span>
               </TH>
             </THead>
             <tbody>
@@ -259,7 +261,7 @@ export function ScreensPage() {
                     ) : s.defaultChannel ? (
                       <span className="text-gray-500">{s.defaultChannel.name}</span>
                     ) : (
-                      <span className="text-gray-400">Nessun canale</span>
+                      <span className="text-gray-400">{t('common.noChannel')}</span>
                     )}
                   </TD>
                   <TD className="whitespace-nowrap text-sm">
@@ -271,8 +273,8 @@ export function ScreensPage() {
                       href={playerUrl(s.publicKey)}
                       target="_blank"
                       rel="noreferrer"
-                      title="Apri il player"
-                      aria-label={`Apri il player di ${s.name}`}
+                      title={t('screens.openPlayer')}
+                      aria-label={t('screens.openPlayerOf', { name: s.name })}
                       className="inline-flex size-8 items-center justify-center rounded-full text-gray-500 hover:bg-gray-200 hover:text-gray-800"
                     >
                       <ExternalLink className="size-4" />
@@ -281,13 +283,13 @@ export function ScreensPage() {
                       <>
                         <IconButton
                           icon={Eye}
-                          label="Identifica"
+                          label={t('screens.identify')}
                           disabled={!s.online}
                           onClick={() => command.mutate({ id: s.id, command: 'identify' })}
                         />
                         <IconButton
                           icon={RefreshCw}
-                          label="Ricarica"
+                          label={t('screens.reload')}
                           disabled={!s.online}
                           onClick={() => command.mutate({ id: s.id, command: 'reload' })}
                         />
@@ -332,12 +334,12 @@ function ChannelDialog({
     <Modal
       open={open}
       onClose={onClose}
-      title="Canale predefinito"
+      title={t('screens.defaultChannel')}
       size="sm"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button
             variant="info"
@@ -349,8 +351,12 @@ function ChannelDialog({
         </>
       }
     >
-      <Select aria-label="Canale" value={value} onChange={(e) => setValue(e.target.value)}>
-        <option value="">Nessuno</option>
+      <Select
+        aria-label={t('fields.channel')}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      >
+        <option value="">{t('common.none')}</option>
         {(channels.data?.items ?? []).map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
@@ -395,11 +401,11 @@ function NewScreenModal({ open, onClose }: { open: boolean; onClose: () => void 
       open={open}
       onClose={onClose}
       size="lg"
-      title="Nuovo schermo"
+      title={t('screens.new')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button
             variant="info"
@@ -407,7 +413,7 @@ function NewScreenModal({ open, onClose }: { open: boolean; onClose: () => void 
             loading={create.isPending}
             onClick={() => create.mutate()}
           >
-            Crea schermo
+            {t('screens.createScreen')}
           </Button>
         </>
       }

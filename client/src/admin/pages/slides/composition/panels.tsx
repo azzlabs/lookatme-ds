@@ -1,4 +1,4 @@
-import { LAYER_TYPE_LABELS, type LayerType } from '@lookatme/shared';
+import { type LayerType } from '@lookatme/shared';
 import {
   closestCenter,
   DndContext,
@@ -22,6 +22,7 @@ import { Input } from '../../../../ui/Form.js';
 import { PALETTE_DRAG_TYPE } from './EditorCanvas.js';
 import { LAYER_ICONS } from './icons.js';
 import { layerName, type EditorLayer } from './model.js';
+import { t } from '../../../../lib/i18n.js';
 
 const PALETTE: LayerType[] = ['image', 'video', 'widget', 'frame', 'text', 'shape', 'slide'];
 
@@ -46,26 +47,26 @@ export function Palette({
 }) {
   return (
     <div>
-      <PanelTitle>Aggiungi</PanelTitle>
+      <PanelTitle>{t('composition.add')}</PanelTitle>
       <div className="grid grid-cols-2 gap-1 p-2">
-        {PALETTE.map((t) => {
-          const Icon = LAYER_ICONS[t];
+        {PALETTE.map((type) => {
+          const Icon = LAYER_ICONS[type];
           return (
             <button
-              key={t}
+              key={type}
               type="button"
               disabled={disabled}
               draggable={!disabled}
               onDragStart={(e) => {
-                e.dataTransfer.setData(PALETTE_DRAG_TYPE, t);
+                e.dataTransfer.setData(PALETTE_DRAG_TYPE, type);
                 e.dataTransfer.effectAllowed = 'copy';
               }}
-              onClick={() => onAdd(t)}
-              title={`Aggiungi: ${LAYER_TYPE_LABELS[t]} (clic o trascina sulla tela)`}
+              onClick={() => onAdd(type)}
+              title={t('composition.addLayerTitle', { type: t(`layerTypes.${type}`) })}
               className="flex items-center gap-2 rounded-default px-2 py-1.5 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50"
             >
               <Icon className="size-4 text-primary" aria-hidden />
-              {LAYER_TYPE_LABELS[t]}
+              {t(`layerTypes.${type}`)}
             </button>
           );
         })}
@@ -73,11 +74,11 @@ export function Palette({
           type="button"
           disabled={disabled}
           onClick={onGrid}
-          title="Dividi la tela o il livello selezionato in una griglia"
+          title={t('composition.splitTitle')}
           className="flex items-center gap-2 rounded-default px-2 py-1.5 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50"
         >
           <LayoutGrid className="size-4 text-primary" aria-hidden />
-          Griglia
+          {t('composition.grid')}
         </button>
       </div>
     </div>
@@ -119,15 +120,16 @@ export function LayersPanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PanelTitle>Livelli</PanelTitle>
+      <PanelTitle>{t('composition.layers')}</PanelTitle>
       {!layers.length ? (
-        <p className="p-3 text-sm text-gray-500">
-          Nessun livello. Aggiungine uno dalla palette qui sopra.
-        </p>
+        <p className="p-3 text-sm text-gray-500">{t('composition.noLayers')}</p>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={topFirst.map((l) => l.id)} strategy={verticalListSortingStrategy}>
-            <ul className="min-h-0 flex-1 overflow-y-auto py-1" aria-label="Livelli">
+            <ul
+              className="min-h-0 flex-1 overflow-y-auto py-1"
+              aria-label={t('composition.layers')}
+            >
               {topFirst.map((l) => (
                 <LayerRow
                   key={l.id}
@@ -184,7 +186,7 @@ function LayerRow({
       <button
         type="button"
         className="cursor-grab p-0.5 text-gray-400 hover:text-gray-600"
-        aria-label={`Sposta ${layerName(layer)}`}
+        aria-label={t('channelItems.move', { name: layerName(layer) })}
         {...attributes}
         {...listeners}
       >
@@ -215,7 +217,7 @@ function LayerRow({
           type="button"
           onClick={(e) => onSelect(layer.id, e.shiftKey || e.metaKey || e.ctrlKey)}
           onDoubleClick={() => !disabled && setEditing(true)}
-          title="Clic: seleziona · Doppio clic: rinomina"
+          title={t('composition.layerClickHint')}
           className={cn(
             'min-w-0 flex-1 truncate text-left',
             error ? 'font-bold text-danger' : selected ? 'font-bold text-primary' : 'text-gray-700',
@@ -229,7 +231,7 @@ function LayerRow({
         on={!layer.hidden}
         onIcon={Eye}
         offIcon={EyeOff}
-        label={layer.hidden ? 'Mostra' : 'Nascondi'}
+        label={layer.hidden ? t('composition.show') : t('composition.hide')}
         onClick={() => onToggle(layer.id, 'hidden')}
         disabled={disabled}
       />
@@ -237,7 +239,7 @@ function LayerRow({
         on={layer.locked}
         onIcon={Lock}
         offIcon={Unlock}
-        label={layer.locked ? 'Sblocca' : 'Blocca'}
+        label={layer.locked ? t('composition.menu.unlock') : t('composition.menu.lock')}
         onClick={() => onToggle(layer.id, 'locked')}
         disabled={disabled}
         dimWhenOff

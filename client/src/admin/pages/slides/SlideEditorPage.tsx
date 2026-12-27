@@ -1,16 +1,13 @@
 import {
   DEFAULT_DURATION_MS,
-  FIT_LABELS,
   FITS,
   frameConfigSchema,
   imageConfigSchema,
-  SLIDE_TYPE_LABELS,
   SLIDE_TYPES,
   slideInputSchema,
   videoConfigSchema,
   defaultWidgetConfig,
   WIDGET_IDS,
-  WIDGET_LABELS,
   type WidgetId,
   type FrameConfig,
   type ImageConfig,
@@ -47,6 +44,7 @@ import { CompositionEditorPage } from './composition/CompositionEditorPage.js';
 import { FrameCheckButton } from './FrameCheckButton.js';
 import { msToSec, POSITIONS, secToMs } from './slideMeta.js';
 import { WidgetPropsForm } from './WidgetPropsForm.js';
+import { t } from '../../../lib/i18n.js';
 
 type AnyConfig = Partial<ImageConfig & VideoConfig & FrameConfig> & {
   widget?: WidgetId;
@@ -185,7 +183,7 @@ function SlideEditor({
     onSuccess: (saved) => {
       setDirty(false);
       setLeaving(true);
-      toast.success(slideId ? 'Slide salvata' : 'Slide creata');
+      toast.success(slideId ? t('slideEditor.saved') : t('slideEditor.created'));
       void qc.invalidateQueries({ queryKey: ['slides'] });
       qc.setQueryData(['slide', saved.id], saved);
       if (!slideId) void navigate(`/admin/slides/${saved.id}`, { replace: true });
@@ -212,7 +210,7 @@ function SlideEditor({
       apiFetch<void>(`/api/slides/${slideId}${force ? '?force=true' : ''}`, { method: 'DELETE' }),
     onSuccess: () => {
       setLeaving(true);
-      toast.success('Slide eliminata');
+      toast.success(t('slideEditor.deleted'));
       void qc.invalidateQueries({ queryKey: ['slides'] });
       void qc.invalidateQueries({ queryKey: ['channels'] });
       void navigate('/admin/slides', { replace: true });
@@ -221,9 +219,9 @@ function SlideEditor({
       if (err instanceof ApiClientError && err.code === 'IN_USE') {
         const names = usedBy.map((u) => u.name).join(', ');
         const ok = await confirm({
-          title: 'La slide è usata altrove',
-          message: `È presente in: ${names}. Vuoi toglierla da canali e composizioni ed eliminarla?`,
-          confirmLabel: 'Togli ed elimina',
+          title: t('slideEditor.usedElsewhereTitle'),
+          message: t('slideEditor.usedElsewhereMessage', { names }),
+          confirmLabel: t('slideEditor.removeAndDelete'),
           variant: 'danger',
         });
         if (ok) remove.mutate(true);
@@ -237,7 +235,7 @@ function SlideEditor({
     mutationFn: () =>
       apiFetch<SlideDetailDto>(`/api/slides/${slideId}/duplicate`, { method: 'POST' }),
     onSuccess: (copy) => {
-      toast.success('Slide duplicata');
+      toast.success(t('slideEditor.duplicated'));
       void qc.invalidateQueries({ queryKey: ['slides'] });
       void navigate(`/admin/slides/${copy.id}`);
     },
@@ -255,7 +253,7 @@ function SlideEditor({
     const parsed = slideInputSchema.safeParse(body);
     if (!parsed.success) {
       setErrors(issuesToErrors(parsed.error.issues));
-      toast.error('Controlla i campi evidenziati');
+      toast.error(t('channelEditor.checkFields'));
       return;
     }
     setErrors({});
@@ -290,21 +288,25 @@ function SlideEditor({
   /** Widget change: default properties (and name, if it was the automatic one). */
   const pickWidget = (w: WidgetId) => {
     if (w === c.widget) return;
-    const auto = !form.name.trim() || (c.widget && form.name === WIDGET_LABELS[c.widget].name);
+    const auto = !form.name.trim() || (c.widget && form.name === t(`widgets.${c.widget}.name`));
     update({
       config: defaultWidgetConfig(w) as AnyConfig,
-      ...(auto ? { name: WIDGET_LABELS[w].name } : {}),
+      ...(auto ? { name: t(`widgets.${w}.name`) } : {}),
     });
   };
 
   return (
     <>
       <PageHeading
-        title={slideId ? form.name || 'Slide' : `Nuova slide — ${SLIDE_TYPE_LABELS[form.type]}`}
+        title={
+          slideId
+            ? form.name || t('slideEditor.slide')
+            : t('slideEditor.newTitle', { type: t(`slideTypes.${form.type}`) })
+        }
         actions={
           <>
             <ButtonLink to="/admin/slides" variant="light" icon={ArrowLeft}>
-              Libreria
+              {t('slideEditor.library')}
             </ButtonLink>
             {slideId && canEdit && (
               <>
@@ -314,7 +316,7 @@ function SlideEditor({
                   loading={duplicate.isPending}
                   onClick={() => duplicate.mutate()}
                 >
-                  Duplica
+                  {t('common.duplicate')}
                 </Button>
                 <Button
                   variant="danger"
@@ -323,22 +325,22 @@ function SlideEditor({
                   onClick={async () => {
                     if (
                       await confirm({
-                        title: 'Eliminare la slide?',
-                        message: `"${form.name}" verrà eliminata definitivamente. Il media resta nella libreria.`,
-                        confirmLabel: 'Elimina',
+                        title: t('slideEditor.deleteTitle'),
+                        message: t('slideEditor.deleteMessage', { name: form.name }),
+                        confirmLabel: t('common.delete'),
                         variant: 'danger',
                       })
                     )
                       remove.mutate(false);
                   }}
                 >
-                  Elimina
+                  {t('common.delete')}
                 </Button>
               </>
             )}
             {canEdit && (
               <Button variant="info" icon={Save} split loading={save.isPending} onClick={onSubmit}>
-                Salva
+                {t('common.save')}
               </Button>
             )}
           </>
@@ -348,10 +350,10 @@ function SlideEditor({
       <div className="grid gap-x-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div>
           <Card>
-            <CardHeader title="Contenuto" />
+            <CardHeader title={t('slideEditor.content')} />
             <CardBody>
               <fieldset disabled={!canEdit}>
-                <Field label="Nome" required error={errors.name}>
+                <Field label={t('fields.name')} required error={errors.name}>
                   {(a) => (
                     <Input
                       {...a}
@@ -364,7 +366,7 @@ function SlideEditor({
                 {(form.type === 'image' || form.type === 'video') && (
                   <>
                     <Field
-                      label={form.type === 'image' ? 'Immagine' : 'Video'}
+                      label={form.type === 'image' ? t('slideTypes.image') : t('slideTypes.video')}
                       required
                       error={errors['config.mediaId']}
                     >
@@ -391,20 +393,22 @@ function SlideEditor({
                               <p className="mb-2 text-gray-500">
                                 {selectedMedia.width && selectedMedia.height
                                   ? `${selectedMedia.width} × ${selectedMedia.height} px`
-                                  : 'Dimensioni non disponibili'}
+                                  : t('slideEditor.dimensionsNotAvailable')}
                               </p>
                             ) : (
-                              <p className="mb-2 text-gray-500">Nessun file scelto</p>
+                              <p className="mb-2 text-gray-500">{t('slideEditor.noFileChosen')}</p>
                             )}
                             <Button size="sm" variant="primary" onClick={() => setPickerOpen(true)}>
-                              {selectedMedia ? 'Cambia' : 'Scegli dalla libreria'}
+                              {selectedMedia
+                                ? t('importsPage.change')
+                                : t('slideEditor.chooseFromLibrary')}
                             </Button>
                           </div>
                         </div>
                       )}
                     </Field>
                     <div className="grid gap-x-4 sm:grid-cols-2">
-                      <Field label="Adattamento" error={errors['config.fit']}>
+                      <Field label={t('widgetFields.fit')} error={errors['config.fit']}>
                         {(a) => (
                           <Select
                             {...a}
@@ -415,13 +419,13 @@ function SlideEditor({
                           >
                             {FITS.map((f) => (
                               <option key={f} value={f}>
-                                {FIT_LABELS[f]}
+                                {t(`fits.${f}`)}
                               </option>
                             ))}
                           </Select>
                         )}
                       </Field>
-                      <Field label="Posizione">
+                      <Field label={t('positions.label')}>
                         {(a) => (
                           <Select
                             {...a}
@@ -438,8 +442,8 @@ function SlideEditor({
                       </Field>
                     </div>
                     <Field
-                      label="Colore di sfondo"
-                      hint="Visibile ai lati quando l'adattamento lascia spazio libero."
+                      label={t('importsPage.backgroundColor')}
+                      hint={t('slideEditor.backgroundHint')}
                     >
                       {(a) => (
                         <div className="flex items-center gap-2">
@@ -460,26 +464,25 @@ function SlideEditor({
                 {form.type === 'video' && (
                   <div className="mb-4 flex flex-col gap-2">
                     <Switch
-                      label="Riproduci fino alla fine (la durata della slide è quella del video)"
+                      label={t('slideEditor.playUntilEnd')}
                       checked={!!c.playUntilEnd}
                       onChange={(v) => setConfig({ playUntilEnd: v })}
                     />
                     <Switch
-                      label="Senza audio"
+                      label={t('slideEditor.muted')}
                       checked={!!c.muted}
                       onChange={(v) => setConfig({ muted: v })}
                     />
                     {!c.playUntilEnd && (
                       <Switch
-                        label="Ripeti se la slide dura più del video"
+                        label={t('slideEditor.loop')}
                         checked={!!c.loop}
                         onChange={(v) => setConfig({ loop: v })}
                       />
                     )}
                     {selectedMedia && !selectedMedia.durationMs && c.playUntilEnd && (
                       <Alert tone="info" className="mt-2 mb-0">
-                        La durata del video non è nota (ffmpeg non installato sul server): lo
-                        schermo la scoprirà durante la riproduzione.
+                        {t('slideEditor.unknownDuration')}
                       </Alert>
                     )}
                   </div>
@@ -488,10 +491,10 @@ function SlideEditor({
                 {form.type === 'frame' && (
                   <>
                     <Field
-                      label="Indirizzo della pagina"
+                      label={t('slideEditor.pageUrl')}
                       required
                       error={errors['config.url']}
-                      hint="Alcuni siti impediscono di essere mostrati dentro altre pagine: in quel caso l'anteprima resta bianca."
+                      hint={t('slideEditor.pageUrlHint')}
                     >
                       {(a) => (
                         <div className="flex gap-2">
@@ -522,8 +525,8 @@ function SlideEditor({
                         )}
                       </Field>
                       <Field
-                        label="Ricarica ogni (secondi)"
-                        hint="0 = mai"
+                        label={t('slideEditor.reloadEvery')}
+                        hint={t('slideEditor.never')}
                         error={errors['config.refreshIntervalSec']}
                       >
                         {(a) => (
@@ -546,12 +549,12 @@ function SlideEditor({
                     </div>
                     <div className="mb-4 flex flex-col gap-2">
                       <Switch
-                        label="Sfondo trasparente"
+                        label={t('slideEditor.transparent')}
                         checked={!!c.transparent}
                         onChange={(v) => setConfig({ transparent: v })}
                       />
                       <Switch
-                        label="Consenti script (necessario per la maggior parte dei siti)"
+                        label={t('slideEditor.allowScripts')}
                         checked={!!c.allowScripts}
                         onChange={(v) => setConfig({ allowScripts: v })}
                       />
@@ -561,7 +564,7 @@ function SlideEditor({
 
                 {form.type === 'widget' && c.widget && (
                   <>
-                    <Field label="Widget" error={errors['config.widget']}>
+                    <Field label={t('slideEditor.widget')} error={errors['config.widget']}>
                       {() => (
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup">
                           {WIDGET_IDS.map((w) => {
@@ -573,7 +576,7 @@ function SlideEditor({
                                 type="button"
                                 role="radio"
                                 aria-checked={selected}
-                                title={WIDGET_LABELS[w].description}
+                                title={t(`widgets.${w}.description`)}
                                 onClick={() => pickWidget(w)}
                                 className={cn(
                                   'flex flex-col items-center gap-1 rounded-default border px-2 py-2.5 text-sm',
@@ -583,7 +586,7 @@ function SlideEditor({
                                 )}
                               >
                                 <Icon className="size-5" aria-hidden />
-                                {WIDGET_LABELS[w].name}
+                                {t(`widgets.${w}.name`)}
                               </button>
                             );
                           })}
@@ -591,7 +594,7 @@ function SlideEditor({
                       )}
                     </Field>
                     <p className="-mt-2 mb-4 text-sm text-gray-500">
-                      {WIDGET_LABELS[c.widget].description}
+                      {t(`widgets.${c.widget}.description`)}
                     </p>
                     <WidgetPropsForm
                       key={c.widget}
@@ -604,9 +607,9 @@ function SlideEditor({
                 )}
 
                 <Field
-                  label="Durata predefinita (secondi)"
+                  label={t('slideEditor.defaultDurationSeconds')}
                   error={errors.defaultDurationMs}
-                  hint="Usata nei canali quando non indicano una durata specifica."
+                  hint={t('slideBulk.durationHint')}
                 >
                   {(a) => (
                     <Input
@@ -620,7 +623,7 @@ function SlideEditor({
                     />
                   )}
                 </Field>
-                <Field label="Tag" className="mb-0">
+                <Field label={t('fields.tag')} className="mb-0">
                   {(a) => (
                     <TagInput id={a.id} value={form.tags} onChange={(tags) => update({ tags })} />
                   )}
@@ -633,16 +636,16 @@ function SlideEditor({
         <div>
           <Card>
             <CardHeader
-              title="Anteprima"
+              title={t('common.preview')}
               actions={
                 <div
                   className="flex rounded-default border border-border bg-white"
                   role="group"
-                  aria-label="Orientamento"
+                  aria-label={t('slideEditor.orientation')}
                 >
                   {[
-                    { v: false, icon: Monitor, label: 'Orizzontale 16:9' },
-                    { v: true, icon: Smartphone, label: 'Verticale 9:16' },
+                    { v: false, icon: Monitor, label: t('slideEditor.landscape169') },
+                    { v: true, icon: Smartphone, label: t('slideEditor.portrait916') },
                   ].map(({ v, icon: Icon, label }) => (
                     <button
                       key={label}
@@ -685,7 +688,9 @@ function SlideEditor({
                   </RenderEnvProvider>
                 ) : (
                   <div className="flex h-full items-center justify-center text-5xl text-gray-500">
-                    {form.type === 'frame' ? 'Inserisci un indirizzo' : 'Scegli un file'}
+                    {form.type === 'frame'
+                      ? t('slideEditor.enterAddress')
+                      : t('slideEditor.chooseFile')}
                   </div>
                 )}
               </ScaledStage>
@@ -693,10 +698,10 @@ function SlideEditor({
           </Card>
           {slideId && (
             <Card>
-              <CardHeader title="Usata in" />
+              <CardHeader title={t('slideEditor.usedIn')} />
               <CardBody>
                 {usedBy.length === 0 ? (
-                  <p className="text-sm text-gray-500">Non è in nessun canale.</p>
+                  <p className="text-sm text-gray-500">{t('slideEditor.inNoChannel')}</p>
                 ) : (
                   <ul className="space-y-1 text-sm">
                     {usedBy.map((u) => (
@@ -713,9 +718,17 @@ function SlideEditor({
                         </Link>
                         <span className="text-gray-500">
                           {' '}
-                          · {u.kind === 'channel' ? 'canale' : 'composizione'}
+                          ·{' '}
+                          {u.kind === 'channel'
+                            ? t('slideEditor.kindChannel')
+                            : t('slideEditor.kindComposition')}
                         </span>
-                        {u.count > 1 && <span className="text-gray-500"> ({u.count} volte)</span>}
+                        {u.count > 1 && (
+                          <span className="text-gray-500">
+                            {' '}
+                            {t('slideEditor.times', { count: u.count })}
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -738,20 +751,20 @@ function SlideEditor({
       <Modal
         open={blocker.state === 'blocked'}
         onClose={() => blocker.reset?.()}
-        title="Modifiche non salvate"
+        title={t('channelEditor.unsavedTitle')}
         size="sm"
         footer={
           <>
             <Button variant="secondary" onClick={() => blocker.reset?.()}>
-              Resta qui
+              {t('channelEditor.stay')}
             </Button>
             <Button variant="danger" onClick={() => blocker.proceed?.()}>
-              Esci senza salvare
+              {t('channelEditor.leaveWithoutSaving')}
             </Button>
           </>
         }
       >
-        Hai modifiche non salvate a questa slide. Vuoi uscire comunque?
+        {t('slideEditor.unsavedMessage')}
       </Modal>
     </>
   );

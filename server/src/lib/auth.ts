@@ -1,5 +1,14 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { hasRole, MUST_CHANGE_PASSWORD, type Role } from '@lookatme/shared';
+import {
+  createTranslator,
+  DEFAULT_LANGUAGE,
+  hasRole,
+  languageFromAcceptHeader,
+  MUST_CHANGE_PASSWORD,
+  type Language,
+  type Role,
+  type Translator,
+} from '@lookatme/shared';
 import { and, eq, lt, ne } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest, preHandlerHookHandler } from 'fastify';
 import type { Db } from '../db/index.js';
@@ -17,6 +26,7 @@ export interface AuthUser {
   email: string;
   name: string;
   role: Role;
+  language: Language;
   mustChangePassword: boolean;
   lastLoginAt: number | null;
 }
@@ -31,8 +41,13 @@ declare module 'fastify' {
   interface FastifyRequest {
     user: AuthUser | null;
     session: AuthSession | null;
+    /** Language of the responses: the user's, otherwise from Accept-Language, otherwise English. */
+    lang: Language;
   }
 }
+
+/** Translator in the request's language (error messages, texts in responses). */
+export const requestT = (request: FastifyRequest): Translator => createTranslator(request.lang);
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 const ttl = (remember: boolean) => (remember ? SESSION_REMEMBER_TTL_MS : SESSION_TTL_MS);
@@ -122,6 +137,7 @@ export class SessionService {
       email: u.email,
       name: u.name,
       role: u.role,
+      language: u.language,
       mustChangePassword: u.mustChangePassword,
       lastLoginAt: u.lastLoginAt,
     };
@@ -163,15 +179,15 @@ const ALLOWED_WHEN_MUST_CHANGE = new Set([
 export function requireRole(role: Role): preHandlerHookHandler {
   return async (request) => {
     const user = request.user;
-    if (!user) throw new AppError('UNAUTHENTICATED', 'Accesso richiesto');
+    if (!user) throw new AppError('UNAUTHENTICATED', 'errors.authRequired');
     const routeKey = `${request.method} ${request.routeOptions.url}`;
     if (user.mustChangePassword && !ALLOWED_WHEN_MUST_CHANGE.has(routeKey)) {
-      throw new AppError('FORBIDDEN', 'Devi cambiare la password prima di continuare', {
+      throw new AppError('FORBIDDEN', 'errors.mustChangePassword', {
         reason: MUST_CHANGE_PASSWORD,
       });
     }
     if (!hasRole(user.role, role)) {
-      throw new AppError('FORBIDDEN', 'Non hai i permessi per questa operazione');
+      throw new AppError('FORBIDDEN', 'errors.forbidden');
     }
   };
 }
@@ -180,7 +196,7 @@ export const requireAuth = requireRole('viewer');
 
 /** Authenticated user (to be used in handlers protected by requireRole). */
 export function currentUser(request: FastifyRequest): AuthUser {
-  if (!request.user) throw new AppError('UNAUTHENTICATED', 'Accesso richiesto');
+  if (!request.user) throw new AppError('UNAUTHENTICATED', 'errors.authRequired');
   return request.user;
 }
 
@@ -192,12 +208,15 @@ const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 export function registerAuth(app: FastifyInstance, sessionService: SessionService): void {
   app.decorateRequest('user', null);
   app.decorateRequest('session', null);
+  app.decorateRequest('lang', DEFAULT_LANGUAGE);
 
   app.addHook('onRequest', async (request, reply) => {
     if (!request.url.startsWith('/api/')) return;
+    request.lang = languageFromAcceptHeader(request.headers['accept-language']) ?? DEFAULT_LANGUAGE;
     if (UNSAFE_METHODS.has(request.method) && request.headers['x-requested-with'] !== 'lookatme') {
-      throw new AppError('FORBIDDEN', 'Richiesta non consentita (header mancante)');
+      throw new AppError('FORBIDDEN', 'errors.csrfHeader');
     }
     sessionService.load(request, reply);
+    if (request.user) request.lang = request.user.language;
   });
 }

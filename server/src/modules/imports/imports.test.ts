@@ -139,7 +139,10 @@ describe('importazione PDF', () => {
     await editor.post(`/api/imports/${imp.id}/start`);
     const done = await finish(imp.id);
     expect(done.status).toBe('failed');
-    expect(done.errors[0].message).toMatch(/Nessuna pagina/);
+    expect(done.errors[0]).toMatchObject({
+      message: 'imports.errors.noValidPages',
+      params: { count: 1 },
+    });
   }, 30_000);
 
   it('accetta un solo file PDF', async () => {

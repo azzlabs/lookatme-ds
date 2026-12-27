@@ -1,5 +1,6 @@
 import { apiErrorSchema } from '@lookatme/shared';
 import { ApiClientError } from './api.js';
+import { t } from './i18n.js';
 
 /**
  * Multipart upload with progress (fetch doesn't expose upload progress).
@@ -41,13 +42,14 @@ export function uploadFiles<T>(
           : new ApiClientError(
               xhr.status,
               xhr.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INTERNAL_ERROR',
-              xhr.status === 413 ? 'File troppo grande' : `Errore del server (HTTP ${xhr.status})`,
+              xhr.status === 413
+                ? t('errors.upload.fileTooLarge')
+                : t('errors.unexpected', { status: xhr.status }),
             ),
       );
     };
-    xhr.onerror = () =>
-      reject(new ApiClientError(0, 'NETWORK_ERROR', 'Impossibile contattare il server'));
-    xhr.onabort = () => reject(new ApiClientError(0, 'NETWORK_ERROR', 'Caricamento annullato'));
+    xhr.onerror = () => reject(new ApiClientError(0, 'NETWORK_ERROR', t('errors.network')));
+    xhr.onabort = () => reject(new ApiClientError(0, 'NETWORK_ERROR', t('errors.uploadAborted')));
     signal?.addEventListener('abort', () => xhr.abort());
     xhr.send(form);
   });

@@ -12,6 +12,7 @@ import { SlideRenderer } from '../SlideRenderer.js';
 import { useBoxSize } from '../widgets/state.js';
 import { layerFrameStyle, layerRect, layersInPaintOrder, textBoxStyle } from './style.js';
 import './text.css';
+import { t } from '../../lib/i18n.js';
 
 export interface LayerRenderContext {
   slides: Record<number, RenderSlideDto>;
@@ -142,7 +143,7 @@ export function LayerContentView({
     case 'slide': {
       const slide = slides[content.slideId];
       if (!slide || depth >= COMPOSITION_MAX_DEPTH) {
-        return preview ? <Placeholder text="Slide non disponibile" /> : null;
+        return preview ? <Placeholder text={t('widgetRender.slideUnavailable')} /> : null;
       }
       return (
         <SlideRenderer

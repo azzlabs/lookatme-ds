@@ -26,7 +26,7 @@ const envSchema = z.object({
   BACKUP_KEEP: z.coerce.number().int().min(0).max(1000).default(7),
   BACKUP_DAILY_AT: z
     .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Formato HH:MM')
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Format HH:MM')
     .optional(),
 });
 
@@ -69,12 +69,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     const problems = parsed.error.issues
       .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
       .join('\n');
-    throw new Error(`Configurazione non valida:\n${problems}`);
+    throw new Error(`Invalid configuration:\n${problems}`);
   }
   const e = parsed.data;
 
   if (e.NODE_ENV === 'production' && !e.SESSION_SECRET) {
-    throw new Error('SESSION_SECRET è obbligatoria in produzione (almeno 32 caratteri).');
+    throw new Error('SESSION_SECRET is required in production (at least 32 characters).');
   }
 
   const dataDir = path.resolve(SERVER_ROOT, e.DATA_DIR);

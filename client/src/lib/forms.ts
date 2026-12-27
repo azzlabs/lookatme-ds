@@ -1,5 +1,6 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 import { ApiClientError } from './api.js';
+import { t } from './i18n.js';
 
 /**
  * Maps the server's validation errors onto the form fields
@@ -11,7 +12,7 @@ export function applyServerErrors<T extends FieldValues>(
   setError: UseFormSetError<T>,
   fields: readonly Path<T>[],
 ): string | null {
-  if (!(err instanceof ApiClientError)) return 'Errore imprevisto';
+  if (!(err instanceof ApiClientError)) return t('errors.unexpectedShort');
   const details = err.details;
   let matched = false;
   if (details && typeof details === 'object' && !Array.isArray(details)) {
@@ -26,5 +27,5 @@ export function applyServerErrors<T extends FieldValues>(
 }
 
 export function errorMessage(err: unknown): string {
-  return err instanceof ApiClientError ? err.message : 'Errore imprevisto';
+  return err instanceof ApiClientError ? err.message : t('errors.unexpectedShort');
 }

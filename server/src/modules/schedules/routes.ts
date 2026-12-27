@@ -120,7 +120,7 @@ export function schedulesRoutes(app: FastifyInstance, ctx: AppContext): void {
     const me = currentUser(request);
     const { id: screenId } = idParams.parse(request.params);
     if (!db.select({ id: screens.id }).from(screens).where(eq(screens.id, screenId)).get()) {
-      throw new AppError('NOT_FOUND', 'Schermo non trovato');
+      throw new AppError('NOT_FOUND', 'errors.screens.notFound');
     }
     const input = normalizeInput(scheduleInputSchema.parse(request.body));
     const row = db
@@ -219,7 +219,7 @@ export function schedulesRoutes(app: FastifyInstance, ctx: AppContext): void {
     const { id } = idParams.parse(request.params);
     const q = timelineQuerySchema.parse(request.query);
     const screen = db.select().from(screens).where(eq(screens.id, id)).get();
-    if (!screen) throw new AppError('NOT_FOUND', 'Schermo non trovato');
+    if (!screen) throw new AppError('NOT_FOUND', 'errors.screens.notFound');
     const tz = getTimezone(db);
     const rules = db.select().from(schedules).where(eq(schedules.screenId, id)).all();
     return computeTimeline(

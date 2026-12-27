@@ -1,10 +1,4 @@
-import {
-  FINISHED_IMPORT_STATUSES,
-  FIT_LABELS,
-  formatDuration,
-  IMPORT_KIND_LABELS,
-  type ImportDto,
-} from '@lookatme/shared';
+import { FINISHED_IMPORT_STATUSES, type ImportDto } from '@lookatme/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Layers, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
@@ -21,7 +15,9 @@ import { Modal } from '../../../ui/Modal.js';
 import { Spinner } from '../../../ui/Spinner.js';
 import { TagBadge } from '../../../ui/Tags.js';
 import { useToast } from '../../../ui/Toast.js';
+import { importErrorText } from './importErrors.js';
 import { ImportProgress, ImportStatusBadge } from './ImportProgress.js';
+import { formatDuration, t } from '../../../lib/i18n.js';
 
 export function ImportDetailPage() {
   const { id } = useParams();
@@ -49,7 +45,7 @@ export function ImportDetailPage() {
         method: 'DELETE',
       }),
     onSuccess: () => {
-      toast.success('Importazione eliminata');
+      toast.success(t('importsPage.deleted'));
       void qc.invalidateQueries({ queryKey: ['imports'] });
       void navigate('/admin/imports', { replace: true });
     },
@@ -75,7 +71,7 @@ export function ImportDetailPage() {
         actions={
           <>
             <ButtonLink to="/admin/imports" variant="light" icon={ArrowLeft}>
-              Importazioni
+              {t('nav.imports')}
             </ButtonLink>
             {imp.slideCount > 0 && (
               <ButtonLink to={`/admin/slides?importId=${imp.id}`} icon={Layers}>
@@ -89,12 +85,12 @@ export function ImportDetailPage() {
                 loading={cancel.isPending}
                 onClick={() => cancel.mutate()}
               >
-                Annulla
+                {t('common.cancel')}
               </Button>
             )}
             {canEdit && (finished || imp.status === 'uploading') && (
               <Button variant="danger" icon={Trash2} onClick={() => setDeleteOpen(true)}>
-                Elimina
+                {t('common.delete')}
               </Button>
             )}
           </>
@@ -102,16 +98,22 @@ export function ImportDetailPage() {
       />
       <div className="grid gap-x-6 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Stato" actions={<ImportStatusBadge status={imp.status} />} />
+          <CardHeader
+            title={t('fields.status')}
+            actions={<ImportStatusBadge status={imp.status} />}
+          />
           <CardBody>
             <ImportProgress imp={imp} />
             {imp.errors.length > 0 && (
               <>
-                <h6 className="mt-5 mb-2 font-bold text-gray-800">Errori ({imp.errors.length})</h6>
+                <h6 className="mt-5 mb-2 font-bold text-gray-800">
+                  {t('importsPage.errors', { count: imp.errors.length })}
+                </h6>
                 <ul className="max-h-72 overflow-y-auto rounded-default border border-border text-sm">
                   {imp.errors.map((e, i) => (
                     <li key={i} className="border-b border-border px-3 py-1.5 last:border-0">
-                      <strong className="text-gray-800">{e.item}:</strong> {e.message}
+                      <strong className="text-gray-800">{importErrorText(e).item}:</strong>{' '}
+                      {importErrorText(e).message}
                     </li>
                   ))}
                 </ul>
@@ -120,37 +122,38 @@ export function ImportDetailPage() {
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="Dettagli" />
+          <CardHeader title={t('audit.details')} />
           <CardBody>
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-              <dt className="text-gray-500">Tipo</dt>
-              <dd>{IMPORT_KIND_LABELS[imp.kind]}</dd>
-              <dt className="text-gray-500">Tag</dt>
+              <dt className="text-gray-500">{t('fields.type')}</dt>
+              <dd>{t(`importKinds.${imp.kind}`)}</dd>
+              <dt className="text-gray-500">{t('fields.tag')}</dt>
               <dd>{imp.tag ? <TagBadge tag={imp.tag} /> : '—'}</dd>
-              <dt className="text-gray-500">Nome delle slide</dt>
+              <dt className="text-gray-500">{t('importsPage.slideName')}</dt>
               <dd className="font-mono">{o.slideNamePattern}</dd>
-              <dt className="text-gray-500">Durata</dt>
+              <dt className="text-gray-500">{t('fields.duration')}</dt>
               <dd>{formatDuration(o.durationMs)}</dd>
-              <dt className="text-gray-500">Adattamento</dt>
+              <dt className="text-gray-500">{t('widgetFields.fit')}</dt>
               <dd>
-                {FIT_LABELS[o.fit]}, sfondo <span className="font-mono">{o.background}</span>
+                {t(`fits.${o.fit}`)}, {t('importsPage.background')}{' '}
+                <span className="font-mono">{o.background}</span>
               </dd>
               {o.pdf && (
                 <>
-                  <dt className="text-gray-500">Pagine</dt>
-                  <dd>{o.pdf.pages || 'tutte'}</dd>
-                  <dt className="text-gray-500">Riquadro</dt>
+                  <dt className="text-gray-500">{t('importsPage.pagesLabel')}</dt>
+                  <dd>{o.pdf.pages || t('importsPage.allPages')}</dd>
+                  <dt className="text-gray-500">{t('importsPage.box')}</dt>
                   <dd>
                     {o.pdf.targetWidth} × {o.pdf.targetHeight}
-                    {o.pdf.quality === 'high' ? ' (qualità alta)' : ''}
+                    {o.pdf.quality === 'high' ? ` ${t('importsPage.highQualityNote')}` : ''}
                   </dd>
                 </>
               )}
-              <dt className="text-gray-500">Autore</dt>
+              <dt className="text-gray-500">{t('importsPage.author')}</dt>
               <dd>{imp.createdBy?.name ?? '—'}</dd>
-              <dt className="text-gray-500">Creata</dt>
+              <dt className="text-gray-500">{t('importsPage.createdAt')}</dt>
               <dd>{formatDateTime(imp.createdAt, tz)}</dd>
-              <dt className="text-gray-500">Terminata</dt>
+              <dt className="text-gray-500">{t('importsPage.finishedAt')}</dt>
               <dd>{formatDateTime(imp.finishedAt, tz)}</dd>
             </dl>
           </CardBody>
@@ -160,21 +163,21 @@ export function ImportDetailPage() {
       <Modal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
-        title="Eliminare l'importazione?"
+        title={t('importsPage.deleteTitle')}
         footer={
           <>
             <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
-              Annulla
+              {t('common.cancel')}
             </Button>
             <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
-              Elimina
+              {t('common.delete')}
             </Button>
           </>
         }
       >
-        <p className="mb-4">Il record dell'importazione verrà eliminato. Il tag resta.</p>
+        <p className="mb-4">{t('importsPage.deleteMessage')}</p>
         <Checkbox
-          label={`Elimina anche le ${imp.slideCount} slide e i media creati`}
+          label={t('importsPage.deleteContent', { count: imp.slideCount })}
           checked={deleteContent}
           onChange={(e) => setDeleteContent(e.target.checked)}
         />

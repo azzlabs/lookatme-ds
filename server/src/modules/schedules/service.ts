@@ -60,7 +60,7 @@ export function rulesForScreen(db: Db, screenId: number, tz: string): ScheduleRu
 
 export function getSchedule(db: Db, id: number): ScheduleRow {
   const row = db.select().from(schedules).where(eq(schedules.id, id)).get();
-  if (!row) throw new AppError('NOT_FOUND', 'Programmazione non trovata');
+  if (!row) throw new AppError('NOT_FOUND', 'errors.schedules.notFound');
   return row;
 }
 
@@ -72,7 +72,7 @@ export function scheduleDetail(db: Db, id: number): ScheduleDto {
     .innerJoin(channels, eq(channels.id, schedules.channelId))
     .where(eq(schedules.id, id))
     .get();
-  if (!row) throw new AppError('NOT_FOUND', 'Programmazione non trovata');
+  if (!row) throw new AppError('NOT_FOUND', 'errors.schedules.notFound');
   return toScheduleDto(
     row.s,
     { id: row.s.screenId, name: row.screenName },
@@ -88,8 +88,8 @@ export function channelName(db: Db, channelId: number): string {
     .where(eq(channels.id, channelId))
     .get();
   if (!c) {
-    throw new AppError('VALIDATION_ERROR', 'Il canale scelto non esiste più', {
-      channelId: ['Canale non trovato'],
+    throw new AppError('VALIDATION_ERROR', 'errors.channels.gone', {
+      channelId: ['errors.channels.notFound'],
     });
   }
   return c.name;

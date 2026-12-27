@@ -1,6 +1,6 @@
 import {
-  AUDIT_ACTION_LABELS,
-  AUDIT_ENTITY_LABELS,
+  AUDIT_ACTIONS,
+  isTranslationKey,
   type AuditEntryDto,
   type ListResponse,
   type UserDto,
@@ -24,6 +24,7 @@ import {
 import { Alert, Badge, EmptyState, PageHeading, type Tone } from '../../ui/Feedback.js';
 import { Input } from '../../ui/Form.js';
 import { SortableTH, Table, TD, TH, THead, TR } from '../../ui/Table.js';
+import { t } from '../../lib/i18n.js';
 
 const LIST_DEFAULTS = {
   sort: 'createdAt',
@@ -31,9 +32,16 @@ const LIST_DEFAULTS = {
   filterKeys: ['action', 'userId', 'from', 'to'],
 } as const;
 
-const ACTION_OPTIONS: FilterOption[] = Object.entries(AUDIT_ACTION_LABELS).map(
-  ([value, label]) => ({ value, label }),
-);
+/** Label of an action or entity stored in the log (raw value if there is no translation). */
+const label = (group: 'actions' | 'entities', value: string) => {
+  const key = `audit.${group}.${value}`;
+  return isTranslationKey(key) ? t(key) : value;
+};
+
+const ACTION_OPTIONS: FilterOption[] = AUDIT_ACTIONS.map((value) => ({
+  value,
+  label: label('actions', value),
+}));
 
 const ACTION_TONE: Record<string, Tone> = {
   login_failed: 'danger',
@@ -81,15 +89,15 @@ export function AuditLogPage() {
   const date = (key: 'from' | 'to') => list.state.filters[key]?.[0] ?? '';
 
   const chips = chipsFromParams(list, {
-    action: { name: 'Azione', options: ACTION_OPTIONS },
-    userId: { name: 'Utente', options: userOptions },
-    from: { name: 'Dal' },
-    to: { name: 'Al' },
+    action: { name: t('audit.action'), options: ACTION_OPTIONS },
+    userId: { name: t('fields.user'), options: userOptions },
+    from: { name: t('audit.from') },
+    to: { name: t('audit.to') },
   });
 
   return (
     <>
-      <PageHeading title="Registro attività" />
+      <PageHeading title={t('nav.auditLog')} />
       {query.error && <Alert tone="danger">{errorMessage(query.error)}</Alert>}
       <DataList
         loading={query.isFetching && !query.isPending}
@@ -98,23 +106,23 @@ export function AuditLogPage() {
             <SearchInput
               value={list.state.q}
               onChange={list.setQ}
-              placeholder="Cerca nei dettagli"
+              placeholder={t('audit.searchDetails')}
             />
             <FilterMenu
-              label="Azione"
+              label={t('audit.action')}
               options={ACTION_OPTIONS}
               values={list.state.filters.action ?? []}
               onChange={(v) => list.setFilter('action', v)}
             />
             <FilterMenu
-              label="Utente"
+              label={t('fields.user')}
               single
               options={userOptions}
               values={list.state.filters.userId ?? []}
               onChange={(v) => list.setFilter('userId', v)}
             />
             <label className="flex items-center gap-1 text-sm">
-              Dal
+              {t('audit.from')}
               <Input
                 type="date"
                 value={date('from')}
@@ -123,7 +131,7 @@ export function AuditLogPage() {
               />
             </label>
             <label className="flex items-center gap-1 text-sm">
-              al
+              {t('audit.toInline')}
               <Input
                 type="date"
                 value={date('to')}
@@ -151,20 +159,18 @@ export function AuditLogPage() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={History}
-            title={
-              list.hasFilters ? 'Nessuna attività per questi filtri' : 'Nessuna attività registrata'
-            }
+            title={list.hasFilters ? t('audit.emptyFiltered') : t('audit.empty')}
           />
         ) : (
           <Table>
             <THead>
               <SortableTH column="createdAt" {...list.state} onSort={list.toggleSort}>
-                Data
+                {t('audit.date')}
               </SortableTH>
-              <TH>Utente</TH>
-              <TH>Azione</TH>
-              <TH>Oggetto</TH>
-              <TH>Dettagli</TH>
+              <TH>{t('fields.user')}</TH>
+              <TH>{t('audit.action')}</TH>
+              <TH>{t('audit.object')}</TH>
+              <TH>{t('audit.details')}</TH>
             </THead>
             <tbody>
               {items.map((e) => (
@@ -175,12 +181,12 @@ export function AuditLogPage() {
                   </TD>
                   <TD>
                     <Badge tone={ACTION_TONE[e.action] ?? 'light'}>
-                      {AUDIT_ACTION_LABELS[e.action] ?? e.action}
+                      {label('actions', e.action)}
                     </Badge>
                   </TD>
                   <TD className="whitespace-nowrap">
                     {e.entity
-                      ? `${AUDIT_ENTITY_LABELS[e.entity] ?? e.entity}${e.entityId ? ` #${e.entityId}` : ''}`
+                      ? `${label('entities', e.entity)}${e.entityId ? ` #${e.entityId}` : ''}`
                       : '—'}
                   </TD>
                   <TD className="max-w-md truncate text-sm" title={formatDetails(e.details)}>

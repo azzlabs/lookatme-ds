@@ -1,5 +1,4 @@
 import {
-  ROLE_LABELS,
   ROLES,
   type BulkResult,
   type ListResponse,
@@ -45,15 +44,16 @@ import { SortableTH, Table, TD, TH, THead, TR } from '../../../ui/Table.js';
 import { useToast } from '../../../ui/Toast.js';
 import { TemporaryPasswordModal } from './TemporaryPasswordModal.js';
 import { UserFormModal } from './UserFormModal.js';
+import { t, tNode } from '../../../lib/i18n.js';
 
 const LIST_DEFAULTS = { sort: 'name', order: 'asc', filterKeys: ['role', 'active'] } as const;
 
 const ROLE_OPTIONS: FilterOption[] = [...ROLES]
   .reverse()
-  .map((r) => ({ value: r, label: ROLE_LABELS[r] }));
+  .map((r) => ({ value: r, label: t(`roles.${r}`) }));
 const STATUS_OPTIONS: FilterOption[] = [
-  { value: 'true', label: 'Attivi' },
-  { value: 'false', label: 'Disattivati' },
+  { value: 'true', label: t('users.statusActive') },
+  { value: 'false', label: t('users.statusInactive') },
 ];
 const ROLE_TONE = { admin: 'danger', editor: 'primary', viewer: 'secondary' } as const;
 
@@ -97,16 +97,18 @@ export function UsersPage() {
         body: { selection: selection.toBulk(), action },
       }),
     onSuccess: (res, action) => {
-      const verb = action.type === 'activate' ? 'attivati' : 'disattivati';
+      const done =
+        action.type === 'activate'
+          ? t('users.activatedMany', { count: res.affected })
+          : t('users.deactivatedMany', { count: res.affected });
       toast.success(
-        <>
-          {res.affected} utenti {verb}
-          {res.skipped.length > 0 && (
-            <>
-              , {res.skipped.length} saltati: {res.skipped.map((s) => s.reason).join('; ')}
-            </>
-          )}
-        </>,
+        res.skipped.length > 0
+          ? t('users.withSkipped', {
+              done,
+              count: res.skipped.length,
+              reasons: res.skipped.map((s) => s.reason).join('; '),
+            })
+          : done,
       );
       selection.clear();
       return refresh();
@@ -127,7 +129,7 @@ export function UsersPage() {
   const remove = useMutation({
     mutationFn: (u: UserDto) => apiFetch<void>(`/api/users/${u.id}`, { method: 'DELETE' }),
     onSuccess: (_r, u) => {
-      toast.success(`Utente ${u.name} eliminato`);
+      toast.success(t('users.deleted', { name: u.name }));
       return refresh();
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -139,17 +141,17 @@ export function UsersPage() {
   };
 
   const chips = chipsFromParams(list, {
-    role: { name: 'Ruolo', options: ROLE_OPTIONS },
-    active: { name: 'Stato', options: STATUS_OPTIONS },
+    role: { name: t('fields.role'), options: ROLE_OPTIONS },
+    active: { name: t('fields.status'), options: STATUS_OPTIONS },
   });
 
   return (
     <>
       <PageHeading
-        title="Utenti"
+        title={t('nav.users')}
         actions={
           <Button icon={UserPlus} split onClick={() => openForm(null)}>
-            Nuovo utente
+            {t('users.new')}
           </Button>
         }
       />
@@ -163,16 +165,16 @@ export function UsersPage() {
             <SearchInput
               value={list.state.q}
               onChange={list.setQ}
-              placeholder="Cerca per nome o email"
+              placeholder={t('users.searchPlaceholder')}
             />
             <FilterMenu
-              label="Ruolo"
+              label={t('fields.role')}
               options={ROLE_OPTIONS}
               values={list.state.filters.role ?? []}
               onChange={(v) => list.setFilter('role', v)}
             />
             <FilterMenu
-              label="Stato"
+              label={t('fields.status')}
               single
               options={STATUS_OPTIONS}
               values={list.state.filters.active ?? []}
@@ -182,7 +184,7 @@ export function UsersPage() {
         }
         chips={<FilterChips chips={chips} onClearAll={list.clearFilters} />}
         bulkBar={
-          <BulkActionBar selection={selection} total={total} noun={['utente', 'utenti']}>
+          <BulkActionBar selection={selection} total={total} entity="users">
             <Button
               size="sm"
               variant="success"
@@ -190,7 +192,7 @@ export function UsersPage() {
               loading={bulk.isPending}
               onClick={() => bulk.mutate({ type: 'activate' })}
             >
-              Attiva
+              {t('users.activate')}
             </Button>
             <Button
               size="sm"
@@ -200,16 +202,16 @@ export function UsersPage() {
               onClick={async () => {
                 if (
                   await confirm({
-                    title: 'Disattivare gli utenti selezionati?',
-                    message: `${selection.count} utenti non potranno più accedere e le loro sessioni verranno chiuse.`,
-                    confirmLabel: 'Disattiva',
+                    title: t('users.deactivateTitle'),
+                    message: t('users.deactivateMessage', { count: selection.count }),
+                    confirmLabel: t('users.deactivate'),
                     variant: 'warning',
                   })
                 )
                   bulk.mutate({ type: 'deactivate' });
               }}
             >
-              Disattiva
+              {t('users.deactivate')}
             </Button>
           </BulkActionBar>
         }
@@ -231,15 +233,15 @@ export function UsersPage() {
           list.hasFilters ? (
             <EmptyState
               icon={Users}
-              title="Nessun utente per questi filtri"
+              title={t('users.emptyFiltered')}
               action={
                 <Button variant="link" onClick={list.clearFilters}>
-                  Azzera filtri
+                  {t('list.clearFilters')}
                 </Button>
               }
             />
           ) : (
-            <EmptyState icon={Users} title="Nessun utente" />
+            <EmptyState icon={Users} title={t('users.empty')} />
           )
         ) : (
           <Table>
@@ -248,20 +250,20 @@ export function UsersPage() {
                 <SelectPageCheckbox selection={selection} />
               </TH>
               <SortableTH column="name" {...list.state} onSort={list.toggleSort}>
-                Nome
+                {t('fields.name')}
               </SortableTH>
               <SortableTH column="email" {...list.state} onSort={list.toggleSort}>
-                Email
+                {t('fields.email')}
               </SortableTH>
               <SortableTH column="role" {...list.state} onSort={list.toggleSort}>
-                Ruolo
+                {t('fields.role')}
               </SortableTH>
-              <TH>Stato</TH>
+              <TH>{t('fields.status')}</TH>
               <SortableTH column="lastLoginAt" {...list.state} onSort={list.toggleSort}>
-                Ultimo accesso
+                {t('users.lastLogin')}
               </SortableTH>
               <TH className="w-12">
-                <span className="sr-only">Azioni</span>
+                <span className="sr-only">{t('common.actions')}</span>
               </TH>
             </THead>
             <tbody>
@@ -279,22 +281,24 @@ export function UsersPage() {
                       {u.name}
                     </button>
                     {u.id === me.id && (
-                      <span className="ml-2 text-xs font-normal text-gray-500">(tu)</span>
+                      <span className="ml-2 text-xs font-normal text-gray-500">
+                        {t('users.you')}
+                      </span>
                     )}
                   </TD>
                   <TD>{u.email}</TD>
                   <TD>
-                    <Badge tone={ROLE_TONE[u.role]}>{ROLE_LABELS[u.role]}</Badge>
+                    <Badge tone={ROLE_TONE[u.role]}>{t(`roles.${u.role}`)}</Badge>
                   </TD>
                   <TD>
                     {u.isActive ? (
-                      <Badge tone="success">Attivo</Badge>
+                      <Badge tone="success">{t('users.active')}</Badge>
                     ) : (
-                      <Badge tone="light">Disattivato</Badge>
+                      <Badge tone="light">{t('users.inactive')}</Badge>
                     )}
                     {u.mustChangePassword && (
                       <Badge tone="warning" className="ml-1">
-                        Password temporanea
+                        {t('users.tempPassword')}
                       </Badge>
                     )}
                   </TD>
@@ -302,7 +306,11 @@ export function UsersPage() {
                   <TD>
                     <Dropdown
                       trigger={(p) => (
-                        <IconButton icon={EllipsisVertical} label={`Azioni per ${u.name}`} {...p} />
+                        <IconButton
+                          icon={EllipsisVertical}
+                          label={t('common.actionsFor', { name: u.name })}
+                          {...p}
+                        />
                       )}
                     >
                       {(close) => (
@@ -314,7 +322,7 @@ export function UsersPage() {
                               openForm(u);
                             }}
                           >
-                            Modifica
+                            {t('common.edit')}
                           </DropdownItem>
                           <DropdownItem
                             icon={KeyRound}
@@ -322,15 +330,15 @@ export function UsersPage() {
                               close();
                               if (
                                 await confirm({
-                                  title: 'Reimpostare la password?',
-                                  message: `Verrà generata una password temporanea per ${u.name} e le sue sessioni verranno chiuse.`,
-                                  confirmLabel: 'Reimposta',
+                                  title: t('users.resetPasswordTitle'),
+                                  message: t('users.resetPasswordMessage', { name: u.name }),
+                                  confirmLabel: t('users.reset'),
                                 })
                               )
                                 resetPassword.mutate(u);
                             }}
                           >
-                            Reimposta password
+                            {t('users.resetPassword')}
                           </DropdownItem>
                           <DropdownDivider />
                           <DropdownItem
@@ -341,21 +349,19 @@ export function UsersPage() {
                               close();
                               if (
                                 await confirm({
-                                  title: 'Eliminare questo utente?',
-                                  message: (
-                                    <>
-                                      <strong>{u.name}</strong> ({u.email}) verrà eliminato
-                                      definitivamente. Le sue attività restano nel registro.
-                                    </>
-                                  ),
-                                  confirmLabel: 'Elimina',
+                                  title: t('users.deleteTitle'),
+                                  message: tNode('users.deleteMessage', {
+                                    name: <strong>{u.name}</strong>,
+                                    email: u.email,
+                                  }),
+                                  confirmLabel: t('common.delete'),
                                   variant: 'danger',
                                 })
                               )
                                 remove.mutate(u);
                             }}
                           >
-                            Elimina
+                            {t('common.delete')}
                           </DropdownItem>
                         </>
                       )}
@@ -374,7 +380,9 @@ export function UsersPage() {
         onClose={() => setFormOpen(false)}
         onSaved={(res, created) => {
           setFormOpen(false);
-          toast.success(created ? `Utente ${res.user.name} creato` : 'Modifiche salvate');
+          toast.success(
+            created ? t('users.created', { name: res.user.name }) : t('common.changesSaved'),
+          );
           if (res.temporaryPassword) {
             setTempPassword({
               name: res.user.name,

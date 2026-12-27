@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '../lib/cn.js';
+import { t } from '../lib/i18n.js';
 
 /**
  * Modal dialog based on <dialog>: trapped focus, Esc to close,
@@ -55,7 +56,7 @@ export function Modal({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Chiudi"
+              aria-label={t('common.close')}
               className="rounded p-1 text-gray-500 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-[0.2rem] focus-visible:ring-primary/25"
             >
               <X className="size-5" aria-hidden />

@@ -4,6 +4,7 @@ import { apiFetch } from '../../../lib/api.js';
 import { cn } from '../../../lib/cn.js';
 import { errorMessage } from '../../../lib/forms.js';
 import { Button } from '../../../ui/Button.js';
+import { t } from '../../../lib/i18n.js';
 
 /** Checks whether the page lets itself be shown inside a slide (X-Frame-Options / CSP). */
 export function FrameCheckButton({ url }: { url: string }) {
@@ -18,7 +19,7 @@ export function FrameCheckButton({ url }: { url: string }) {
       );
       setResult({
         ok: r.reachable && r.embeddable,
-        text: r.reachable && r.embeddable ? 'La pagina può essere mostrata.' : r.reason,
+        text: r.reachable && r.embeddable ? t('frameCheck.okShort') : r.reason,
       });
     } catch (err) {
       setResult({ ok: false, text: errorMessage(err) });
@@ -36,7 +37,7 @@ export function FrameCheckButton({ url }: { url: string }) {
         onClick={() => void check()}
         title={result?.text}
       >
-        Verifica
+        {t('frameCheck.check')}
       </Button>
       {result && (
         <span

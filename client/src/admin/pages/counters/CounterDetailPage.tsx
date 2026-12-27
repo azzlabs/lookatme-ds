@@ -27,6 +27,7 @@ import { useToast } from '../../../ui/Toast.js';
 import { CopyButton, QrCode } from '../screens/screenUi.js';
 import { callUrl } from './counterMeta.js';
 import { CounterFields, type CounterForm } from './counterUi.js';
+import { t } from '../../../lib/i18n.js';
 
 export function CounterDetailPage() {
   const id = Number(useParams().id);
@@ -70,7 +71,7 @@ function CounterDetail({ counter }: { counter: CounterDto }) {
       apiFetch<CounterDto>(`/api/counters/${counter.id}`, { method: 'PUT', body }),
     onSuccess: (c) => {
       refresh(c);
-      toast.success('Contatore salvato');
+      toast.success(t('counters.saved'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -79,7 +80,7 @@ function CounterDetail({ counter }: { counter: CounterDto }) {
       apiFetch<CounterDto>(`/api/counters/${counter.id}/regenerate-token`, { method: 'POST' }),
     onSuccess: (c) => {
       refresh(c);
-      toast.success('Nuovo link creato: quello vecchio non funziona più');
+      toast.success(t('counters.linkRegenerated'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -87,7 +88,7 @@ function CounterDetail({ counter }: { counter: CounterDto }) {
     mutationFn: () => apiFetch<void>(`/api/counters/${counter.id}`, { method: 'DELETE' }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['counters'] });
-      toast.success('Contatore eliminato');
+      toast.success(t('counters.deleted'));
       void navigate('/admin/counters', { replace: true });
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -110,7 +111,7 @@ function CounterDetail({ counter }: { counter: CounterDto }) {
         actions={
           <>
             <ButtonLink to="/admin/counters" variant="light" icon={ArrowLeft}>
-              Contatori
+              {t('nav.counters')}
             </ButtonLink>
             {canEdit && (
               <Button
@@ -120,16 +121,16 @@ function CounterDetail({ counter }: { counter: CounterDto }) {
                 onClick={async () => {
                   if (
                     await confirm({
-                      title: 'Eliminare il contatore?',
-                      message: `"${counter.name}" e il suo storico verranno eliminati; i widget che lo usano mostreranno "Contatore non disponibile" e il link degli operatori smetterà di funzionare.`,
-                      confirmLabel: 'Elimina',
+                      title: t('counters.deleteTitle'),
+                      message: t('counters.deleteMessage', { name: counter.name }),
+                      confirmLabel: t('common.delete'),
                       variant: 'danger',
                     })
                   )
                     remove.mutate();
                 }}
               >
-                Elimina
+                {t('common.delete')}
               </Button>
             )}
           </>
@@ -139,13 +140,17 @@ function CounterDetail({ counter }: { counter: CounterDto }) {
       <div className="grid gap-x-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div>
           <Card>
-            <CardHeader title="Numero attuale" />
+            <CardHeader title={t('counters.currentNumber')} />
             <CardBody className="text-center">
               <p className="text-7xl font-extrabold text-gray-800 tabular-nums">{counter.value}</p>
               <p className="mt-2 min-h-6 text-sm text-gray-500">
                 {counter.lastCall
-                  ? `Ultima chiamata: ${counter.lastCall.number} da ${counter.lastCall.label}, ${formatDateTime(counter.lastCall.at, tz)}`
-                  : 'Nessuna chiamata registrata'}
+                  ? t('counters.lastCallInfo', {
+                      number: counter.lastCall.number,
+                      label: counter.lastCall.label,
+                      at: formatDateTime(counter.lastCall.at, tz),
+                    })
+                  : t('counters.noCalls')}
               </p>
               {canEdit && (
                 <Button
@@ -154,27 +159,23 @@ function CounterDetail({ counter }: { counter: CounterDto }) {
                   icon={RotateCcw}
                   onClick={() => setResetOpen(true)}
                 >
-                  Azzera o imposta il numero
+                  {t('counters.resetOrSet')}
                 </Button>
               )}
             </CardBody>
           </Card>
 
           <Card>
-            <CardHeader title="Pagina degli operatori" />
+            <CardHeader title={t('counters.operatorPage')} />
             <CardBody>
-              <p className="mb-3 text-sm">
-                Apri questo indirizzo sul telefono o sul computer di chi chiama i numeri. Alla prima
-                apertura si imposta la targhetta (es. "Sportello 2"), poi basta un tasto. Chi
-                conosce l'indirizzo può far avanzare il contatore.
-              </p>
+              <p className="mb-3 text-sm">{t('counters.operatorPageHint')}</p>
               <div className="mb-3 flex gap-2">
                 <Input
                   readOnly
                   value={url}
                   onFocus={(e) => e.target.select()}
                   className="font-mono text-xs"
-                  aria-label="Indirizzo della pagina degli operatori"
+                  aria-label={t('counters.operatorPageAria')}
                 />
                 <CopyButton text={url} />
               </div>
@@ -183,7 +184,7 @@ function CounterDetail({ counter }: { counter: CounterDto }) {
                 <div className="flex flex-col gap-2">
                   <a href={url} target="_blank" rel="noreferrer">
                     <Button size="sm" variant="light" icon={ExternalLink} tabIndex={-1}>
-                      Apri la pagina
+                      {t('counters.openPage')}
                     </Button>
                   </a>
                   {canEdit && (
@@ -195,17 +196,16 @@ function CounterDetail({ counter }: { counter: CounterDto }) {
                       onClick={async () => {
                         if (
                           await confirm({
-                            title: 'Generare un nuovo link?',
-                            message:
-                              'Il link attuale smetterà di funzionare subito: andrà ridato agli operatori.',
-                            confirmLabel: 'Genera',
+                            title: t('counters.newLinkTitle'),
+                            message: t('counters.newLinkMessage'),
+                            confirmLabel: t('counters.generate'),
                             variant: 'warning',
                           })
                         )
                           regenerate.mutate();
                       }}
                     >
-                      Nuovo link
+                      {t('counters.newLink')}
                     </Button>
                   )}
                 </div>
@@ -214,7 +214,7 @@ function CounterDetail({ counter }: { counter: CounterDto }) {
           </Card>
 
           <Card>
-            <CardHeader title="Impostazioni" />
+            <CardHeader title={t('nav.settings')} />
             <CardBody>
               <fieldset disabled={!canEdit}>
                 <CounterFields value={form} onChange={setForm} errors={errors} />
@@ -226,7 +226,7 @@ function CounterDetail({ counter }: { counter: CounterDto }) {
                     loading={save.isPending}
                     onClick={onSave}
                   >
-                    Salva
+                    {t('common.save')}
                   </Button>
                 )}
               </fieldset>
@@ -271,7 +271,7 @@ function ResetModal({
       }),
     onSuccess: (c) => {
       onDone(c);
-      toast.success(`Il contatore ora è a ${c.value}`);
+      toast.success(t('counters.valueSet', { value: c.value }));
       onClose();
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -280,23 +280,21 @@ function ResetModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Azzera o imposta il numero"
+      title={t('counters.resetOrSet')}
       size="sm"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button variant="warning" loading={reset.isPending} onClick={() => reset.mutate()}>
-            Imposta
+            {t('counters.set')}
           </Button>
         </>
       }
     >
-      <p className="mb-3 text-sm text-gray-600">
-        Gli schermi mostrano subito il nuovo numero; la prossima chiamata sarà il successivo.
-      </p>
-      <Field label="Nuovo numero">
+      <p className="mb-3 text-sm text-gray-600">{t('counters.resetHint')}</p>
+      <Field label={t('counters.newNumber')}>
         {(a) => (
           <Input
             {...a}
@@ -310,7 +308,7 @@ function ResetModal({
       </Field>
       {counter.keepHistory && (
         <Checkbox
-          label="Svuota anche lo storico delle chiamate"
+          label={t('counters.clearHistoryToo')}
           checked={clearHistory}
           onChange={(e) => setClearHistory(e.target.checked)}
         />
@@ -343,7 +341,7 @@ function CallsCard({ counter }: { counter: CounterDto }) {
     mutationFn: () => apiFetch<void>(`/api/counters/${counter.id}/calls`, { method: 'DELETE' }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['counters'] });
-      toast.success('Storico svuotato');
+      toast.success(t('counters.historyCleared'));
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -353,7 +351,7 @@ function CallsCard({ counter }: { counter: CounterDto }) {
   return (
     <Card>
       <CardHeader
-        title={`Storico delle chiamate (${counter.callCount})`}
+        title={t('counters.historyTitle', { count: counter.callCount })}
         actions={
           canEdit &&
           counter.callCount > 0 && (
@@ -365,31 +363,35 @@ function CallsCard({ counter }: { counter: CounterDto }) {
               onClick={async () => {
                 if (
                   await confirm({
-                    title: 'Svuotare lo storico?',
-                    message: 'Le chiamate registrate verranno eliminate; il numero attuale resta.',
-                    confirmLabel: 'Svuota',
+                    title: t('counters.clearHistoryTitle'),
+                    message: t('counters.clearHistoryMessage'),
+                    confirmLabel: t('notifications.clear'),
                     variant: 'danger',
                   })
                 )
                   clear.mutate();
               }}
             >
-              Svuota
+              {t('notifications.clear')}
             </Button>
           )
         }
       />
       {!counter.keepHistory && counter.callCount === 0 ? (
         <CardBody>
-          <EmptyState icon={History} title="Storico non attivo">
-            Attivalo nelle impostazioni per sapere chi ha chiamato quale numero.
+          <EmptyState icon={History} title={t('counters.historyOff')}>
+            {t('counters.historyOffHint')}
           </EmptyState>
         </CardBody>
       ) : (
         <DataList
           loading={calls.isFetching && !calls.isPending}
           toolbar={
-            <SearchInput value={list.state.q} onChange={list.setQ} placeholder="Cerca targhetta" />
+            <SearchInput
+              value={list.state.q}
+              onChange={list.setQ}
+              placeholder={t('counters.searchLabel')}
+            />
           }
           footer={
             total > 0 && (
@@ -408,7 +410,7 @@ function CallsCard({ counter }: { counter: CounterDto }) {
           ) : items.length === 0 ? (
             <EmptyState
               icon={History}
-              title={list.state.q ? 'Nessuna chiamata trovata' : 'Ancora nessuna chiamata'}
+              title={list.state.q ? t('counters.noCallsFound') : t('counters.noCallsYet')}
             />
           ) : (
             <Table>
@@ -419,11 +421,11 @@ function CallsCard({ counter }: { counter: CounterDto }) {
                   onSort={list.toggleSort}
                   className="text-right"
                 >
-                  Numero
+                  {t('counters.number')}
                 </SortableTH>
-                <TH>Targhetta</TH>
+                <TH>{t('counters.label')}</TH>
                 <SortableTH column="createdAt" {...list.state} onSort={list.toggleSort}>
-                  Quando
+                  {t('dashboard.when')}
                 </SortableTH>
               </THead>
               <tbody>

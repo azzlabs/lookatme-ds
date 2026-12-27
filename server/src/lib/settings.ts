@@ -1,4 +1,4 @@
-import type { SettingsDto } from '@lookatme/shared';
+import { DEFAULT_LANGUAGE, parseLanguage, type SettingsDto } from '@lookatme/shared';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db/index.js';
 import { settings } from '../db/schema.js';
@@ -7,13 +7,18 @@ import { DEFAULT_SETTINGS } from '../db/seed.js';
 const KEYS: Record<keyof SettingsDto, string> = {
   siteName: 'site_name',
   timezone: 'timezone',
+  screenLanguage: 'screen_language',
 };
 
-export function getSettings(db: Db): SettingsDto {
+export function getSettings(db: Pick<Db, 'select'>): SettingsDto {
   const rows = db.select().from(settings).all();
   const map = new Map(rows.map((r) => [r.key, r.value]));
   const read = (key: string) => (map.get(key) ?? DEFAULT_SETTINGS[key]) as string;
-  return { siteName: read(KEYS.siteName), timezone: read(KEYS.timezone) };
+  return {
+    siteName: read(KEYS.siteName),
+    timezone: read(KEYS.timezone),
+    screenLanguage: parseLanguage(read(KEYS.screenLanguage)) ?? DEFAULT_LANGUAGE,
+  };
 }
 
 export function updateSettings(db: Db, values: Partial<SettingsDto>): void {

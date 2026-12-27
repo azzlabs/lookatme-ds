@@ -4,6 +4,7 @@ import type { ChannelControls } from './ChannelRenderer.js';
 import { ChannelView } from './ChannelView.js';
 import { RenderEnvProvider } from './widgets/context.js';
 import { realId } from './widgets/expand.js';
+import { locale } from '../lib/i18n.js';
 
 /** Check the schedule again at least every minute (safety net). */
 const MAX_CHECK_MS = 60_000;
@@ -100,7 +101,7 @@ export function IdleScreen({
     return () => clearInterval(t);
   }, [now]);
   const fmt = (opts: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat('it-IT', { timeZone: timezone, ...opts }).format(time);
+    new Intl.DateTimeFormat(locale(), { timeZone: timezone, ...opts }).format(time);
   return (
     <div
       style={{

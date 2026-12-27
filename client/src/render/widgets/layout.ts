@@ -1,4 +1,5 @@
 import type { WidgetProps, WordPressData, WordPressPost } from '@lookatme/shared';
+import { locale } from '../../lib/i18n.js';
 
 /** Font families available for widgets and text layers. */
 export const FONTS: Record<'Nunito' | 'system-ui' | 'Georgia' | 'monospace', string> = {
@@ -22,7 +23,7 @@ export function fitFont(
   return Math.max(8, Math.min(byHeight, byWidth) * scale);
 }
 
-export const formatDateIt = (
+export const formatWidgetDate = (
   ms: number,
   tz: string,
   kind: 'long' | 'medium' | 'short' | 'weekday',
@@ -35,7 +36,7 @@ export const formatDateIt = (
         : kind === 'short'
           ? { day: '2-digit', month: '2-digit', year: 'numeric' }
           : { weekday: 'long' };
-  const s = new Intl.DateTimeFormat('it-IT', { timeZone: tz, ...opts }).format(ms);
+  const s = new Intl.DateTimeFormat(locale(), { timeZone: tz, ...opts }).format(ms);
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 

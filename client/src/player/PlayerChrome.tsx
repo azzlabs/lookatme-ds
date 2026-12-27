@@ -1,5 +1,6 @@
 import { Maximize } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { t } from '../lib/i18n.js';
 
 const IDLE_MS = 3000;
 
@@ -63,7 +64,7 @@ export function PlayerChrome({ children }: { children: ReactNode }) {
           style={{ opacity: active ? 1 : 0, pointerEvents: active ? 'auto' : 'none' }}
         >
           <Maximize className="size-5" aria-hidden />
-          Schermo intero
+          {t('player.fullScreen')}
         </button>
       )}
     </div>

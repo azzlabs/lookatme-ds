@@ -34,6 +34,7 @@ import { Spinner } from '../../../ui/Spinner.js';
 import { useToast } from '../../../ui/Toast.js';
 import { CopyButton, QrCode, ScreenFields, StatusDot } from './screenUi.js';
 import { lastSeenLabel, playerUrl, type ScreenFormValues } from './screenMeta.js';
+import { t } from '../../../lib/i18n.js';
 
 export function ScreenDetailPage() {
   const id = Number(useParams().id);
@@ -90,7 +91,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
         setErrors(
           Object.fromEntries(parsed.error.issues.map((i) => [i.path.join('.'), i.message])),
         );
-        throw new Error('Controlla i campi evidenziati');
+        throw new Error(t('channelEditor.checkFields'));
       }
       setErrors({});
       return apiFetch<ScreenDetailDto>(`/api/screens/${screen.id}`, {
@@ -101,7 +102,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
     onSuccess: (saved) => {
       setDirty(false);
       setValues(toValues(saved));
-      toast.success('Schermo salvato');
+      toast.success(t('screens.saved'));
       qc.setQueryData(['screens', 'detail', screen.id], saved);
       void qc.invalidateQueries({ queryKey: ['screens'] });
     },
@@ -119,14 +120,14 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
         body: { command },
       }),
     onSuccess: (res) =>
-      res.delivered ? toast.success('Comando inviato') : toast.info('Lo schermo è offline'),
+      res.delivered ? toast.success(t('screens.commandSent')) : toast.info(t('screens.isOffline')),
     onError: (err) => toast.error(errorMessage(err)),
   });
   const regenerate = useMutation({
     mutationFn: () =>
       apiFetch<ScreenDetailDto>(`/api/screens/${screen.id}/regenerate-key`, { method: 'POST' }),
     onSuccess: (s) => {
-      toast.success('Nuovo indirizzo generato: aggiorna il dispositivo');
+      toast.success(t('screens.addressRegenerated'));
       qc.setQueryData(['screens', 'detail', screen.id], s);
       void qc.invalidateQueries({ queryKey: ['screens'] });
     },
@@ -136,7 +137,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
     mutationFn: () => apiFetch<void>(`/api/screens/${screen.id}`, { method: 'DELETE' }),
     onSuccess: () => {
       setLeaving(true);
-      toast.success('Schermo eliminato');
+      toast.success(t('screens.deleted'));
       void qc.invalidateQueries({ queryKey: ['screens'] });
       void navigate('/admin/screens', { replace: true });
     },
@@ -150,7 +151,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
         actions={
           <>
             <ButtonLink to="/admin/screens" variant="light" icon={ArrowLeft}>
-              Schermi
+              {t('nav.screens')}
             </ButtonLink>
             {canEdit && (
               <>
@@ -161,16 +162,16 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
                   onClick={async () => {
                     if (
                       await confirm({
-                        title: 'Eliminare lo schermo?',
-                        message: `Il dispositivo collegato a “${screen.name}” mostrerà "Schermo non configurato".`,
-                        confirmLabel: 'Elimina',
+                        title: t('screens.deleteTitle'),
+                        message: t('screens.deleteMessage', { name: screen.name }),
+                        confirmLabel: t('common.delete'),
                         variant: 'danger',
                       })
                     )
                       remove.mutate();
                   }}
                 >
-                  Elimina
+                  {t('common.delete')}
                 </Button>
                 <Button
                   variant="info"
@@ -180,7 +181,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
                   loading={save.isPending}
                   onClick={() => save.mutate()}
                 >
-                  Salva
+                  {t('common.save')}
                 </Button>
               </>
             )}
@@ -191,7 +192,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
       <div className="grid gap-x-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="min-w-0">
           <Card>
-            <CardHeader title="In onda" actions={<StatusDot online={screen.online} />} />
+            <CardHeader title={t('screens.onAir')} actions={<StatusDot online={screen.online} />} />
             <CardBody>
               <ScaledStage
                 width={screen.width}
@@ -207,7 +208,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
                 )}
               </ScaledStage>
               <p className="mt-2 text-xs text-gray-500">
-                Anteprima di ciò che lo schermo mostra con le impostazioni salvate.
+                {t('screens.previewNote')}
                 {screen.online && screen.currentSlideName && (
                   <>
                     {' '}
@@ -220,7 +221,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
           </Card>
 
           <Card>
-            <CardHeader title="Impostazioni" />
+            <CardHeader title={t('nav.settings')} />
             <CardBody>
               <fieldset disabled={!canEdit}>
                 <ScreenFields
@@ -239,62 +240,59 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
         <div className="min-w-0">
           <Card>
             <CardHeader
-              title="Programmazione"
+              title={t('nav.schedules')}
               actions={
                 <Link
                   to={`/admin/schedules?screenId=${screen.id}`}
                   className="text-sm text-primary hover:underline"
                 >
-                  Apri il calendario
+                  {t('screens.openCalendar')}
                 </Link>
               }
             />
             <CardBody className="text-sm">
               {screen.scheduled.channel ? (
                 <p>
-                  In onda adesso:{' '}
+                  {t('screens.onAirNow')}{' '}
                   <Link
                     to={`/admin/channels/${screen.scheduled.channel.id}`}
                     className="font-bold text-primary hover:underline"
                   >
                     {screen.scheduled.channel.name}
                   </Link>{' '}
-                  {screen.scheduled.schedule ? (
-                    <>(regola “{screen.scheduled.schedule.name || 'senza nome'}”)</>
-                  ) : (
-                    <>(canale predefinito)</>
-                  )}
+                  {screen.scheduled.schedule
+                    ? t('screens.byRule', {
+                        name: screen.scheduled.schedule.name || t('screens.unnamed'),
+                      })
+                    : t('screens.byDefault')}
                 </p>
               ) : (
-                <p>Nessun canale in onda adesso: lo schermo mostra la schermata con l'orologio.</p>
+                <p>{t('screens.nothingOnAir')}</p>
               )}
               {screen.scheduleCount > 0 && screen.scheduled.until - openedAt < 7 * 86_400_000 && (
                 <p className="mt-1 text-gray-500">
-                  Prossimo cambio possibile: {formatDateTime(screen.scheduled.until, tz)}
+                  {t('screens.nextChange', { at: formatDateTime(screen.scheduled.until, tz) })}
                 </p>
               )}
               <p className="mt-1 text-gray-500">
                 {screen.scheduleCount === 0
-                  ? 'Nessuna regola: va sempre in onda il canale predefinito.'
-                  : `${screen.scheduleCount} ${screen.scheduleCount === 1 ? 'regola' : 'regole'} di programmazione.`}
+                  ? t('screens.noRules')
+                  : t('screens.rulesCount', { count: screen.scheduleCount })}
               </p>
             </CardBody>
           </Card>
 
           <Card>
-            <CardHeader title="Indirizzo del player" />
+            <CardHeader title={t('screens.playerUrl')} />
             <CardBody>
-              <p className="mb-3 text-sm">
-                Apri questo indirizzo sul dispositivo e metti il browser a schermo intero. Chi
-                conosce l'indirizzo può vedere i contenuti, ma non modificarli.
-              </p>
+              <p className="mb-3 text-sm">{t('screens.playerUrlHint')}</p>
               <div className="mb-3 flex gap-2">
                 <Input
                   readOnly
                   value={url}
                   onFocus={(e) => e.target.select()}
                   className="font-mono text-xs"
-                  aria-label="Indirizzo del player"
+                  aria-label={t('screens.playerUrl')}
                 />
                 <CopyButton text={url} />
               </div>
@@ -303,7 +301,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
                 <div className="flex flex-col gap-2">
                   <a href={url} target="_blank" rel="noreferrer">
                     <Button size="sm" variant="light" icon={ExternalLink} tabIndex={-1}>
-                      Apri il player
+                      {t('screens.openPlayer')}
                     </Button>
                   </a>
                   {isAdmin && (
@@ -315,17 +313,16 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
                       onClick={async () => {
                         if (
                           await confirm({
-                            title: 'Generare un nuovo indirizzo?',
-                            message:
-                              "L'indirizzo attuale smetterà di funzionare subito: andrà aggiornato sul dispositivo.",
-                            confirmLabel: 'Genera',
+                            title: t('screens.newAddressTitle'),
+                            message: t('screens.newAddressMessage'),
+                            confirmLabel: t('counters.generate'),
                             variant: 'warning',
                           })
                         )
                           regenerate.mutate();
                       }}
                     >
-                      Nuovo indirizzo
+                      {t('screens.newAddress')}
                     </Button>
                   )}
                 </div>
@@ -335,13 +332,9 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
 
           {canEdit && (
             <Card>
-              <CardHeader title="Comandi" />
+              <CardHeader title={t('screens.commands')} />
               <CardBody>
-                {!screen.online && (
-                  <Alert tone="info">
-                    Lo schermo è offline: i comandi arriveranno solo se è collegato.
-                  </Alert>
-                )}
+                {!screen.online && <Alert tone="info">{t('screens.offlineCommandsNote')}</Alert>}
                 <div className="flex flex-wrap gap-2">
                   <Button
                     size="sm"
@@ -350,7 +343,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
                     disabled={!screen.online}
                     onClick={() => command.mutate('identify')}
                   >
-                    Identifica
+                    {t('screens.identify')}
                   </Button>
                   <Button
                     size="sm"
@@ -359,7 +352,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
                     disabled={!screen.online}
                     onClick={() => command.mutate('reload')}
                   >
-                    Ricarica
+                    {t('screens.reload')}
                   </Button>
                   <Button
                     size="sm"
@@ -368,7 +361,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
                     disabled={!screen.online}
                     onClick={() => command.mutate('prev')}
                   >
-                    Indietro
+                    {t('screens.previous')}
                   </Button>
                   <Button
                     size="sm"
@@ -377,7 +370,7 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
                     disabled={!screen.online}
                     onClick={() => command.mutate('next')}
                   >
-                    Avanti
+                    {t('screens.next')}
                   </Button>
                 </div>
               </CardBody>
@@ -385,17 +378,17 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
           )}
 
           <Card>
-            <CardHeader title="Diagnostica" />
+            <CardHeader title={t('screens.diagnostics')} />
             <CardBody>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                <dt className="text-gray-500">Ultimo contatto</dt>
+                <dt className="text-gray-500">{t('dashboard.lastContact')}</dt>
                 <dd>
                   {lastSeenLabel(screen)}
                   {!screen.online &&
                     screen.lastSeenAt &&
                     ` (${formatDateTime(screen.lastSeenAt, tz)})`}
                 </dd>
-                <dt className="text-gray-500">Canale predefinito</dt>
+                <dt className="text-gray-500">{t('screens.defaultChannel')}</dt>
                 <dd>
                   {screen.defaultChannel ? (
                     <Link
@@ -405,23 +398,23 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
                       {screen.defaultChannel.name}
                     </Link>
                   ) : (
-                    'Nessuno'
+                    t('common.none')
                   )}
                 </dd>
-                <dt className="text-gray-500">Dispositivo</dt>
+                <dt className="text-gray-500">{t('screens.device')}</dt>
                 <dd>{screen.playerInfo ? describeUserAgent(screen.playerInfo.userAgent) : '—'}</dd>
-                <dt className="text-gray-500">Finestra</dt>
+                <dt className="text-gray-500">{t('screens.window')}</dt>
                 <dd>
                   {screen.playerInfo
                     ? `${screen.playerInfo.viewport.w} × ${screen.playerInfo.viewport.h} px`
                     : '—'}
                 </dd>
-                <dt className="text-gray-500">Versione player</dt>
+                <dt className="text-gray-500">{t('screens.playerVersion')}</dt>
                 <dd>{screen.playerInfo?.playerVersion ?? '—'}</dd>
               </dl>
               {screen.recentErrors.length > 0 && (
                 <>
-                  <h6 className="mt-4 mb-2 font-bold text-gray-800">Ultimi errori</h6>
+                  <h6 className="mt-4 mb-2 font-bold text-gray-800">{t('screens.lastErrors')}</h6>
                   <ul className="max-h-48 overflow-y-auto rounded-default border border-border text-xs">
                     {screen.recentErrors.map((e, i) => (
                       <li key={i} className="border-b border-border px-3 py-1.5 last:border-0">
@@ -440,20 +433,20 @@ function ScreenDetail({ screen }: { screen: ScreenDetailDto }) {
       <Modal
         open={blocker.state === 'blocked'}
         onClose={() => blocker.reset?.()}
-        title="Modifiche non salvate"
+        title={t('channelEditor.unsavedTitle')}
         size="sm"
         footer={
           <>
             <Button variant="secondary" onClick={() => blocker.reset?.()}>
-              Resta qui
+              {t('channelEditor.stay')}
             </Button>
             <Button variant="danger" onClick={() => blocker.proceed?.()}>
-              Esci senza salvare
+              {t('channelEditor.leaveWithoutSaving')}
             </Button>
           </>
         }
       >
-        Lo schermo ha modifiche non salvate. Vuoi uscire comunque?
+        {t('screens.unsavedMessage')}
       </Modal>
     </>
   );

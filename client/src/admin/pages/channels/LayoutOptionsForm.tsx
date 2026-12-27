@@ -2,7 +2,6 @@ import {
   EASINGS,
   GRID_OVERFLOWS,
   SCROLL_DIRECTIONS,
-  TRANSITION_LABELS,
   TRANSITIONS,
   type ChannelLayout,
   type GridOptions,
@@ -13,25 +12,26 @@ import {
 import type { ReactNode } from 'react';
 import { Checkbox, Field, Input, Select, Switch } from '../../../ui/Form.js';
 import { msToSec, secToMs } from '../slides/slideMeta.js';
+import { t } from '../../../lib/i18n.js';
 
 const EASING_LABELS: Record<(typeof EASINGS)[number], string> = {
-  linear: 'Lineare',
-  ease: 'Morbida',
-  'ease-in': 'Accelerata',
-  'ease-out': 'Decelerata',
-  'ease-in-out': 'Accelerata e decelerata',
+  linear: t('layoutOptions.easing.linear'),
+  ease: t('layoutOptions.easing.ease'),
+  'ease-in': t('layoutOptions.easing.easeIn'),
+  'ease-out': t('layoutOptions.easing.easeOut'),
+  'ease-in-out': t('layoutOptions.easing.easeInOut'),
 };
 
 const DIRECTION_LABELS: Record<(typeof SCROLL_DIRECTIONS)[number], string> = {
-  up: "Verso l'alto",
-  down: 'Verso il basso',
-  left: 'Verso sinistra',
-  right: 'Verso destra',
+  up: t('layoutOptions.direction.up'),
+  down: t('layoutOptions.direction.down'),
+  left: t('layoutOptions.direction.left'),
+  right: t('layoutOptions.direction.right'),
 };
 
 const OVERFLOW_LABELS: Record<(typeof GRID_OVERFLOWS)[number], string> = {
-  paginate: 'Pagine a rotazione',
-  'rotate-cells': 'Ogni cella ruota per conto suo',
+  paginate: t('layoutOptions.overflow.paginate'),
+  'rotate-cells': t('layoutOptions.overflow.rotateCells'),
 };
 
 type Errors = Record<string, string>;
@@ -69,7 +69,7 @@ function TransitionFields({
 }) {
   return (
     <>
-      <Field label="Transizione">
+      <Field label={t('layoutOptions.transition')}>
         {(a) => (
           <Select
             {...a}
@@ -78,15 +78,15 @@ function TransitionFields({
               onChange({ transition: e.target.value as SlideshowOptions['transition'] })
             }
           >
-            {TRANSITIONS.map((t) => (
-              <option key={t} value={t}>
-                {TRANSITION_LABELS[t]}
+            {TRANSITIONS.map((tr) => (
+              <option key={tr} value={tr}>
+                {t(`transitions.${tr}`)}
               </option>
             ))}
           </Select>
         )}
       </Field>
-      <Field label={`Durata transizione: ${msToSec(transitionMs)} s`}>
+      <Field label={t('layoutOptions.transitionDuration', { seconds: msToSec(transitionMs) })}>
         {(a) => (
           <input
             {...a}
@@ -156,7 +156,7 @@ function SlideshowForm({
           transitionMs={o.transitionMs}
           onChange={onChange}
         />
-        <Field label="Andamento">
+        <Field label={t('layoutOptions.easingLabel')}>
           {(a) => (
             <Select
               {...a}
@@ -171,27 +171,27 @@ function SlideshowForm({
             </Select>
           )}
         </Field>
-        <Field label="Ordine">
+        <Field label={t('layoutOptions.order')}>
           {(a) => (
             <Select
               {...a}
               value={o.order}
               onChange={(e) => onChange({ order: e.target.value as SlideshowOptions['order'] })}
             >
-              <option value="sequential">In sequenza</option>
-              <option value="shuffle">Casuale</option>
+              <option value="sequential">{t('layoutOptions.sequential')}</option>
+              <option value="shuffle">{t('layoutOptions.shuffle')}</option>
             </Select>
           )}
         </Field>
       </div>
       <div className="flex flex-col gap-2">
         <Switch
-          label="Effetto Ken Burns sulle immagini (zoom lento)"
+          label={t('layoutOptions.kenBurns')}
           checked={o.kenBurns}
           onChange={(v) => onChange({ kenBurns: v })}
         />
         <Switch
-          label="Barra di avanzamento"
+          label={t('layoutOptions.progressBar')}
           checked={o.showProgress}
           onChange={(v) => onChange({ showProgress: v })}
         />
@@ -213,7 +213,7 @@ function ScrollForm({
   return (
     <>
       <div className="grid gap-x-4 sm:grid-cols-2">
-        <Field label="Direzione">
+        <Field label={t('layoutOptions.directionLabel')}>
           {(a) => (
             <Select
               {...a}
@@ -231,16 +231,16 @@ function ScrollForm({
           )}
         </Field>
         <NumberField
-          label="Velocità (pixel al secondo)"
+          label={t('layoutOptions.speed')}
           value={o.speed}
           min={5}
           max={2000}
           onChange={(speed) => onChange({ speed })}
-          hint="Sulla risoluzione dello schermo: 60 è una lettura comoda."
+          hint={t('layoutOptions.speedHint')}
           error={e('speed')}
         />
         <NumberField
-          label="Spazio tra le slide (px)"
+          label={t('layoutOptions.gap')}
           value={o.gap}
           min={0}
           max={1000}
@@ -248,19 +248,19 @@ function ScrollForm({
           error={e('gap')}
         />
         <NumberField
-          label="Pausa su ogni slide (secondi)"
+          label={t('layoutOptions.pause')}
           value={msToSec(o.pauseOnEachMs)}
           min={0}
           max={600}
           step={0.5}
           onChange={(v) => onChange({ pauseOnEachMs: secToMs(v) })}
-          hint="0 = scorrimento continuo. Con la pausa ogni slide si ferma all'inizio dell'area."
+          hint={t('layoutOptions.pauseHint')}
           error={e('pauseOnEachMs')}
         />
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-4">
         <Checkbox
-          label="Dimensione fissa delle slide"
+          label={t('layoutOptions.fixedSize')}
           checked={o.itemSize === 'fixed'}
           onChange={(ev) => onChange({ itemSize: ev.target.checked ? 'fixed' : 'fit' })}
         />
@@ -273,7 +273,7 @@ function ScrollForm({
               value={o.itemSizePx}
               onChange={(ev) => onChange({ itemSizePx: Number(ev.target.value) })}
               className="w-28"
-              aria-label="Dimensione delle slide in px"
+              aria-label={t('layoutOptions.sizeAria')}
             />
             px
           </label>
@@ -281,9 +281,9 @@ function ScrollForm({
       </div>
       <p className="text-sm text-gray-500">
         {o.itemSize === 'fit'
-          ? 'Ogni slide occupa tutta la larghezza (o altezza) mantenendo le sue proporzioni.'
-          : 'Ogni slide ha la stessa altezza (o larghezza) indicata.'}{' '}
-        Le durate delle slide contano solo con la pausa; i video sono muti.
+          ? t('layoutOptions.scrollFitHint')
+          : t('layoutOptions.scrollFixedHint')}{' '}
+        {t('layoutOptions.scrollDurationsHint')}
       </p>
     </>
   );
@@ -304,7 +304,7 @@ function GridForm({
     <>
       <div className="grid gap-x-4 sm:grid-cols-2">
         <NumberField
-          label="Colonne"
+          label={t('layoutOptions.columns')}
           value={o.columns}
           min={1}
           max={6}
@@ -312,7 +312,7 @@ function GridForm({
           error={e('columns')}
         />
         <NumberField
-          label="Righe"
+          label={t('layoutOptions.rows')}
           value={o.rows}
           min={1}
           max={6}
@@ -320,27 +320,27 @@ function GridForm({
           error={e('rows')}
         />
         <NumberField
-          label="Spazio tra le celle (px)"
+          label={t('layoutOptions.cellGap')}
           value={o.gap}
           min={0}
           max={400}
           onChange={(gap) => onChange({ gap })}
         />
         <NumberField
-          label="Margine esterno (px)"
+          label={t('layoutOptions.padding')}
           value={o.padding}
           min={0}
           max={400}
           onChange={(padding) => onChange({ padding })}
         />
         <NumberField
-          label="Raggio degli angoli (px)"
+          label={t('layoutOptions.radius')}
           value={o.cellRadius}
           min={0}
           max={400}
           onChange={(cellRadius) => onChange({ cellRadius })}
         />
-        <Field label="Sfondo delle celle">
+        <Field label={t('layoutOptions.cellBackground')}>
           {(a) => (
             <div className="flex items-center gap-3">
               {!transparent && (
@@ -353,7 +353,7 @@ function GridForm({
                 />
               )}
               <Checkbox
-                label="Trasparente"
+                label={t('common.transparent')}
                 checked={transparent}
                 onChange={(ev) =>
                   onChange({ cellBackground: ev.target.checked ? 'transparent' : '#222222' })
@@ -362,19 +362,19 @@ function GridForm({
             </div>
           )}
         </Field>
-        <Field label="Adattamento di immagini e video">
+        <Field label={t('layoutOptions.mediaFit')}>
           {(a) => (
             <Select
               {...a}
               value={o.fit}
               onChange={(ev) => onChange({ fit: ev.target.value as GridOptions['fit'] })}
             >
-              <option value="cover">Riempi la cella (ritaglia)</option>
-              <option value="contain">Adatta alla cella (bande)</option>
+              <option value="cover">{t('layoutOptions.fitCover')}</option>
+              <option value="contain">{t('layoutOptions.fitContain')}</option>
             </Select>
           )}
         </Field>
-        <Field label="Con più slide che celle">
+        <Field label={t('layoutOptions.overflowLabel')}>
           {(a) => (
             <Select
               {...a}
@@ -391,7 +391,7 @@ function GridForm({
         </Field>
         {o.overflow === 'paginate' && (
           <NumberField
-            label="Durata di ogni pagina (secondi)"
+            label={t('layoutOptions.pageDuration')}
             value={msToSec(o.pageDurationMs)}
             min={1}
             max={3600}
@@ -408,8 +408,8 @@ function GridForm({
       </div>
       <p className="text-sm text-gray-500">
         {o.overflow === 'paginate'
-          ? `Le slide si dividono in pagine da ${o.columns * o.rows}.`
-          : 'La slide n va nella cella n modulo il numero di celle; ogni cella usa le durate delle sue slide, con cambi sfalsati.'}
+          ? t('layoutOptions.gridPaginateHint', { count: o.columns * o.rows })
+          : t('layoutOptions.gridRotateHint')}
       </p>
     </>
   );

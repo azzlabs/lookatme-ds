@@ -74,10 +74,9 @@ export function resolveSelection(
   const excluded = new Set(parsed.excludeIds);
   const result = ids.filter((id) => !excluded.has(id));
   if (result.length > MAX_BULK_ITEMS) {
-    throw new AppError(
-      'VALIDATION_ERROR',
-      `Troppi elementi selezionati: massimo ${MAX_BULK_ITEMS} per operazione`,
-    );
+    throw new AppError('VALIDATION_ERROR', 'errors.bulkTooMany', undefined, {
+      max: MAX_BULK_ITEMS,
+    });
   }
   return result;
 }

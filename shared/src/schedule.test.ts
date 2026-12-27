@@ -10,6 +10,7 @@ import {
   type ScheduleRule,
 } from './schedule.js';
 import { zonedDateTimeToEpoch } from './time.js';
+import { createTranslator } from './i18n/index.js';
 
 const TZ = 'Europe/Rome';
 const at = (local: string) => zonedDateTimeToEpoch(local, TZ);
@@ -175,9 +176,12 @@ describe('utilità', () => {
   });
 
   it('descrive i giorni', () => {
-    expect(describeDays(127)).toBe('Tutti i giorni');
-    expect(describeDays(WEEKDAYS_MASK)).toBe('Dal lunedì al venerdì');
-    expect(describeDays(1 | 4 | 64)).toBe('lun, mer, dom');
+    const it_ = createTranslator('it');
+    const en = createTranslator('en');
+    expect(describeDays(127, it_)).toBe('Tutti i giorni');
+    expect(describeDays(WEEKDAYS_MASK, it_)).toBe('Dal lunedì al venerdì');
+    expect(describeDays(1 | 4 | 64, it_)).toBe('lun, mer, dom');
+    expect(describeDays(1 | 4 | 64, en)).toBe('Mon, Wed, Sun');
   });
 
   it('valida le regole', () => {

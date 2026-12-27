@@ -110,11 +110,11 @@ describe('richieste esterne', () => {
 
   it('rifiuta URL verso reti private e protocolli non http', async () => {
     const fetcher = createFetcher({ allowPrivate: false });
-    await expect(fetcher('http://127.0.0.1:3000/api/health')).rejects.toThrow(/non consentito/);
-    await expect(fetcher('http://[::1]/')).rejects.toThrow(/non consentito/);
-    await expect(fetcher('file:///etc/passwd')).rejects.toThrow(/http e https/);
+    await expect(fetcher('http://127.0.0.1:3000/api/health')).rejects.toThrow(/not allowed/);
+    await expect(fetcher('http://[::1]/')).rejects.toThrow(/not allowed/);
+    await expect(fetcher('file:///etc/passwd')).rejects.toThrow(/http and https/);
     // Name that resolves to a local address: blocked at connection time.
-    await expect(fetcher('http://localhost:3999/')).rejects.toThrow(/non consentito/);
+    await expect(fetcher('http://localhost:3999/')).rejects.toThrow(/not allowed/);
   });
 });
 
@@ -169,7 +169,10 @@ describe('provider', () => {
       'https://open.it': () => ok('<html></html>'),
     });
     expect((await checkFrame(fetcher, 'https://deny.it')).embeddable).toBe(false);
-    expect((await checkFrame(fetcher, 'https://csp.it')).reason).toMatch(/'self'/);
+    expect((await checkFrame(fetcher, 'https://csp.it')).reason).toEqual({
+      key: 'frameCheck.frameAncestors',
+      params: { sources: "'self'" },
+    });
     expect(await checkFrame(fetcher, 'https://open.it')).toMatchObject({
       reachable: true,
       embeddable: true,

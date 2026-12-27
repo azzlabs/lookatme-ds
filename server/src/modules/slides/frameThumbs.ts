@@ -107,10 +107,7 @@ export async function refreshFrameThumb(
   try {
     rel = await createFrameThumb(fetcher, config.url, thumbsDir);
   } catch (err) {
-    log.warn(
-      { err: (err as Error).message, url: config.url },
-      'Miniatura della pagina non disponibile',
-    );
+    log.warn({ err: (err as Error).message, url: config.url }, 'Web page thumbnail not available');
   }
   const row = db.select().from(slides).where(eq(slides.id, slideId)).get();
   const stillSame = row?.type === 'frame' && (row.config as FrameConfig).url === config.url;

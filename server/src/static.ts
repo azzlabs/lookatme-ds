@@ -50,7 +50,7 @@ export async function registerClient(app: FastifyInstance, distDir: string): Pro
     // The root is a folder for @fastify/static (it would answer 403): serve the dashboard.
     app.get('/', (_request, reply) => reply.type('text/html').sendFile('index.html'));
   } else {
-    app.log.warn({ distDir }, 'Build del client non trovato: servo solo le API');
+    app.log.warn({ distDir }, 'Client build not found: serving the API only');
   }
 
   app.setNotFoundHandler((request, reply) => {
@@ -61,7 +61,7 @@ export async function registerClient(app: FastifyInstance, distDir: string): Pro
       (p) => url === p || url.startsWith(p.endsWith('/') ? p : `${p}/`),
     );
     if (isFileArea || !hasClient || !isPage) {
-      return reply.status(404).send(apiNotFoundBody(request.method, url));
+      return reply.status(404).send(apiNotFoundBody(request.method, url, request.lang));
     }
     if (url === '/play' || url.startsWith('/play/')) {
       return reply.type('text/html').sendFile('play.html');

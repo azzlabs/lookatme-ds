@@ -19,6 +19,7 @@ import { Card } from './Card.js';
 import { Dropdown } from './Dropdown.js';
 import { Checkbox, Select } from './Form.js';
 import { Spinner } from './Spinner.js';
+import { t } from '../lib/i18n.js';
 
 /**
  * Standard container of every list (see specs/05-dashboard-ui.md#lists):
@@ -64,7 +65,7 @@ export function DataList({
 export function SearchInput({
   value,
   onChange,
-  placeholder = 'Cerca…',
+  placeholder = t('common.searchPlaceholder'),
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -192,7 +193,7 @@ export function FilterChips({
   if (!chips.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border bg-gray-100 px-5 py-2 text-sm">
-      <span className="text-gray-500">Filtri attivi:</span>
+      <span className="text-gray-500">{t('list.activeFilters')}</span>
       {chips.map((c) => (
         <span
           key={c.key}
@@ -202,7 +203,7 @@ export function FilterChips({
           <button
             type="button"
             onClick={c.onRemove}
-            aria-label={`Rimuovi filtro ${c.label}`}
+            aria-label={t('list.removeFilter', { label: c.label })}
             className="rounded-full p-0.5 hover:bg-primary/10"
           >
             <X className="size-3.5" aria-hidden />
@@ -210,7 +211,7 @@ export function FilterChips({
         </span>
       ))}
       <Button variant="link" size="sm" icon={FilterX} onClick={onClearAll}>
-        Azzera filtri
+        {t('list.clearFilters')}
       </Button>
     </div>
   );
@@ -223,7 +224,11 @@ export function chipsFromParams(
 ): ActiveChip[] {
   const chips: ActiveChip[] = [];
   if (list.state.q)
-    chips.push({ key: 'q', label: `Ricerca: "${list.state.q}"`, onRemove: () => list.setQ('') });
+    chips.push({
+      key: 'q',
+      label: t('list.searchChip', { q: list.state.q }),
+      onRemove: () => list.setQ(''),
+    });
   for (const [key, values] of Object.entries(list.state.filters)) {
     if (!values.length) continue;
     const meta = labels[key];
@@ -243,7 +248,7 @@ export function chipsFromParams(
 export function SelectPageCheckbox({ selection }: { selection: Selection }) {
   return (
     <Checkbox
-      aria-label="Seleziona tutta la pagina"
+      aria-label={t('list.selectPage')}
       checked={selection.pageState === 'all'}
       indeterminate={selection.pageState === 'some'}
       onChange={selection.togglePage}
@@ -262,7 +267,7 @@ export function SelectRowCheckbox({
 }) {
   return (
     <Checkbox
-      aria-label={`Seleziona ${label}`}
+      aria-label={t('list.selectRow', { label })}
       checked={selection.isSelected(id)}
       onChange={() => undefined}
       onClick={(e) => selection.toggle(id, e.shiftKey)}
@@ -270,48 +275,39 @@ export function SelectRowCheckbox({
   );
 }
 
+export type BulkEntity =
+  'slides' | 'users' | 'tags' | 'media' | 'channels' | 'screens' | 'schedules';
+
 /** Bar visible when there are selected items. */
 export function BulkActionBar({
   selection,
   total,
-  noun,
-  feminine,
+  entity,
   children,
 }: {
   selection: Selection;
   total: number;
-  /** E.g. ["utente", "utenti"]. */
-  noun: [string, string];
-  /** Feminine noun (slide): "selezionate", "tutte le". */
-  feminine?: boolean;
+  /** What is selected: texts `bulk.<entity>.selected`, `.allSelected`, `.selectAll`. */
+  entity: BulkEntity;
   children: ReactNode;
 }) {
   if (selection.count === 0) return null;
-  const n = (count: number) => `${formatNumber(count)} ${count === 1 ? noun[0] : noun[1]}`;
-  const sel = (count: number) =>
-    feminine
-      ? count === 1
-        ? 'selezionata'
-        : 'selezionate'
-      : count === 1
-        ? 'selezionato'
-        : 'selezionati';
-  const all = feminine ? 'Tutte le' : 'Tutti i';
+  const params = (count: number) => ({ count, n: formatNumber(count) });
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-primary/20 bg-primary/10 px-5 py-2 text-sm text-gray-800">
       <span className="font-bold">
         {selection.isAll
-          ? `${all} ${n(selection.count)} ${sel(selection.count)}`
-          : `${n(selection.count)} ${sel(selection.count)}`}
+          ? t(`bulk.${entity}.allSelected`, params(selection.count))
+          : t(`bulk.${entity}.selected`, params(selection.count))}
       </span>
       {selection.canSelectAll && (
         <Button variant="link" size="sm" className="px-0" onClick={selection.selectAll}>
-          Seleziona {all.toLowerCase()} {n(total)}
+          {t(`bulk.${entity}.selectAll`, params(total))}
         </Button>
       )}
       <div className="flex flex-wrap items-center gap-2">{children}</div>
       <Button variant="link" size="sm" icon={X} className="ml-auto" onClick={selection.clear}>
-        Annulla selezione
+        {t('list.clearSelection')}
       </Button>
     </div>
   );
@@ -365,7 +361,7 @@ export function Pagination({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
       <label className="flex items-center gap-2">
-        Mostra
+        {t('list.show')}
         <Select
           value={pageSize}
           onChange={(e) => onPageSize(Number(e.target.value))}
@@ -377,15 +373,19 @@ export function Pagination({
             </option>
           ))}
         </Select>
-        per pagina
+        {t('list.perPage')}
       </label>
       <span>
-        {formatNumber(from)}–{formatNumber(to)} di {formatNumber(total)}
+        {t('list.range', {
+          from: formatNumber(from),
+          to: formatNumber(to),
+          total: formatNumber(total),
+        })}
       </span>
       {pages > 1 && (
-        <nav aria-label="Paginazione" className="flex">
-          {btn(<ChevronsLeft className="size-4" />, 1, 'Prima pagina')}
-          {btn(<ChevronLeft className="size-4" />, page - 1, 'Pagina precedente')}
+        <nav aria-label={t('list.pagination')} className="flex">
+          {btn(<ChevronsLeft className="size-4" />, 1, t('list.firstPage'))}
+          {btn(<ChevronLeft className="size-4" />, page - 1, t('list.previousPage'))}
           {numbers.map((p, i) =>
             p === '…' ? (
               <span
@@ -396,12 +396,12 @@ export function Pagination({
               </span>
             ) : (
               <span key={p} className="contents">
-                {btn(p, p, `Pagina ${p}`, p === page)}
+                {btn(p, p, t('list.pageN', { page: p }), p === page)}
               </span>
             ),
           )}
-          {btn(<ChevronRight className="size-4" />, page + 1, 'Pagina successiva')}
-          {btn(<ChevronsRight className="size-4" />, pages, 'Ultima pagina')}
+          {btn(<ChevronRight className="size-4" />, page + 1, t('list.nextPage'))}
+          {btn(<ChevronsRight className="size-4" />, pages, t('list.lastPage'))}
         </nav>
       )}
     </div>

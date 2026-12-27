@@ -5,7 +5,7 @@ import { AppError } from '../lib/errors.js';
 
 export function healthRoutes(app: FastifyInstance, opts: { db: Db; version: string }): void {
   app.get('/api/health', async (): Promise<HealthResponse> => {
-    if (!checkDatabase(opts.db)) throw new AppError('INTERNAL_ERROR', 'Database non raggiungibile');
+    if (!checkDatabase(opts.db)) throw new AppError('INTERNAL_ERROR', 'errors.databaseUnavailable');
     return {
       status: 'ok',
       version: opts.version,

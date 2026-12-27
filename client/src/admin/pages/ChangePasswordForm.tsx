@@ -8,11 +8,12 @@ import { applyServerErrors } from '../../lib/forms.js';
 import { Button } from '../../ui/Button.js';
 import { Alert } from '../../ui/Feedback.js';
 import { Field, Input } from '../../ui/Form.js';
+import { t } from '../../lib/i18n.js';
 
 const formSchema = changePasswordSchema
   .and(z.object({ confirm: z.string() }))
   .refine((v) => v.newPassword === v.confirm, {
-    message: 'Le password non coincidono',
+    message: 'validation.passwordsDontMatch',
     path: ['confirm'],
   });
 type FormValues = z.input<typeof formSchema>;
@@ -20,7 +21,7 @@ type FormValues = z.input<typeof formSchema>;
 /** Password change form, used in the profile and in the mandatory change. */
 export function ChangePasswordForm({
   onDone,
-  submitLabel = 'Cambia password',
+  submitLabel = t('profile.changePassword'),
   block,
 }: {
   onDone: () => void;
@@ -53,7 +54,7 @@ export function ChangePasswordForm({
   return (
     <form onSubmit={onSubmit} noValidate>
       {errors.root?.message && <Alert tone="danger">{errors.root.message}</Alert>}
-      <Field label="Password attuale" required error={errors.currentPassword?.message}>
+      <Field label={t('fields.currentPassword')} required error={errors.currentPassword?.message}>
         {(a) => (
           <Input
             type="password"
@@ -64,10 +65,10 @@ export function ChangePasswordForm({
         )}
       </Field>
       <Field
-        label="Nuova password"
+        label={t('fields.newPassword')}
         required
         error={errors.newPassword?.message}
-        hint="Almeno 10 caratteri"
+        hint={t('fields.passwordHint')}
       >
         {(a) => (
           <Input
@@ -78,7 +79,7 @@ export function ChangePasswordForm({
           />
         )}
       </Field>
-      <Field label="Conferma nuova password" required error={errors.confirm?.message}>
+      <Field label={t('fields.confirmNewPassword')} required error={errors.confirm?.message}>
         {(a) => (
           <Input type="password" autoComplete="new-password" {...a} {...form.register('confirm')} />
         )}

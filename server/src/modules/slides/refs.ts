@@ -3,6 +3,7 @@ import {
   includedSlideIds,
   type CompositionConfig,
   type SlideContent,
+  type TranslationKey,
 } from '@lookatme/shared';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { slideRefs, slides } from '../../db/schema.js';
@@ -111,18 +112,21 @@ export function checkSlideRefs(db: Tx, slideId: number | null, content: SlideCon
   const forbidden = new Set(slideId ? [slideId, ...ancestorsOf(db, slideId)] : []);
   const above = slideId ? depthAbove(db, slideId) : 0;
 
-  const fail = (index: number, message: string): never => {
-    throw new AppError('VALIDATION_ERROR', message, {
-      [`config.layers.${index}.content.slideId`]: [message],
-    });
+  const fail = (index: number, key: TranslationKey): never => {
+    throw new AppError(
+      'VALIDATION_ERROR',
+      key,
+      { [`config.layers.${index}.content.slideId`]: [key] },
+      { max: COMPOSITION_MAX_DEPTH },
+    );
   };
   layers.forEach((l, i) => {
     if (l.content.type !== 'slide') return;
     const ref = l.content.slideId;
-    if (!existing.has(ref)) fail(i, 'La slide inclusa non esiste più');
-    if (forbidden.has(ref)) fail(i, 'La slide includerebbe sé stessa (ciclo)');
+    if (!existing.has(ref)) fail(i, 'errors.slides.includedGone');
+    if (forbidden.has(ref)) fail(i, 'errors.slides.cycle');
     if (above + 1 + depthBelow(db, ref) > COMPOSITION_MAX_DEPTH) {
-      fail(i, `Troppe slide incluse una dentro l'altra (massimo ${COMPOSITION_MAX_DEPTH} livelli)`);
+      fail(i, 'errors.slides.tooDeep');
     }
   });
 }

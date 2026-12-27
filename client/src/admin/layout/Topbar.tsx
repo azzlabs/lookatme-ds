@@ -8,6 +8,7 @@ import { cn } from '../../lib/cn.js';
 import { Button } from '../../ui/Button.js';
 import { Dropdown, DropdownDivider, DropdownItem } from '../../ui/Dropdown.js';
 import { Modal } from '../../ui/Modal.js';
+import { t } from '../../lib/i18n.js';
 
 export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const me = useCurrentUser();
@@ -20,7 +21,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
       <button
         type="button"
         onClick={onToggleSidebar}
-        aria-label="Mostra o nascondi il menu"
+        aria-label={t('layout.toggleMenu')}
         className="mr-3 flex size-10 items-center justify-center rounded-full text-primary hover:bg-gray-200 md:hidden"
       >
         <Menu className="size-5" />
@@ -39,7 +40,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
               >
                 {initials(me.name)}
               </span>
-              <span className="sr-only">Menu utente</span>
+              <span className="sr-only">{t('layout.userMenu')}</span>
             </button>
           )}
         >
@@ -52,7 +53,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
                   void navigate('/admin/profile');
                 }}
               >
-                Profilo
+                {t('nav.profile')}
               </DropdownItem>
               <Can role="admin">
                 <DropdownItem
@@ -62,7 +63,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
                     void navigate('/admin/settings');
                   }}
                 >
-                  Impostazioni
+                  {t('nav.settings')}
                 </DropdownItem>
                 <DropdownItem
                   icon={History}
@@ -71,7 +72,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
                     void navigate('/admin/audit-log');
                   }}
                 >
-                  Registro attività
+                  {t('nav.auditLog')}
                 </DropdownItem>
               </Can>
               <DropdownDivider />
@@ -82,7 +83,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
                   setConfirmLogout(true);
                 }}
               >
-                Esci
+                {t('auth.signOut')}
               </DropdownItem>
             </>
           )}
@@ -92,12 +93,12 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
       <Modal
         open={confirmLogout}
         onClose={() => setConfirmLogout(false)}
-        title="Vuoi uscire?"
+        title={t('auth.signOutTitle')}
         size="sm"
         footer={
           <>
             <Button variant="secondary" onClick={() => setConfirmLogout(false)}>
-              Annulla
+              {t('common.cancel')}
             </Button>
             <Button
               loading={logout.isPending}
@@ -107,12 +108,12 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
                 })
               }
             >
-              Esci
+              {t('auth.signOut')}
             </Button>
           </>
         }
       >
-        Seleziona "Esci" se vuoi terminare la sessione corrente.
+        {t('auth.signOutMessage')}
       </Modal>
     </header>
   );
@@ -139,7 +140,9 @@ function NotificationBell() {
             props.onClick();
             if (unread) markAllRead();
           }}
-          aria-label={unread ? `Notifiche (${unread} nuove)` : 'Notifiche'}
+          aria-label={
+            unread ? t('notifications.unread', { count: unread }) : t('notifications.title')
+          }
           className="relative flex size-10 items-center justify-center rounded-full text-gray-400 hover:text-gray-600"
         >
           <Bell className="size-5" />
@@ -154,10 +157,10 @@ function NotificationBell() {
       {(close) => (
         <div className="-my-2">
           <div className="rounded-t-default border-b border-primary bg-primary px-4 py-3 text-xs font-extrabold text-white uppercase">
-            Notifiche
+            {t('notifications.title')}
           </div>
           {items.length === 0 ? (
-            <p className="px-4 py-4 text-sm text-gray-500">Nessuna notifica in questa sessione.</p>
+            <p className="px-4 py-4 text-sm text-gray-500">{t('notifications.empty')}</p>
           ) : (
             <ul className="max-h-80 overflow-y-auto">
               {items.map((n) => (
@@ -189,7 +192,7 @@ function NotificationBell() {
               onClick={clear}
               className="block w-full border-t border-border py-2 text-center text-xs text-gray-500 hover:bg-gray-100"
             >
-              Svuota
+              {t('notifications.clear')}
             </button>
           )}
         </div>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { listQuerySchema } from './api.js';
+import type { Language } from './i18n/index.js';
 
 /**
  * "Call number" counters (see specs/14-counters.md): a number that operators
@@ -13,11 +14,11 @@ export const COUNTER_HISTORY_LIMIT = 500;
 export const COUNTER_WIDGET_CALLS = 20;
 
 export const counterInputSchema = z.object({
-  name: z.string().trim().min(1, 'Il nome è obbligatorio').max(100, 'Massimo 100 caratteri'),
+  name: z.string().trim().min(1).max(100),
   /** Records who called which number. */
   keepHistory: z.boolean().default(true),
   /** After this number it starts again from 1 (e.g. 99); null = no limit. */
-  wrapAt: z.number().int().min(1, 'Minimo 1').max(999_999).nullable().default(null),
+  wrapAt: z.number().int().min(1).max(999_999).nullable().default(null),
 });
 export type CounterInput = z.input<typeof counterInputSchema>;
 
@@ -28,11 +29,7 @@ export const counterResetSchema = z.object({
 
 /** Action from the operator page: the label is the one set on the device. */
 export const counterActionSchema = z.object({
-  label: z
-    .string()
-    .trim()
-    .min(1, 'Imposta la targhetta')
-    .max(COUNTER_LABEL_MAX, `Massimo ${COUNTER_LABEL_MAX} caratteri`),
+  label: z.string().trim().min(1, 'validation.setLabel').max(COUNTER_LABEL_MAX),
 });
 
 export const countersListQuerySchema = listQuerySchema(['name', 'value', 'updatedAt']);
@@ -70,6 +67,8 @@ export interface CounterOperatorState {
   /** The number that will be called by pressing the button (accounts for wrapping to 1). */
   next: number;
   lastCall: CounterCallDto | null;
+  /** Language of the page: the screens' language (global setting). */
+  language: Language;
   updatedAt: number;
 }
 

@@ -1,25 +1,20 @@
 import { z } from 'zod';
 import { csvParam, dateParam, listQuerySchema } from './api.js';
 
-export const AUDIT_ACTION_LABELS: Record<string, string> = {
-  setup: 'Configurazione iniziale',
-  login: 'Accesso',
-  login_failed: 'Accesso fallito',
-  logout: 'Uscita',
-  password_change: 'Cambio password',
-  password_reset: 'Reimpostazione password',
-  create: 'Creazione',
-  update: 'Modifica',
-  delete: 'Eliminazione',
-  bulk: 'Azione multipla',
-  import: 'Importazione',
-};
-
-export const AUDIT_ENTITY_LABELS: Record<string, string> = {
-  user: 'Utente',
-  settings: 'Impostazioni',
-  session: 'Sessione',
-};
+/** Labels: translation keys `audit.actions.<action>` and `audit.entities.<entity>`. */
+export const AUDIT_ACTIONS = [
+  'setup',
+  'login',
+  'login_failed',
+  'logout',
+  'password_change',
+  'password_reset',
+  'create',
+  'update',
+  'delete',
+  'bulk',
+  'import',
+] as const;
 
 export const auditListQuerySchema = listQuerySchema(['createdAt'], {
   defaultOrder: 'desc',

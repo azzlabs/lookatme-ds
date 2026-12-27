@@ -116,7 +116,7 @@ export function importsRoutes(app: FastifyInstance, ctx: AppContext): void {
     const { id } = idParams.parse(request.params);
     const row = getImport(db, id);
     if (row.status !== 'uploading') {
-      throw new AppError('CONFLICT', "L'importazione non accetta più file");
+      throw new AppError('CONFLICT', 'errors.imports.closed');
     }
     const dir = importDir(config, id);
     await mkdir(dir, { recursive: true });
@@ -125,25 +125,25 @@ export function importsRoutes(app: FastifyInstance, ctx: AppContext): void {
     try {
       if (row.kind === 'pdf') {
         if (existing.length || uploads.length > 1) {
-          throw new AppError('VALIDATION_ERROR', "Un'importazione PDF accetta un solo file");
+          throw new AppError('VALIDATION_ERROR', 'errors.imports.singlePdf');
         }
         const type = await fileTypeFromFile(uploads[0]!.tmpFile);
         if (type?.mime !== 'application/pdf') {
-          throw new AppError('VALIDATION_ERROR', `"${uploads[0]!.originalName}" non è un PDF`);
+          throw new AppError('VALIDATION_ERROR', 'errors.imports.notAPdf', undefined, {
+            name: uploads[0]!.originalName,
+          });
         }
       } else {
         if (existing.length + uploads.length > config.importMaxFiles) {
-          throw new AppError(
-            'VALIDATION_ERROR',
-            `Troppi file: il massimo per importazione è ${config.importMaxFiles}`,
-          );
+          throw new AppError('VALIDATION_ERROR', 'errors.imports.tooManyFiles', undefined, {
+            max: config.importMaxFiles,
+          });
         }
         for (const u of uploads) {
           if ((await detectMediaType(u.tmpFile))?.kind !== 'image') {
-            throw new AppError(
-              'VALIDATION_ERROR',
-              `"${u.originalName}" non è un'immagine supportata`,
-            );
+            throw new AppError('VALIDATION_ERROR', 'errors.imports.notAnImageNamed', undefined, {
+              name: u.originalName,
+            });
           }
         }
       }
@@ -167,10 +167,9 @@ export function importsRoutes(app: FastifyInstance, ctx: AppContext): void {
     const { id } = idParams.parse(request.params);
     const { order } = startImportSchema.parse(request.body ?? {});
     const row = getImport(db, id);
-    if (row.status !== 'uploading')
-      throw new AppError('CONFLICT', "L'importazione è già stata avviata");
+    if (row.status !== 'uploading') throw new AppError('CONFLICT', 'errors.imports.alreadyStarted');
     const files = await readdir(importDir(config, id)).catch(() => [] as string[]);
-    if (!files.length) throw new AppError('VALIDATION_ERROR', 'Nessun file caricato');
+    if (!files.length) throw new AppError('VALIDATION_ERROR', 'errors.imports.noFiles');
 
     // Order chosen by the user (original names), otherwise natural order of the names.
     const byName = (a: string, b: string) => naturalCompare(originalNameOf(a), originalNameOf(b));
@@ -229,7 +228,7 @@ export function importsRoutes(app: FastifyInstance, ctx: AppContext): void {
       .parse(request.query);
     const row = getImport(db, id);
     if (row.status === 'queued' || row.status === 'processing') {
-      throw new AppError('CONFLICT', "Annulla l'importazione prima di eliminarla");
+      throw new AppError('CONFLICT', 'errors.imports.cancelFirst');
     }
 
     let deletedSlides = 0;

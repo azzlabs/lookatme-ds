@@ -92,11 +92,11 @@ function checkCompositionMedia(db: Tx, config: CompositionConfig): void {
   const check = (path: string, id: number, kind: 'image' | 'video') => {
     const found = kinds.get(id);
     const message = !found
-      ? 'Il media scelto non esiste più'
+      ? 'errors.media.gone'
       : found !== kind
         ? kind === 'image'
-          ? "Scegli un'immagine"
-          : 'Scegli un video'
+          ? 'validation.chooseImage'
+          : 'validation.chooseVideo'
         : null;
     if (message) throw new AppError('VALIDATION_ERROR', message, { [path]: [message] });
   };
@@ -127,15 +127,13 @@ export function checkContentMedia(db: Tx, content: SlideContent): { thumbPath: s
   if (!ids.length) return { thumbPath: null };
   const row = db.select().from(media).where(eq(media.id, ids[0]!)).get();
   if (!row) {
-    throw new AppError('VALIDATION_ERROR', 'Il media scelto non esiste più', {
-      'config.mediaId': ['Media non trovato'],
+    throw new AppError('VALIDATION_ERROR', 'errors.media.gone', {
+      'config.mediaId': ['errors.media.notFound'],
     });
   }
   if (row.kind !== content.type) {
-    const expected = content.type === 'image' ? "un'immagine" : 'un video';
-    throw new AppError('VALIDATION_ERROR', `Il media scelto non è ${expected}`, {
-      'config.mediaId': [`Scegli ${expected}`],
-    });
+    const choose = content.type === 'image' ? 'validation.chooseImage' : 'validation.chooseVideo';
+    throw new AppError('VALIDATION_ERROR', choose, { 'config.mediaId': [choose] });
   }
   return { thumbPath: row.thumbPath };
 }
@@ -270,7 +268,7 @@ export function slideIdsForFilter(db: Db, filter: Record<string, string>, limit:
 
 export function getSlide(db: Tx, id: number): SlideRow {
   const row = db.select().from(slides).where(eq(slides.id, id)).get();
-  if (!row) throw new AppError('NOT_FOUND', 'Slide non trovata');
+  if (!row) throw new AppError('NOT_FOUND', 'errors.slides.notFound');
   return row;
 }
 

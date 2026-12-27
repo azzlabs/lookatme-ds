@@ -1,5 +1,4 @@
 import {
-  CHANNEL_LAYOUT_LABELS,
   slugify,
   type BulkResult,
   type ChannelDetailDto,
@@ -30,6 +29,7 @@ import { Field, Input } from '../../../ui/Form.js';
 import { Modal } from '../../../ui/Modal.js';
 import { SortableTH, Table, TD, TH, THead, TR } from '../../../ui/Table.js';
 import { useToast } from '../../../ui/Toast.js';
+import { t } from '../../../lib/i18n.js';
 
 const DEFAULTS = { sort: 'name', order: 'asc', filterKeys: [] } as const;
 
@@ -54,7 +54,9 @@ export function ChannelsPage() {
       }),
     onSuccess: (res, action) => {
       toast.success(
-        `${res.affected} canali ${action.type === 'delete' ? 'eliminati' : 'duplicati'}`,
+        action.type === 'delete'
+          ? t('channels.deletedMany', { count: res.affected })
+          : t('channels.duplicatedMany', { count: res.affected }),
       );
       selection.clear();
       void qc.invalidateQueries({ queryKey: ['channels'] });
@@ -65,11 +67,11 @@ export function ChannelsPage() {
   return (
     <>
       <PageHeading
-        title="Canali"
+        title={t('nav.channels')}
         actions={
           <Can role="editor">
             <Button icon={Plus} split onClick={() => setNewOpen(true)}>
-              Nuovo canale
+              {t('channels.new')}
             </Button>
           </Can>
         }
@@ -78,11 +80,15 @@ export function ChannelsPage() {
       <DataList
         loading={refreshing}
         toolbar={
-          <SearchInput value={list.state.q} onChange={list.setQ} placeholder="Cerca canali" />
+          <SearchInput
+            value={list.state.q}
+            onChange={list.setQ}
+            placeholder={t('channels.search')}
+          />
         }
         bulkBar={
           canEdit && (
-            <BulkActionBar selection={selection} total={total} noun={['canale', 'canali']}>
+            <BulkActionBar selection={selection} total={total} entity="channels">
               <Button
                 size="sm"
                 variant="light"
@@ -90,7 +96,7 @@ export function ChannelsPage() {
                 loading={bulk.isPending}
                 onClick={() => bulk.mutate({ type: 'duplicate' })}
               >
-                Duplica
+                {t('common.duplicate')}
               </Button>
               <Button
                 size="sm"
@@ -100,16 +106,16 @@ export function ChannelsPage() {
                 onClick={async () => {
                   if (
                     await confirm({
-                      title: 'Eliminare i canali selezionati?',
-                      message: `${selection.count} canali verranno eliminati. Gli schermi che li usavano resteranno senza canale; le slide restano nella libreria.`,
-                      confirmLabel: 'Elimina',
+                      title: t('channels.deleteManyTitle'),
+                      message: t('channels.deleteManyMessage', { count: selection.count }),
+                      confirmLabel: t('common.delete'),
                       variant: 'danger',
                     })
                   )
                     bulk.mutate({ type: 'delete' });
                 }}
               >
-                Elimina
+                {t('common.delete')}
               </Button>
             </BulkActionBar>
           )
@@ -131,18 +137,17 @@ export function ChannelsPage() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={Tv}
-            title={list.hasFilters ? 'Nessun canale trovato' : 'Nessun canale'}
+            title={list.hasFilters ? t('channels.noneFound') : t('channels.empty')}
             action={
               !list.hasFilters &&
               canEdit && (
                 <Button icon={Plus} onClick={() => setNewOpen(true)}>
-                  Crea il primo canale
+                  {t('channels.createFirst')}
                 </Button>
               )
             }
           >
-            {!list.hasFilters &&
-              'Un canale è una sequenza di slide da mostrare su uno o più schermi.'}
+            {!list.hasFilters && t('channels.emptyHint')}
           </EmptyState>
         ) : (
           <Table>
@@ -153,10 +158,10 @@ export function ChannelsPage() {
                 </TH>
               )}
               <SortableTH column="name" {...list.state} onSort={list.toggleSort}>
-                Nome
+                {t('fields.name')}
               </SortableTH>
               <SortableTH column="layout" {...list.state} onSort={list.toggleSort}>
-                Visualizzazione
+                {t('channelEditor.display')}
               </SortableTH>
               <SortableTH
                 column="itemCount"
@@ -164,11 +169,11 @@ export function ChannelsPage() {
                 onSort={list.toggleSort}
                 className="text-right"
               >
-                Slide
+                {t('nav.slides')}
               </SortableTH>
-              <TH className="text-right">Schermi</TH>
+              <TH className="text-right">{t('nav.screens')}</TH>
               <SortableTH column="updatedAt" {...list.state} onSort={list.toggleSort}>
-                Modificato
+                {t('channels.modified')}
               </SortableTH>
             </THead>
             <tbody>
@@ -191,7 +196,7 @@ export function ChannelsPage() {
                     )}
                   </TD>
                   <TD>
-                    <Badge tone="info">{CHANNEL_LAYOUT_LABELS[c.layout]}</Badge>
+                    <Badge tone="info">{t(`layouts.${c.layout}`)}</Badge>
                   </TD>
                   <TD className="text-right">{c.itemCount}</TD>
                   <TD className="text-right">{c.screenCount}</TD>
@@ -227,12 +232,12 @@ function NewChannelModal({ open, onClose }: { open: boolean; onClose: () => void
     <Modal
       open={open}
       onClose={onClose}
-      title="Nuovo canale"
+      title={t('channels.new')}
       size="sm"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button
             type="submit"
@@ -241,7 +246,7 @@ function NewChannelModal({ open, onClose }: { open: boolean; onClose: () => void
             disabled={!name.trim()}
             loading={create.isPending}
           >
-            Crea e apri
+            {t('channels.createAndOpen')}
           </Button>
         </>
       }
@@ -254,7 +259,7 @@ function NewChannelModal({ open, onClose }: { open: boolean; onClose: () => void
         }}
       >
         {create.error && <Alert tone="danger">{errorMessage(create.error)}</Alert>}
-        <Field label="Nome" required>
+        <Field label={t('fields.name')} required>
           {(a) => (
             <Input
               {...a}
@@ -267,11 +272,7 @@ function NewChannelModal({ open, onClose }: { open: boolean; onClose: () => void
             />
           )}
         </Field>
-        <Field
-          label="Identificativo (slug)"
-          hint="Lettere minuscole, numeri e trattini."
-          className="mb-0"
-        >
+        <Field label={t('channels.slugLabel')} hint={t('channels.slugHint')} className="mb-0">
           {(a) => (
             <Input
               {...a}

@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   createUserSchema,
-  ROLE_LABELS,
   ROLES,
   updateUserSchema,
   type CreateUserResponse,
@@ -17,11 +16,12 @@ import { Button } from '../../../ui/Button.js';
 import { Alert } from '../../../ui/Feedback.js';
 import { Checkbox, Field, Input, Select } from '../../../ui/Form.js';
 import { Modal } from '../../../ui/Modal.js';
+import { t } from '../../../lib/i18n.js';
 
 const ROLE_HINTS = {
-  viewer: 'Vede tutto, non modifica nulla.',
-  editor: 'Gestisce contenuti, canali, schermi e programmazione.',
-  admin: 'Tutto, più utenti, impostazioni e registro attività.',
+  viewer: t('users.roleHints.viewer'),
+  editor: t('users.roleHints.editor'),
+  admin: t('users.roleHints.admin'),
 };
 
 const formSchema = z.object({
@@ -106,37 +106,37 @@ export function UserFormModal({
     <Modal
       open={open}
       onClose={close}
-      title={editing ? `Modifica ${user.name}` : 'Nuovo utente'}
+      title={editing ? t('users.editTitle', { name: user.name }) : t('users.new')}
       footer={
         <>
           <Button variant="secondary" onClick={close}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="user-form" variant="info" loading={mutation.isPending}>
-            {editing ? 'Salva' : 'Crea utente'}
+            {editing ? t('common.save') : t('users.create')}
           </Button>
         </>
       }
     >
       <form id="user-form" onSubmit={form.handleSubmit((v) => mutation.mutate(v))} noValidate>
         {errors.root?.message && <Alert tone="danger">{errors.root.message}</Alert>}
-        <Field label="Nome" required error={errors.name?.message}>
+        <Field label={t('fields.name')} required error={errors.name?.message}>
           {(a) => <Input autoFocus {...a} {...form.register('name')} />}
         </Field>
-        <Field label="Email" required error={errors.email?.message}>
+        <Field label={t('fields.email')} required error={errors.email?.message}>
           {(a) => <Input type="email" {...a} {...form.register('email')} />}
         </Field>
         <Field
-          label="Ruolo"
+          label={t('fields.role')}
           required
           error={errors.role?.message}
-          hint={isSelf ? 'Non puoi cambiare il tuo ruolo.' : ROLE_HINTS[role]}
+          hint={isSelf ? t('users.cantChangeOwnRole') : ROLE_HINTS[role]}
         >
           {(a) => (
             <Select disabled={isSelf} {...a} {...form.register('role')}>
               {[...ROLES].reverse().map((r) => (
                 <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
+                  {t(`roles.${r}`)}
                 </option>
               ))}
             </Select>
@@ -144,13 +144,13 @@ export function UserFormModal({
         </Field>
 
         {editing ? (
-          !isSelf && <Checkbox label="Account attivo" {...form.register('isActive')} />
+          !isSelf && <Checkbox label={t('users.accountActive')} {...form.register('isActive')} />
         ) : (
           <>
             <Field
-              label="Password iniziale"
+              label={t('users.initialPassword')}
               error={errors.password?.message}
-              hint="Lascia vuoto per generare una password temporanea, che ti verrà mostrata una sola volta."
+              hint={t('users.initialPasswordHint')}
             >
               {(a) => (
                 <Input
@@ -162,10 +162,7 @@ export function UserFormModal({
               )}
             </Field>
             {password && (
-              <Checkbox
-                label="Richiedi il cambio al primo accesso"
-                {...form.register('mustChangePassword')}
-              />
+              <Checkbox label={t('users.requireChange')} {...form.register('mustChangePassword')} />
             )}
           </>
         )}

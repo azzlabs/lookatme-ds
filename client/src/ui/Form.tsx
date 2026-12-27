@@ -7,6 +7,7 @@ import {
   type TextareaHTMLAttributes,
 } from 'react';
 import { cn } from '../lib/cn.js';
+import { tMaybe } from '../lib/i18n.js';
 
 const control = cn(
   'block w-full rounded-default border border-gray-400 bg-white px-3 py-1.5 text-base text-gray-700',
@@ -53,7 +54,7 @@ export function Field({
       })}
       {error ? (
         <p id={`${id}-error`} className="mt-1 text-sm text-danger">
-          {error}
+          {tMaybe(error)}
         </p>
       ) : (
         hint && (

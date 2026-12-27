@@ -18,9 +18,7 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   DEFAULT_DURATION_MS,
   FINISHED_IMPORT_STATUSES,
-  FIT_LABELS,
   FITS,
-  formatBytes,
   formatSlideName,
   IMAGE_ACCEPT,
   naturalCompare,
@@ -43,15 +41,17 @@ import { Modal } from '../../../ui/Modal.js';
 import { TagInput, toTagRefs, type TagChoice } from '../../../ui/Tags.js';
 import { Dropzone, ProgressBar, Tabs } from '../../../ui/Upload.js';
 import { msToSec, secToMs } from '../slides/slideMeta.js';
+import { importErrorText } from './importErrors.js';
 import { ImportProgress } from './ImportProgress.js';
 import { countPdfPages } from './pdfInfo.js';
 import { useChannelOptions } from '../screens/screenMeta.js';
+import { formatBytes, locale, t, tNode } from '../../../lib/i18n.js';
 
 const RESOLUTIONS = [
-  { value: '1920x1080', label: 'Full HD orizzontale (1920 × 1080)' },
-  { value: '1080x1920', label: 'Full HD verticale (1080 × 1920)' },
-  { value: '3840x2160', label: '4K orizzontale (3840 × 2160)' },
-  { value: '2160x3840', label: '4K verticale (2160 × 3840)' },
+  { value: '1920x1080', label: t('importsPage.resFullHdLandscape') },
+  { value: '1080x1920', label: t('importsPage.resFullHdPortrait') },
+  { value: '3840x2160', label: t('importsPage.resUhdLandscape') },
+  { value: '2160x3840', label: t('importsPage.resUhdPortrait') },
 ];
 
 interface ImageFile {
@@ -63,7 +63,7 @@ interface ImageFile {
 let seq = 0;
 
 function nowLabel(): string {
-  return new Intl.DateTimeFormat('it-IT', { dateStyle: 'short', timeStyle: 'short' }).format(
+  return new Intl.DateTimeFormat(locale(), { dateStyle: 'short', timeStyle: 'short' }).format(
     new Date(),
   );
 }
@@ -79,7 +79,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
   };
 
   return (
-    <Modal open={open} onClose={close} size="lg" title="Importa slide">
+    <Modal open={open} onClose={close} size="lg" title={t('importsPage.title')}>
       {importId === null ? (
         <>
           <Tabs
@@ -87,7 +87,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
             onChange={setKind}
             tabs={[
               { value: 'pdf', label: 'PDF' },
-              { value: 'images', label: 'Immagini' },
+              { value: 'images', label: t('importKinds.images') },
             ]}
           />
           <ImportForm key={kind} kind={kind} onStarted={setImportId} onCancel={close} />
@@ -112,7 +112,9 @@ function ImportForm({
   const [pdf, setPdf] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [images, setImages] = useState<ImageFile[]>([]);
-  const [tagName, setTagName] = useState(isPdf ? '' : `Caricamento ${nowLabel()}`);
+  const [tagName, setTagName] = useState(
+    isPdf ? '' : t('importsPage.uploadTag', { date: nowLabel() }),
+  );
   const [extraTags, setExtraTags] = useState<TagChoice[]>([]);
   const [pattern, setPattern] = useState(isPdf ? '{name} — p. {page}' : '{filename}');
   const [durationSec, setDurationSec] = useState(msToSec(DEFAULT_DURATION_MS));
@@ -166,11 +168,11 @@ function ImportForm({
 
   const name = isPdf ? (pdf ? stripExtension(pdf.name) : '') : tagName;
   const example = formatSlideName(pattern, {
-    name: name || 'Documento',
-    filename: isPdf ? name : stripExtension(images[0]?.file.name ?? 'foto'),
+    name: name || t('importsPage.exampleDocument'),
+    filename: isPdf ? name : stripExtension(images[0]?.file.name ?? t('importsPage.examplePhoto')),
     page: 1,
     index: 1,
-    date: new Intl.DateTimeFormat('it-IT').format(new Date()),
+    date: new Intl.DateTimeFormat(locale()).format(new Date()),
   });
   const ready =
     (isPdf ? !!pdf && pageCount !== -1 : images.length > 0) && tagName.trim() && durationSec >= 1;
@@ -242,11 +244,9 @@ function ImportForm({
   if (phase === 'uploading') {
     return (
       <div className="py-6">
-        <p className="mb-2 text-gray-800">Caricamento dei file sul server…</p>
-        <ProgressBar value={total ? uploaded / total : 0} label="Caricamento" />
-        <p className="mt-2 text-sm text-gray-500">
-          Non chiudere la finestra finché il caricamento non è finito.
-        </p>
+        <p className="mb-2 text-gray-800">{t('importsPage.uploadingFiles')}</p>
+        <ProgressBar value={total ? uploaded / total : 0} label={t('importsPage.uploading')} />
+        <p className="mt-2 text-sm text-gray-500">{t('importsPage.dontClose')}</p>
       </div>
     );
   }
@@ -268,14 +268,14 @@ function ImportForm({
               <div className="text-sm text-gray-500">
                 {formatBytes(pdf.size)} ·{' '}
                 {pageCount === null
-                  ? 'conteggio pagine…'
+                  ? t('importsPage.countingPages')
                   : pageCount === -1
-                    ? 'non leggibile'
-                    : `${pageCount} pagine`}
+                    ? t('importsPage.unreadable')
+                    : t('importsPage.pages', { count: pageCount })}
               </div>
             </div>
             <Button variant="link" size="sm" icon={X} onClick={() => setPdf(null)}>
-              Cambia
+              {t('importsPage.change')}
             </Button>
           </div>
         ) : (
@@ -284,8 +284,8 @@ function ImportForm({
               accept="application/pdf"
               multiple={false}
               onFiles={([f]) => f && choosePdf(f)}
-              title="Trascina qui il PDF o fai clic per sceglierlo"
-              hint="Ogni pagina diventerà una slide immagine"
+              title={t('importsPage.dropPdf')}
+              hint={t('importsPage.dropPdfHint')}
             />
           </div>
         )
@@ -295,12 +295,12 @@ function ImportForm({
             accept={IMAGE_ACCEPT}
             onFiles={addImages}
             compact={images.length > 0}
-            hint="JPEG, PNG, WebP, GIF, SVG — una slide per immagine"
+            hint={t('importsPage.dropImagesHint')}
           />
           {images.length > 0 && (
             <>
               <div className="mt-3 mb-2 flex items-center justify-between text-sm">
-                <span>{images.length} immagini · trascina per cambiare l'ordine</span>
+                <span>{t('importsPage.imagesDragToReorder', { count: images.length })}</span>
                 <Button
                   variant="link"
                   size="sm"
@@ -311,7 +311,7 @@ function ImportForm({
                     )
                   }
                 >
-                  Ordina per nome
+                  {t('importsPage.sortByName')}
                 </Button>
               </div>
               <DndContext
@@ -338,11 +338,7 @@ function ImportForm({
       )}
 
       <div className="grid gap-x-4 sm:grid-cols-2">
-        <Field
-          label="Tag dell'importazione"
-          required
-          hint="Assegnato a tutte le slide create: servirà a ritrovarle."
-        >
+        <Field label={t('importsPage.importTag')} required hint={t('importsPage.importTagHint')}>
           {(a) => (
             <Input
               {...a}
@@ -352,22 +348,25 @@ function ImportForm({
             />
           )}
         </Field>
-        <Field label="Altri tag" hint="Tag esistenti da aggiungere.">
+        <Field label={t('importsPage.otherTags')} hint={t('importsPage.otherTagsHint')}>
           {(a) => (
             <TagInput id={a.id} value={extraTags} onChange={setExtraTags} allowCreate={false} />
           )}
         </Field>
         <Field
-          label="Nome delle slide"
+          label={t('importsPage.slideName')}
           hint={
             <>
-              Esempio: “{example}”. Segnaposto: {'{name} {filename} {page} {index} {date}'}
+              {t('importsPage.patternHint', {
+                example,
+                placeholders: '{name} {filename} {page} {index} {date}',
+              })}
             </>
           }
         >
           {(a) => <Input {...a} value={pattern} onChange={(e) => setPattern(e.target.value)} />}
         </Field>
-        <Field label="Durata (secondi)">
+        <Field label={t('importsPage.durationSeconds')}>
           {(a) => (
             <Input
               {...a}
@@ -379,18 +378,18 @@ function ImportForm({
             />
           )}
         </Field>
-        <Field label="Adattamento">
+        <Field label={t('widgetFields.fit')}>
           {(a) => (
             <Select {...a} value={fit} onChange={(e) => setFit(e.target.value as Fit)}>
               {FITS.map((f) => (
                 <option key={f} value={f}>
-                  {FIT_LABELS[f]}
+                  {t(`fits.${f}`)}
                 </option>
               ))}
             </Select>
           )}
         </Field>
-        <Field label="Colore di sfondo">
+        <Field label={t('importsPage.backgroundColor')}>
           {(a) => (
             <div>
               <input
@@ -403,13 +402,10 @@ function ImportForm({
             </div>
           )}
         </Field>
-        <Field
-          label="Aggiungi al canale"
-          hint="Facoltativo: le slide create vengono aggiunte al canale, in ordine."
-        >
+        <Field label={t('importsPage.addToChannel')} hint={t('importsPage.addToChannelHint')}>
           {(a) => (
             <Select {...a} value={channelId} onChange={(e) => setChannelId(e.target.value)}>
-              <option value="">Non aggiungere</option>
+              <option value="">{t('importsPage.dontAdd')}</option>
               {(channels.data?.items ?? []).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -419,15 +415,15 @@ function ImportForm({
           )}
         </Field>
         {channelId ? (
-          <Field label="Posizione nel canale">
+          <Field label={t('importsPage.channelPosition')}>
             {(a) => (
               <Select
                 {...a}
                 value={channelPosition}
                 onChange={(e) => setChannelPosition(e.target.value as 'start' | 'end')}
               >
-                <option value="end">In fondo</option>
-                <option value="start">In cima</option>
+                <option value="end">{t('importsPage.atEnd')}</option>
+                <option value="start">{t('importsPage.atStart')}</option>
               </Select>
             )}
           </Field>
@@ -436,17 +432,17 @@ function ImportForm({
         )}
         {isPdf && (
           <>
-            <Field label="Pagine" hint="Es. 1-5, 8. Vuoto = tutte.">
+            <Field label={t('importsPage.pagesLabel')} hint={t('importsPage.pagesHint')}>
               {(a) => (
                 <Input
                   {...a}
                   value={pages}
-                  placeholder="Tutte"
+                  placeholder={t('importsPage.allPlaceholder')}
                   onChange={(e) => setPages(e.target.value)}
                 />
               )}
             </Field>
-            <Field label="Risoluzione" hint="Ogni pagina viene adattata a questo riquadro.">
+            <Field label={t('importsPage.resolution')} hint={t('importsPage.resolutionHint')}>
               {(a) => (
                 <Select {...a} value={resolution} onChange={(e) => setResolution(e.target.value)}>
                   {RESOLUTIONS.map((r) => (
@@ -457,7 +453,7 @@ function ImportForm({
                 </Select>
               )}
             </Field>
-            <Field label="Qualità" hint="Alta = doppia risoluzione, utile per testi piccoli.">
+            <Field label={t('importsPage.quality')} hint={t('importsPage.qualityHint')}>
               {(a) => (
                 <Select
                   {...a}
@@ -465,7 +461,7 @@ function ImportForm({
                   onChange={(e) => setQuality(e.target.value as 'standard' | 'high')}
                 >
                   <option value="standard">Standard</option>
-                  <option value="high">Alta</option>
+                  <option value="high">{t('importsPage.high')}</option>
                 </Select>
               )}
             </Field>
@@ -475,10 +471,12 @@ function ImportForm({
 
       <div className="flex justify-end gap-2 border-t border-border pt-4">
         <Button variant="secondary" onClick={onCancel}>
-          Annulla
+          {t('common.cancel')}
         </Button>
         <Button disabled={!ready} onClick={() => void start()} icon={isPdf ? FileText : Images}>
-          {isPdf ? 'Importa PDF' : `Importa ${images.length || ''} immagini`}
+          {isPdf
+            ? t('importsPage.importPdf')
+            : t('importsPage.importImages', { count: images.length })}
         </Button>
       </div>
     </div>
@@ -518,7 +516,7 @@ function SortableImage({
         type="button"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={onRemove}
-        aria-label={`Togli ${img.file.name}`}
+        aria-label={t('upload.remove', { name: img.file.name })}
         className="absolute top-0.5 right-0.5 rounded-full bg-black/60 p-0.5 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
       >
         <X className="size-3" />
@@ -547,22 +545,28 @@ function ImportRunning({ importId, onClose }: { importId: number; onClose: () =>
         <div className="mt-4">
           {imp.status === 'completed' && (
             <Alert tone="success">
-              Create {imp.processedItems} slide con il tag <strong>{imp.tag?.name}</strong>.
+              {tNode('importsPage.doneMessage', {
+                count: imp.processedItems,
+                tag: <strong>{imp.tag?.name}</strong>,
+              })}
             </Alert>
           )}
           {imp.status === 'completed_with_errors' && (
             <Alert tone="warning">
-              Create {imp.processedItems} slide; {imp.failedItems} elementi non sono stati
-              importati.
+              {t('importsPage.doneWithErrorsMessage', {
+                count: imp.processedItems,
+                errors: imp.failedItems,
+              })}
             </Alert>
           )}
-          {imp.status === 'failed' && <Alert tone="danger">Importazione non riuscita.</Alert>}
-          {imp.status === 'cancelled' && <Alert tone="info">Importazione annullata.</Alert>}
+          {imp.status === 'failed' && <Alert tone="danger">{t('importsPage.failed')}</Alert>}
+          {imp.status === 'cancelled' && <Alert tone="info">{t('importsPage.cancelled')}</Alert>}
           {errors.length > 0 && (
             <ul className="max-h-40 overflow-y-auto rounded-default border border-border text-sm">
               {errors.map((e, i) => (
                 <li key={i} className="border-b border-border px-3 py-1.5 last:border-0">
-                  <strong className="text-gray-800">{e.item}:</strong> {e.message}
+                  <strong className="text-gray-800">{importErrorText(e).item}:</strong>{' '}
+                  {importErrorText(e).message}
                 </li>
               ))}
             </ul>
@@ -581,14 +585,14 @@ function ImportRunning({ importId, onClose }: { importId: number; onClose: () =>
                 void qc.invalidateQueries({ queryKey: ['import', importId] });
               }}
             >
-              Annulla importazione
+              {t('importsPage.cancelImport')}
             </Button>
-            <Button onClick={onClose}>Continua in background</Button>
+            <Button onClick={onClose}>{t('importsPage.continueInBackground')}</Button>
           </>
         ) : (
           <>
             <Button variant="secondary" onClick={onClose}>
-              Chiudi
+              {t('common.close')}
             </Button>
             {imp.processedItems > 0 && imp.tag && (
               <Button
@@ -597,7 +601,7 @@ function ImportRunning({ importId, onClose }: { importId: number; onClose: () =>
                   void navigate(`/admin/slides?tags=${imp.tag!.id}`);
                 }}
               >
-                Vedi le slide
+                {t('importsPage.viewSlides')}
               </Button>
             )}
           </>

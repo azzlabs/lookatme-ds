@@ -1,94 +1,144 @@
 import { z } from 'zod';
+import type { TranslationKey } from './i18n/index.js';
 
 /**
  * Widgets (see specs/10-widgets.md). The property schemas are shared: the server uses them
  * to validate, the dashboard to generate the form (via JSON Schema and the `meta` metadata).
  *
- * Metadata used by the form:
+ * Metadata used by the form (texts are translation keys):
  * - `title`, `description`: label and hint;
- * - `options`: labels for an enum's values;
+ * - `options`: labels for an enum's values (a translation key or a literal example);
  * - `ui`: special control (`color`, `colorOrTransparent`, `textarea`, `timezone`, `datetime`,
  *   `location`, `wpCategories`, `url`);
- * - `group`: form section (`Stile` for the common properties);
+ * - `group`: form section (`style` for the common properties);
  * - `showIf`: shows the field only if another field has one of the given values.
+ *
+ * Widget names and descriptions: translation keys `widgets.<id>.name` / `.description`.
  */
 
-const color = (title: string, def: string) =>
+type FieldMeta = {
+  title?: TranslationKey;
+  description?: TranslationKey;
+  options?: Record<string, TranslationKey | string>;
+  ui?: string;
+  group?: 'style';
+  showIf?: Record<string, readonly unknown[]>;
+};
+const meta = (m: FieldMeta) => m;
+
+const color = (title: TranslationKey, def: string) =>
   z
     .string()
-    .regex(/^#[0-9a-fA-F]{6}$/, 'Colore non valido')
+    .regex(/^#[0-9a-fA-F]{6}$/, 'validation.invalidColor')
     .default(def)
-    .meta({ title, ui: 'color' });
+    .meta(meta({ title, ui: 'color' }));
 
 /** Style properties common to all widgets. */
 const styleShape = {
   fontFamily: z
     .enum(['Nunito', 'system-ui', 'Georgia', 'monospace'])
     .default('Nunito')
-    .meta({
-      title: 'Carattere',
-      group: 'Stile',
-      options: {
-        Nunito: 'Nunito',
-        'system-ui': 'Di sistema',
-        Georgia: 'Con grazie',
-        monospace: 'Monospaziato',
-      },
-    }),
-  color: color('Colore del testo', '#ffffff').meta({
-    title: 'Colore del testo',
-    ui: 'color',
-    group: 'Stile',
-  }),
+    .meta(
+      meta({
+        title: 'widgetFields.font',
+        group: 'style',
+        options: {
+          Nunito: 'Nunito',
+          'system-ui': 'widgetFields.fontSystem',
+          Georgia: 'widgetFields.fontSerif',
+          monospace: 'widgetFields.fontMonospace',
+        },
+      }),
+    ),
+  color: color('widgetFields.textColor', '#ffffff').meta(
+    meta({ title: 'widgetFields.textColor', ui: 'color', group: 'style' }),
+  ),
   background: z
     .string()
-    .regex(/^(#[0-9a-fA-F]{6}|transparent)$/, 'Colore non valido')
+    .regex(/^(#[0-9a-fA-F]{6}|transparent)$/, 'validation.invalidColor')
     .default('transparent')
-    .meta({ title: 'Sfondo', ui: 'colorOrTransparent', group: 'Stile' }),
+    .meta(meta({ title: 'widgetFields.background', ui: 'colorOrTransparent', group: 'style' })),
   align: z
     .enum(['left', 'center', 'right'])
     .default('center')
-    .meta({
-      title: 'Allineamento',
-      group: 'Stile',
-      options: { left: 'Sinistra', center: 'Centro', right: 'Destra' },
-    }),
-  scale: z.number().min(0.25).max(4).default(1).meta({
-    title: 'Dimensione del testo',
-    description: '1 = automatica',
-    group: 'Stile',
-    ui: 'scale',
-  }),
+    .meta(
+      meta({
+        title: 'widgetFields.align',
+        group: 'style',
+        options: {
+          left: 'widgetFields.alignLeft',
+          center: 'widgetFields.alignCenter',
+          right: 'widgetFields.alignRight',
+        },
+      }),
+    ),
+  scale: z
+    .number()
+    .min(0.25)
+    .max(4)
+    .default(1)
+    .meta(
+      meta({
+        title: 'widgetFields.textSize',
+        description: 'widgetFields.textSizeHint',
+        group: 'style',
+        ui: 'scale',
+      }),
+    ),
 };
 
 const timezoneField = z
   .string()
   .nullable()
   .default(null)
-  .meta({ title: 'Fuso orario', description: 'Vuoto = fuso orario globale', ui: 'timezone' });
+  .meta(
+    meta({
+      title: 'widgetFields.timezone',
+      description: 'widgetFields.timezoneHint',
+      ui: 'timezone',
+    }),
+  );
+
+const dateFormatOptions = {
+  long: 'widgetFields.dateLongExample',
+  medium: 'widgetFields.dateMediumExample',
+  short: 'widgetFields.dateShortExample',
+} as const;
 
 export const clockPropsSchema = z.object({
   style: z
     .enum(['digital', 'analog'])
     .default('digital')
-    .meta({ title: 'Aspetto', options: { digital: 'Digitale', analog: 'Analogico' } }),
+    .meta(
+      meta({
+        title: 'widgetFields.clockStyle',
+        options: { digital: 'widgetFields.clockDigital', analog: 'widgetFields.clockAnalog' },
+      }),
+    ),
   format: z
     .enum(['HH:mm', 'HH:mm:ss', 'h:mm a'])
     .default('HH:mm')
-    .meta({
-      title: 'Formato',
-      options: { 'HH:mm': '14:30', 'HH:mm:ss': '14:30:15', 'h:mm a': '2:30 PM' },
-      showIf: { style: ['digital'] },
-    }),
-  showDate: z.boolean().default(true).meta({ title: 'Mostra la data' }),
+    .meta(
+      meta({
+        title: 'widgetFields.format',
+        options: { 'HH:mm': '14:30', 'HH:mm:ss': '14:30:15', 'h:mm a': '2:30 PM' },
+        showIf: { style: ['digital'] },
+      }),
+    ),
+  showDate: z
+    .boolean()
+    .default(true)
+    .meta(meta({ title: 'widgetFields.showDate' })),
   dateFormat: z
     .enum(['long', 'medium', 'short'])
     .default('long')
-    .meta({
-      title: 'Formato della data',
-      options: { long: 'domenica 15 novembre', medium: '15 nov 2026', short: '15/11/2026' },
-      showIf: { showDate: [true] },
-    }),
+    .meta(
+      meta({
+        title: 'widgetFields.dateFormat',
+        options: dateFormatOptions,
+        showIf: { showDate: [true] },
+      }),
+    ),
   timezone: timezoneField,
   ...styleShape,
 });
@@ -97,40 +147,55 @@ export const datePropsSchema = z.object({
   dateFormat: z
     .enum(['long', 'medium', 'short', 'weekday'])
     .default('long')
-    .meta({
-      title: 'Formato',
-      options: {
-        long: 'domenica 15 novembre',
-        medium: '15 nov 2026',
-        short: '15/11/2026',
-        weekday: 'domenica',
-      },
-    }),
+    .meta(
+      meta({
+        title: 'widgetFields.format',
+        options: { ...dateFormatOptions, weekday: 'widgetFields.dateWeekdayExample' },
+      }),
+    ),
   timezone: timezoneField,
   ...styleShape,
 });
 
 export const textPropsSchema = z.object({
-  text: z.string().max(5000).default('Testo di esempio').meta({ title: 'Testo', ui: 'textarea' }),
-  bold: z.boolean().default(false).meta({ title: 'Grassetto' }),
+  text: z
+    .string()
+    .max(5000)
+    .default('Sample text')
+    .meta(meta({ title: 'widgetFields.text', ui: 'textarea' })),
+  bold: z
+    .boolean()
+    .default(false)
+    .meta(meta({ title: 'widgetFields.bold' })),
   verticalAlign: z
     .enum(['top', 'middle', 'bottom'])
     .default('middle')
-    .meta({
-      title: 'Posizione verticale',
-      options: { top: 'In alto', middle: 'Al centro', bottom: 'In basso' },
-    }),
-  ticker: z.boolean().default(false).meta({ title: 'Scorrimento orizzontale (ticker)' }),
+    .meta(
+      meta({
+        title: 'widgetFields.verticalAlign',
+        options: {
+          top: 'widgetFields.alignTop',
+          middle: 'widgetFields.alignMiddle',
+          bottom: 'widgetFields.alignBottom',
+        },
+      }),
+    ),
+  ticker: z
+    .boolean()
+    .default(false)
+    .meta(meta({ title: 'widgetFields.ticker' })),
   tickerSpeed: z
     .number()
     .min(20)
     .max(1000)
     .default(150)
-    .meta({
-      title: 'Velocità del ticker',
-      description: 'Pixel al secondo',
-      showIf: { ticker: [true] },
-    }),
+    .meta(
+      meta({
+        title: 'widgetFields.tickerSpeed',
+        description: 'widgetFields.pixelsPerSecond',
+        showIf: { ticker: [true] },
+      }),
+    ),
   ...styleShape,
 });
 
@@ -139,24 +204,35 @@ export const COUNTDOWN_UNITS = ['days', 'hours', 'minutes', 'seconds'] as const;
 export const countdownPropsSchema = z.object({
   target: z
     .string()
-    .datetime({ offset: true, message: 'Data e ora non valide' })
+    .datetime({ offset: true })
     .nullable()
     .default(null)
-    .meta({ title: 'Data e ora di arrivo', ui: 'datetime' }),
+    .meta(meta({ title: 'widgetFields.countdownTarget', ui: 'datetime' })),
   label: z
     .string()
     .max(200)
     .default('')
-    .meta({ title: 'Titolo', description: 'Es. “Mancano al Black Friday”' }),
+    .meta(meta({ title: 'widgetFields.title', description: 'widgetFields.countdownLabelHint' })),
   units: z
     .array(z.enum(COUNTDOWN_UNITS))
     .min(1)
     .default([...COUNTDOWN_UNITS])
-    .meta({
-      title: 'Unità',
-      options: { days: 'Giorni', hours: 'Ore', minutes: 'Minuti', seconds: 'Secondi' },
-    }),
-  afterText: z.string().max(200).default('').meta({ title: 'Testo dopo la scadenza' }),
+    .meta(
+      meta({
+        title: 'widgetFields.units',
+        options: {
+          days: 'widgetFields.unitDays',
+          hours: 'widgetFields.unitHours',
+          minutes: 'widgetFields.unitMinutes',
+          seconds: 'widgetFields.unitSeconds',
+        },
+      }),
+    ),
+  afterText: z
+    .string()
+    .max(200)
+    .default('')
+    .meta(meta({ title: 'widgetFields.countdownAfterText' })),
   ...styleShape,
 });
 
@@ -165,10 +241,14 @@ export const qrcodePropsSchema = z.object({
     .string()
     .max(2000)
     .default('')
-    .meta({ title: 'Contenuto', description: 'Un indirizzo web o un testo' }),
-  caption: z.string().max(200).default('').meta({ title: 'Didascalia' }),
-  foreground: color('Colore dei moduli', '#000000'),
-  qrBackground: color('Sfondo del codice', '#ffffff'),
+    .meta(meta({ title: 'widgetFields.qrValue', description: 'widgetFields.qrValueHint' })),
+  caption: z
+    .string()
+    .max(200)
+    .default('')
+    .meta(meta({ title: 'widgetFields.caption' })),
+  foreground: color('widgetFields.qrForeground', '#000000'),
+  qrBackground: color('widgetFields.qrBackground', '#ffffff'),
   ...styleShape,
 });
 
@@ -179,250 +259,322 @@ const locationSchema = z.object({
 });
 export type GeoLocation = z.output<typeof locationSchema>;
 
+const httpUrlOrEmpty = z
+  .string()
+  .default('')
+  .refine((u) => u === '' || /^https?:\/\//i.test(u), 'validation.invalidAddress');
+
+const refreshMinutes = z
+  .number()
+  .int()
+  .min(5)
+  .max(1440)
+  .default(10)
+  .meta(meta({ title: 'widgetFields.refreshMinutes' }));
+
 export const weatherPropsSchema = z.object({
-  location: locationSchema.nullable().default(null).meta({ title: 'Località', ui: 'location' }),
+  location: locationSchema
+    .nullable()
+    .default(null)
+    .meta(meta({ title: 'widgetFields.location', ui: 'location' })),
   units: z
     .enum(['metric', 'imperial'])
     .default('metric')
-    .meta({ title: 'Unità', options: { metric: '°C, km/h', imperial: '°F, mph' } }),
+    .meta(
+      meta({ title: 'widgetFields.units', options: { metric: '°C, km/h', imperial: '°F, mph' } }),
+    ),
   view: z
     .enum(['current', 'today', 'forecast-3', 'forecast-5'])
     .default('current')
-    .meta({
-      title: 'Vista',
-      options: {
-        current: 'Condizioni attuali',
-        today: 'Oggi',
-        'forecast-3': 'Previsioni 3 giorni',
-        'forecast-5': 'Previsioni 5 giorni',
-      },
-    }),
-  showIcon: z.boolean().default(true).meta({ title: 'Mostra le icone' }),
+    .meta(
+      meta({
+        title: 'widgetFields.weatherView',
+        options: {
+          current: 'widgetFields.weatherCurrent',
+          today: 'widgetFields.weatherToday',
+          'forecast-3': 'widgetFields.weatherForecast3',
+          'forecast-5': 'widgetFields.weatherForecast5',
+        },
+      }),
+    ),
+  showIcon: z
+    .boolean()
+    .default(true)
+    .meta(meta({ title: 'widgetFields.showIcons' })),
   ...styleShape,
 });
 
 export const feedPropsSchema = z.object({
-  url: z
-    .string()
-    .default('')
-    .refine((u) => u === '' || /^https?:\/\//i.test(u), 'Indirizzo non valido')
-    .meta({ title: 'Indirizzo del feed RSS/Atom', ui: 'url' }),
+  url: httpUrlOrEmpty.meta(meta({ title: 'widgetFields.feedUrl', ui: 'url' })),
   title: z
     .string()
     .max(100)
     .default('')
-    .meta({ title: 'Intestazione', description: 'Es. “Ultime notizie”' }),
+    .meta(meta({ title: 'widgetFields.heading', description: 'widgetFields.headingHint' })),
   mode: z
     .enum(['list', 'ticker', 'rotate'])
     .default('list')
-    .meta({
-      title: 'Modalità',
-      options: { list: 'Elenco', ticker: 'Ticker scorrevole', rotate: 'Una notizia alla volta' },
-    }),
-  maxItems: z.number().int().min(1).max(20).default(5).meta({ title: 'Numero di notizie' }),
+    .meta(
+      meta({
+        title: 'widgetFields.mode',
+        options: {
+          list: 'widgetFields.feedList',
+          ticker: 'widgetFields.feedTicker',
+          rotate: 'widgetFields.feedRotate',
+        },
+      }),
+    ),
+  maxItems: z
+    .number()
+    .int()
+    .min(1)
+    .max(20)
+    .default(5)
+    .meta(meta({ title: 'widgetFields.feedMaxItems' })),
   showImage: z
     .boolean()
     .default(true)
-    .meta({ title: 'Mostra le immagini', showIf: { mode: ['list', 'rotate'] } }),
-  showDate: z.boolean().default(false).meta({ title: 'Mostra la data' }),
+    .meta(meta({ title: 'widgetFields.showImages', showIf: { mode: ['list', 'rotate'] } })),
+  showDate: z
+    .boolean()
+    .default(false)
+    .meta(meta({ title: 'widgetFields.showDate' })),
   rotateMs: z
     .number()
     .int()
     .min(2000)
     .max(120_000)
     .default(8000)
-    .meta({ title: 'Cambio notizia ogni (ms)', showIf: { mode: ['rotate'] } }),
+    .meta(meta({ title: 'widgetFields.feedRotateMs', showIf: { mode: ['rotate'] } })),
   tickerSpeed: z
     .number()
     .min(20)
     .max(1000)
     .default(120)
-    .meta({ title: 'Velocità del ticker', showIf: { mode: ['ticker'] } }),
-  refreshMinutes: z
-    .number()
-    .int()
-    .min(5)
-    .max(1440)
-    .default(10)
-    .meta({ title: 'Aggiorna ogni (minuti)' }),
+    .meta(meta({ title: 'widgetFields.tickerSpeed', showIf: { mode: ['ticker'] } })),
+  refreshMinutes,
   ...styleShape,
 });
 
 export const wordpressPropsSchema = z.object({
-  siteUrl: z
-    .string()
-    .default('')
-    .refine((u) => u === '' || /^https?:\/\//i.test(u), 'Indirizzo non valido')
-    .meta({ title: 'Indirizzo del sito WordPress', ui: 'url' }),
-  count: z.number().int().min(1).max(20).default(5).meta({ title: 'Numero di articoli' }),
+  siteUrl: httpUrlOrEmpty.meta(meta({ title: 'widgetFields.wpSiteUrl', ui: 'url' })),
+  count: z
+    .number()
+    .int()
+    .min(1)
+    .max(20)
+    .default(5)
+    .meta(meta({ title: 'widgetFields.wpCount' })),
   categories: z
     .array(z.number().int().positive())
     .max(50)
     .default([])
-    .meta({ title: 'Categorie', ui: 'wpCategories', description: 'Nessuna = tutte' }),
+    .meta(
+      meta({
+        title: 'widgetFields.wpCategories',
+        ui: 'wpCategories',
+        description: 'widgetFields.wpCategoriesHint',
+      }),
+    ),
   search: z
     .string()
     .max(100)
     .default('')
-    .meta({ title: 'Cerca', description: 'Solo articoli che contengono queste parole' }),
+    .meta(meta({ title: 'widgetFields.wpSearch', description: 'widgetFields.wpSearchHint' })),
   mode: z
     .enum(['list', 'article', 'image'])
     .default('list')
-    .meta({
-      title: 'Modalità',
-      options: {
-        list: 'Elenco con anteprime',
-        article: 'Un articolo per slide',
-        image: 'Immagine a tutto schermo',
-      },
-    }),
+    .meta(
+      meta({
+        title: 'widgetFields.mode',
+        options: {
+          list: 'widgetFields.wpModeList',
+          article: 'widgetFields.wpModeArticle',
+          image: 'widgetFields.wpModeImage',
+        },
+      }),
+    ),
   // List
   title: z
     .string()
     .max(100)
     .default('')
-    .meta({ title: 'Intestazione', showIf: { mode: ['list'] } }),
+    .meta(meta({ title: 'widgetFields.heading', showIf: { mode: ['list'] } })),
   layout: z
     .enum(['rows', 'cards'])
     .default('rows')
-    .meta({
-      title: 'Disposizione',
-      options: { rows: 'Righe', cards: 'Schede' },
-      showIf: { mode: ['list'] },
-    }),
+    .meta(
+      meta({
+        title: 'widgetFields.wpLayout',
+        options: { rows: 'widgetFields.wpRows', cards: 'widgetFields.wpCards' },
+        showIf: { mode: ['list'] },
+      }),
+    ),
   showExcerpt: z
     .boolean()
     .default(true)
-    .meta({ title: "Mostra l'estratto", showIf: { mode: ['list'] } }),
+    .meta(meta({ title: 'widgetFields.showExcerpt', showIf: { mode: ['list'] } })),
   showImage: z
     .boolean()
     .default(true)
-    .meta({ title: 'Mostra le immagini', showIf: { mode: ['list'] } }),
+    .meta(meta({ title: 'widgetFields.showImages', showIf: { mode: ['list'] } })),
   // Post
   imagePosition: z
     .enum(['left', 'right', 'top', 'background'])
     .default('left')
-    .meta({
-      title: "Posizione dell'immagine",
-      options: {
-        left: 'A sinistra',
-        right: 'A destra',
-        top: 'In alto',
-        background: 'Sullo sfondo',
-      },
-      showIf: { mode: ['article'] },
-    }),
+    .meta(
+      meta({
+        title: 'widgetFields.imagePosition',
+        options: {
+          left: 'widgetFields.positionLeft',
+          right: 'widgetFields.positionRight',
+          top: 'widgetFields.positionTop',
+          background: 'widgetFields.positionBackground',
+        },
+        showIf: { mode: ['article'] },
+      }),
+    ),
   textSource: z
     .enum(['excerpt', 'content'])
     .default('excerpt')
-    .meta({
-      title: 'Testo',
-      options: { excerpt: 'Estratto', content: 'Contenuto' },
-      showIf: { mode: ['article'] },
-    }),
+    .meta(
+      meta({
+        title: 'widgetFields.text',
+        options: { excerpt: 'widgetFields.excerpt', content: 'widgetFields.content' },
+        showIf: { mode: ['article'] },
+      }),
+    ),
   showAuthor: z
     .boolean()
     .default(false)
-    .meta({ title: "Mostra l'autore", showIf: { mode: ['article'] } }),
+    .meta(meta({ title: 'widgetFields.showAuthor', showIf: { mode: ['article'] } })),
   // Image
   fit: z
     .enum(['cover', 'contain'])
     .default('cover')
-    .meta({
-      title: 'Adattamento',
-      options: { cover: 'Riempi', contain: 'Adatta' },
-      showIf: { mode: ['image'] },
-    }),
+    .meta(
+      meta({
+        title: 'widgetFields.fit',
+        options: { cover: 'widgetFields.fitCover', contain: 'widgetFields.fitContain' },
+        showIf: { mode: ['image'] },
+      }),
+    ),
   showTitle: z
     .boolean()
     .default(true)
-    .meta({ title: 'Titolo in sovrimpressione', showIf: { mode: ['image'] } }),
+    .meta(meta({ title: 'widgetFields.showTitleOverlay', showIf: { mode: ['image'] } })),
   fallback: z
     .enum(['skip', 'article'])
     .default('article')
-    .meta({
-      title: 'Articoli senza immagine',
-      options: { skip: 'Saltali', article: 'Mostrali come articolo' },
-      showIf: { mode: ['image'] },
-    }),
+    .meta(
+      meta({
+        title: 'widgetFields.wpFallback',
+        options: { skip: 'widgetFields.wpFallbackSkip', article: 'widgetFields.wpFallbackArticle' },
+        showIf: { mode: ['image'] },
+      }),
+    ),
   // Common
-  showDate: z.boolean().default(true).meta({ title: 'Mostra la data' }),
+  showDate: z
+    .boolean()
+    .default(true)
+    .meta(meta({ title: 'widgetFields.showDate' })),
   showQr: z
     .boolean()
     .default(false)
-    .meta({ title: "QR code con il link all'articolo", showIf: { mode: ['article', 'image'] } }),
+    .meta(meta({ title: 'widgetFields.wpShowQr', showIf: { mode: ['article', 'image'] } })),
   rotateMs: z
     .number()
     .int()
     .min(2000)
     .max(120_000)
     .default(8000)
-    .meta({
-      title: 'Cambio articolo ogni (ms)',
-      description: 'Solo fuori dallo slideshow: nello slideshow ogni articolo diventa una slide',
-      showIf: { mode: ['article', 'image'] },
-    }),
-  refreshMinutes: z
+    .meta(
+      meta({
+        title: 'widgetFields.wpRotateMs',
+        description: 'widgetFields.wpRotateMsHint',
+        showIf: { mode: ['article', 'image'] },
+      }),
+    ),
+  refreshMinutes,
+  /** Internal use: post shown when the slideshow expands the widget. */
+  postIndex: z
     .number()
     .int()
-    .min(5)
-    .max(1440)
-    .default(10)
-    .meta({ title: 'Aggiorna ogni (minuti)' }),
-  /** Internal use: post shown when the slideshow expands the widget. */
-  postIndex: z.number().int().min(0).nullable().default(null).meta({ ui: 'hidden' }),
+    .min(0)
+    .nullable()
+    .default(null)
+    .meta(meta({ ui: 'hidden' })),
   ...styleShape,
 });
 
 export const counterPropsSchema = z.object({
-  counterId: z.number().int().positive().nullable().default(null).meta({
-    title: 'Contatore',
-    ui: 'counter',
-    description: 'Si gestisce in Gestione → Contatori',
-  }),
+  counterId: z
+    .number()
+    .int()
+    .positive()
+    .nullable()
+    .default(null)
+    .meta(
+      meta({
+        title: 'widgetFields.counter',
+        ui: 'counter',
+        description: 'widgetFields.counterHint',
+      }),
+    ),
   view: z
     .enum(['number', 'history', 'both'])
     .default('number')
-    .meta({
-      title: 'Cosa mostrare',
-      options: {
-        number: 'Il numero chiamato',
-        history: 'Lo storico delle chiamate',
-        both: 'Numero e storico',
-      },
-    }),
+    .meta(
+      meta({
+        title: 'widgetFields.counterView',
+        options: {
+          number: 'widgetFields.counterViewNumber',
+          history: 'widgetFields.counterViewHistory',
+          both: 'widgetFields.counterViewBoth',
+        },
+      }),
+    ),
   title: z
     .string()
     .max(100)
-    .default('Numero servito')
-    .meta({ title: 'Intestazione', description: 'Vuota = nessuna' }),
+    .default('Now serving')
+    .meta(meta({ title: 'widgetFields.heading', description: 'widgetFields.headingEmptyHint' })),
   showLabel: z
     .boolean()
     .default(true)
-    .meta({ title: 'Mostra chi ha chiamato (targhetta, es. "Sportello 2")' }),
+    .meta(meta({ title: 'widgetFields.counterShowLabel' })),
   digits: z
     .number()
     .int()
     .min(0)
     .max(6)
     .default(0)
-    .meta({ title: 'Cifre minime', description: 'Es. 3 → 007; 0 = come il numero' }),
+    .meta(
+      meta({ title: 'widgetFields.counterDigits', description: 'widgetFields.counterDigitsHint' }),
+    ),
   historyCount: z
     .number()
     .int()
     .min(1)
     .max(20)
     .default(5)
-    .meta({ title: 'Chiamate nello storico', showIf: { view: ['history', 'both'] } }),
+    .meta(
+      meta({ title: 'widgetFields.counterHistoryCount', showIf: { view: ['history', 'both'] } }),
+    ),
   showTime: z
     .boolean()
     .default(true)
-    .meta({ title: "Mostra l'ora delle chiamate", showIf: { view: ['history', 'both'] } }),
-  highlight: z.boolean().default(true).meta({ title: 'Evidenzia il nuovo numero' }),
-  chime: z.boolean().default(false).meta({
-    title: 'Suono a ogni chiamata',
-    description: "Sul dispositivo dello schermo deve essere permesso l'audio automatico",
-  }),
+    .meta(meta({ title: 'widgetFields.counterShowTime', showIf: { view: ['history', 'both'] } })),
+  highlight: z
+    .boolean()
+    .default(true)
+    .meta(meta({ title: 'widgetFields.counterHighlight' })),
+  chime: z
+    .boolean()
+    .default(false)
+    .meta(
+      meta({ title: 'widgetFields.counterChime', description: 'widgetFields.counterChimeHint' }),
+    ),
   ...styleShape,
 });
 
@@ -441,21 +593,6 @@ export const WIDGET_SCHEMAS = {
 export type WidgetId = keyof typeof WIDGET_SCHEMAS;
 export const WIDGET_IDS = Object.keys(WIDGET_SCHEMAS) as WidgetId[];
 export type WidgetProps<W extends WidgetId> = z.output<(typeof WIDGET_SCHEMAS)[W]>;
-
-export const WIDGET_LABELS: Record<WidgetId, { name: string; description: string }> = {
-  clock: { name: 'Orologio', description: 'Ora corrente, digitale o analogica.' },
-  date: { name: 'Data', description: 'La data di oggi.' },
-  text: { name: 'Testo', description: 'Un testo, anche scorrevole come un ticker.' },
-  countdown: { name: 'Conto alla rovescia', description: 'Il tempo che manca a una data.' },
-  qrcode: { name: 'QR code', description: 'Un codice da inquadrare con il telefono.' },
-  weather: { name: 'Meteo', description: 'Condizioni attuali e previsioni (Open-Meteo).' },
-  feed: { name: 'Notizie RSS', description: 'Titoli da un feed RSS o Atom.' },
-  wordpress: { name: 'WordPress', description: 'Gli ultimi articoli di un sito WordPress.' },
-  counter: {
-    name: 'Chiama numero',
-    description: 'Il numero chiamato dagli operatori (e lo storico), in tempo reale.',
-  },
-};
 
 /** Config of a widget slide (or layer). */
 export const widgetConfigSchema = z.discriminatedUnion('widget', [
@@ -653,23 +790,20 @@ export interface WidgetDataEnvelope {
   error: string | null;
 }
 
-/** WMO weather codes → Italian description and icon type. */
+/** WMO weather codes → description (translation key) and icon type. */
 export function weatherDescription(code: number): {
-  label: string;
+  label: TranslationKey;
   icon: 'sun' | 'partly' | 'cloud' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'storm';
 } {
-  if (code === 0) return { label: 'Sereno', icon: 'sun' };
+  if (code === 0) return { label: 'weather.clear', icon: 'sun' };
   if (code <= 2)
-    return {
-      label: code === 1 ? 'Prevalentemente sereno' : 'Parzialmente nuvoloso',
-      icon: 'partly',
-    };
-  if (code === 3) return { label: 'Coperto', icon: 'cloud' };
-  if (code <= 48) return { label: 'Nebbia', icon: 'fog' };
-  if (code <= 57) return { label: 'Pioviggine', icon: 'drizzle' };
+    return { label: code === 1 ? 'weather.mainlyClear' : 'weather.partlyCloudy', icon: 'partly' };
+  if (code === 3) return { label: 'weather.overcast', icon: 'cloud' };
+  if (code <= 48) return { label: 'weather.fog', icon: 'fog' };
+  if (code <= 57) return { label: 'weather.drizzle', icon: 'drizzle' };
   if (code <= 67 || (code >= 80 && code <= 82))
-    return { label: code >= 80 ? 'Rovesci' : 'Pioggia', icon: 'rain' };
-  if (code <= 77 || code === 85 || code === 86) return { label: 'Neve', icon: 'snow' };
-  if (code >= 95) return { label: 'Temporale', icon: 'storm' };
-  return { label: 'Variabile', icon: 'partly' };
+    return { label: code >= 80 ? 'weather.showers' : 'weather.rain', icon: 'rain' };
+  if (code <= 77 || code === 85 || code === 86) return { label: 'weather.snow', icon: 'snow' };
+  if (code >= 95) return { label: 'weather.thunderstorm', icon: 'storm' };
+  return { label: 'weather.variable', icon: 'partly' };
 }

@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, CloudUpload, Copy, X } from 'lucide-react';
 import { useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { formatBytes } from '@lookatme/shared';
 import { cn } from '../lib/cn.js';
+import { formatBytes, t } from '../lib/i18n.js';
 
 /** File drop area (also clickable). */
 export function Dropzone({
@@ -9,7 +9,7 @@ export function Dropzone({
   multiple = true,
   onFiles,
   disabled,
-  title = 'Trascina qui i file o fai clic per sceglierli',
+  title = t('upload.dropTitle'),
   hint,
   compact,
 }: {
@@ -138,23 +138,26 @@ export function UploadList({
             )}
             {it.status === 'error' && <p className="text-xs text-danger">{it.error}</p>}
             {it.status === 'duplicate' && (
-              <p className="text-xs text-gray-500">File già presente nella libreria: riusato</p>
+              <p className="text-xs text-gray-500">{t('upload.duplicate')}</p>
             )}
           </div>
           {it.status === 'done' && (
-            <CircleCheck className="size-4 shrink-0 text-success" aria-label="Caricato" />
+            <CircleCheck
+              className="size-4 shrink-0 text-success"
+              aria-label={t('upload.uploaded')}
+            />
           )}
           {it.status === 'duplicate' && (
-            <Copy className="size-4 shrink-0 text-info" aria-label="Duplicato" />
+            <Copy className="size-4 shrink-0 text-info" aria-label={t('upload.duplicateShort')} />
           )}
           {it.status === 'error' && (
-            <CircleAlert className="size-4 shrink-0 text-danger" aria-label="Errore" />
+            <CircleAlert className="size-4 shrink-0 text-danger" aria-label={t('common.error')} />
           )}
           {it.status === 'pending' && onRemove && (
             <button
               type="button"
               onClick={() => onRemove(it.key)}
-              aria-label={`Togli ${it.file.name}`}
+              aria-label={t('upload.remove', { name: it.file.name })}
               className="text-gray-400 hover:text-gray-800"
             >
               <X className="size-4" />

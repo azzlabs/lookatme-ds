@@ -1,9 +1,7 @@
 import {
-  CHANNEL_LAYOUT_LABELS,
   CHANNEL_LAYOUTS,
   channelInputSchema,
   defaultLayoutOptions,
-  formatDuration,
   type ChannelDetailDto,
   type GridOptions,
   type LayoutOptions,
@@ -57,6 +55,7 @@ import {
 import { ChannelItemsList } from './ChannelItemsList.js';
 import { LayoutOptionsForm } from './LayoutOptionsForm.js';
 import { SlidePickerModal } from './SlidePickerModal.js';
+import { formatDuration, t, tNode } from '../../../lib/i18n.js';
 
 export function ChannelEditorPage() {
   const id = Number(useParams().id);
@@ -136,7 +135,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
         setErrors(
           Object.fromEntries(parsed.error.issues.map((i) => [i.path.join('.'), i.message])),
         );
-        throw new Error('Controlla i campi evidenziati');
+        throw new Error(t('channelEditor.checkFields'));
       }
       setErrors({});
       await apiFetch(`/api/channels/${channel.id}`, { method: 'PUT', body });
@@ -149,7 +148,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
       setItems(fromDetail(saved));
       setSelected(new Set());
       setDirty(false);
-      toast.success('Canale salvato');
+      toast.success(t('channelEditor.saved'));
       qc.setQueryData(['channels', 'detail', channel.id], saved);
       void qc.invalidateQueries({ queryKey: ['channels'] });
     },
@@ -163,7 +162,9 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
         );
       }
       toast.error(
-        errorMessage(err) === 'Errore imprevisto' ? (err as Error).message : errorMessage(err),
+        errorMessage(err) === t('errors.unexpectedShort')
+          ? (err as Error).message
+          : errorMessage(err),
       );
     },
   });
@@ -172,7 +173,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
     mutationFn: () => apiFetch<void>(`/api/channels/${channel.id}`, { method: 'DELETE' }),
     onSuccess: () => {
       setLeaving(true);
-      toast.success('Canale eliminato');
+      toast.success(t('channelEditor.deleted'));
       void qc.invalidateQueries({ queryKey: ['channels'] });
       void navigate('/admin/channels', { replace: true });
     },
@@ -182,7 +183,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
     mutationFn: () =>
       apiFetch<ChannelDetailDto>(`/api/channels/${channel.id}/duplicate`, { method: 'POST' }),
     onSuccess: (copy) => {
-      toast.success('Canale duplicato');
+      toast.success(t('channelEditor.duplicated'));
       void qc.invalidateQueries({ queryKey: ['channels'] });
       void navigate(`/admin/channels/${copy.id}`);
     },
@@ -229,11 +230,11 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
   return (
     <>
       <PageHeading
-        title={meta.name || 'Canale'}
+        title={meta.name || t('channelEditor.channel')}
         actions={
           <>
             <ButtonLink to="/admin/channels" variant="light" icon={ArrowLeft}>
-              Canali
+              {t('nav.channels')}
             </ButtonLink>
             {canEdit && (
               <>
@@ -243,7 +244,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                   loading={duplicate.isPending}
                   onClick={() => duplicate.mutate()}
                 >
-                  Duplica
+                  {t('common.duplicate')}
                 </Button>
                 <Button
                   variant="danger"
@@ -252,28 +253,22 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                   onClick={async () => {
                     if (
                       await confirm({
-                        title: 'Eliminare il canale?',
-                        message: (
-                          <>
-                            “{channel.name}” verrà eliminato. Le slide restano nella libreria.
-                            {channel.screens.length > 0 && (
-                              <>
-                                {' '}
-                                Gli schermi che lo usano (
-                                {channel.screens.map((s) => s.name).join(', ')}) resteranno senza
-                                canale.
-                              </>
-                            )}
-                          </>
-                        ),
-                        confirmLabel: 'Elimina',
+                        title: t('channelEditor.deleteTitle'),
+                        message:
+                          t('channelEditor.deleteMessage', { name: channel.name }) +
+                          (channel.screens.length > 0
+                            ? ` ${t('channelEditor.deleteScreensNote', {
+                                screens: channel.screens.map((s) => s.name).join(', '),
+                              })}`
+                            : ''),
+                        confirmLabel: t('common.delete'),
                         variant: 'danger',
                       })
                     )
                       remove.mutate();
                   }}
                 >
-                  Elimina
+                  {t('common.delete')}
                 </Button>
                 <Button
                   variant="info"
@@ -283,7 +278,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                   disabled={!dirty}
                   onClick={() => save.mutate()}
                 >
-                  Salva
+                  {t('common.save')}
                 </Button>
               </>
             )}
@@ -295,11 +290,11 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
         <div className="min-w-0">
           <Card>
             <CardHeader
-              title={`Slide (${items.length})`}
+              title={t('channelEditor.slidesCount', { count: items.length })}
               actions={
                 canEdit && (
                   <Button size="sm" icon={Plus} onClick={() => setPickerOpen(true)}>
-                    Aggiungi slide
+                    {t('channelEditor.addSlides')}
                   </Button>
                 )
               }
@@ -308,8 +303,8 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
               <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 text-sm">
                 <Input
                   type="search"
-                  aria-label="Filtra le slide del canale"
-                  placeholder="Filtra per nome o tag"
+                  aria-label={t('channelEditor.filterAria')}
+                  placeholder={t('channelEditor.filterPlaceholder')}
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                   className="w-48 py-1 text-sm"
@@ -317,12 +312,12 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                 {canEdit && (
                   <>
                     <span className="ml-auto flex items-center gap-1">
-                      Durata
+                      {t('fields.duration')}
                       <Input
                         type="number"
                         min={1}
                         step={0.5}
-                        aria-label="Durata da applicare in secondi"
+                        aria-label={t('channelEditor.durationAria')}
                         value={bulkSec}
                         onChange={(e) => setBulkSec(Number(e.target.value))}
                         className="w-20 py-1 text-sm"
@@ -337,10 +332,12 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                         changeItems(applyDuration(items, secToMs(bulkSec), sel, includeVideos))
                       }
                     >
-                      {sel ? `Applica alle ${sel.size} selezionate` : 'Applica a tutte'}
+                      {sel
+                        ? t('channelEditor.applyToSelected', { count: sel.size })
+                        : t('channelEditor.applyToAll')}
                     </Button>
                     <Checkbox
-                      label="Includi i video fino alla fine"
+                      label={t('channelEditor.includeVideos')}
                       checked={includeVideos}
                       onChange={(e) => setIncludeVideos(e.target.checked)}
                     />
@@ -361,7 +358,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                     )
                   }
                 >
-                  Attiva
+                  {t('channelEditor.enable')}
                 </Button>
                 <Button
                   size="sm"
@@ -373,7 +370,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                     )
                   }
                 >
-                  Disattiva
+                  {t('users.deactivate')}
                 </Button>
                 <Button
                   size="sm"
@@ -385,7 +382,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                     )
                   }
                 >
-                  Durata predefinita
+                  {t('channelEditor.defaultDuration')}
                 </Button>
                 <Button
                   size="sm"
@@ -396,7 +393,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                     setSelected(new Set());
                   }}
                 >
-                  Togli dal canale
+                  {t('channelEditor.removeFromChannel')}
                 </Button>
                 <Button
                   size="sm"
@@ -404,31 +401,30 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                   className="ml-auto"
                   onClick={() => setSelected(new Set())}
                 >
-                  Annulla selezione
+                  {t('list.clearSelection')}
                 </Button>
                 <Button
                   size="sm"
                   variant="link"
                   onClick={() => setSelected(new Set(items.map((i) => i.key)))}
                 >
-                  Seleziona tutte
+                  {t('channelEditor.selectAll')}
                 </Button>
               </div>
             )}
             {items.length === 0 ? (
               <EmptyState
                 icon={Plus}
-                title="Il canale è vuoto"
+                title={t('channelEditor.empty')}
                 action={
                   canEdit && (
                     <Button icon={Plus} onClick={() => setPickerOpen(true)}>
-                      Aggiungi slide
+                      {t('channelEditor.addSlides')}
                     </Button>
                   )
                 }
               >
-                Aggiungi le slide da mostrare, in ordine. Puoi aggiungere in un colpo tutte quelle
-                con un tag.
+                {t('channelEditor.emptyHint')}
               </EmptyState>
             ) : (
               <ChannelItemsList
@@ -443,7 +439,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
             {items.length > 0 && (
               <div className="flex flex-wrap justify-between gap-2 border-t border-border bg-gray-100 px-4 py-2 text-sm">
                 <span>
-                  {activeCount} slide attive su {items.length}
+                  {t('channelEditor.activeCount', { count: activeCount, total: items.length })}
                 </span>
                 <span>{cycleLabel(meta.layout, meta.layoutOptions, items, activeCount)}</span>
                 {canEdit && (
@@ -453,7 +449,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                     className="p-0"
                     onClick={() => changeItems(items.map((i) => ({ ...i, durationMs: null })))}
                   >
-                    Ripristina durate predefinite
+                    {t('channelEditor.restoreDefaults')}
                   </Button>
                 )}
               </div>
@@ -464,27 +460,29 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
         <div className="min-w-0">
           <Card>
             <CardHeader
-              title="Anteprima"
+              title={t('common.preview')}
               actions={
                 <div className="flex items-center gap-1">
                   <IconButton
                     icon={SkipBack}
-                    label="Slide precedente"
+                    label={t('channelEditor.previousSlide')}
                     onClick={() => controls.current?.prev()}
                   />
                   <IconButton
                     icon={playing ? Pause : Play}
-                    label={playing ? 'Pausa' : 'Riproduci'}
+                    label={playing ? t('channelEditor.pause') : t('channelEditor.play')}
                     onClick={() => setPlaying((p) => !p)}
                   />
                   <IconButton
                     icon={SkipForward}
-                    label="Slide successiva"
+                    label={t('channelEditor.nextSlide')}
                     onClick={() => controls.current?.next()}
                   />
                   <IconButton
                     icon={portrait ? Monitor : Smartphone}
-                    label={portrait ? 'Orizzontale' : 'Verticale'}
+                    label={
+                      portrait ? t('orientations.landscapeShort') : t('orientations.portraitShort')
+                    }
                     onClick={() => setPortrait((p) => !p)}
                   />
                 </div>
@@ -513,22 +511,20 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                   </RenderEnvProvider>
                 ) : (
                   <div className="flex h-full items-center justify-center text-5xl text-gray-500">
-                    Nessuna slide attiva
+                    {t('channelEditor.noActiveSlides')}
                   </div>
                 )}
               </ScaledStage>
-              <p className="mt-2 text-xs text-gray-500">
-                L’anteprima mostra le modifiche non ancora salvate.
-              </p>
+              <p className="mt-2 text-xs text-gray-500">{t('channelEditor.previewNote')}</p>
             </CardBody>
           </Card>
 
           <Card>
-            <CardHeader title="Impostazioni" />
+            <CardHeader title={t('nav.settings')} />
             <CardBody>
               <fieldset disabled={!canEdit}>
                 <div className="grid gap-x-4 sm:grid-cols-2">
-                  <Field label="Nome" required error={errors.name}>
+                  <Field label={t('fields.name')} required error={errors.name}>
                     {(a) => (
                       <Input
                         {...a}
@@ -537,7 +533,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                       />
                     )}
                   </Field>
-                  <Field label="Slug" required error={errors.slug}>
+                  <Field label={t('fields.slug')} required error={errors.slug}>
                     {(a) => (
                       <Input
                         {...a}
@@ -548,7 +544,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                     )}
                   </Field>
                 </div>
-                <Field label="Descrizione">
+                <Field label={t('fields.description')}>
                   {(a) => (
                     <Textarea
                       {...a}
@@ -559,7 +555,7 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                   )}
                 </Field>
                 <div className="grid gap-x-4 sm:grid-cols-2">
-                  <Field label="Visualizzazione">
+                  <Field label={t('channelEditor.display')}>
                     {(a) => (
                       <Select
                         {...a}
@@ -571,13 +567,13 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
                       >
                         {CHANNEL_LAYOUTS.map((l) => (
                           <option key={l} value={l}>
-                            {CHANNEL_LAYOUT_LABELS[l]}
+                            {t(`layouts.${l}`)}
                           </option>
                         ))}
                       </Select>
                     )}
                   </Field>
-                  <Field label="Sfondo">
+                  <Field label={t('widgetFields.background')}>
                     {(a) => (
                       <div>
                         <input
@@ -602,12 +598,10 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
           </Card>
 
           <Card>
-            <CardHeader title="Schermi che usano il canale" />
+            <CardHeader title={t('channelEditor.screensUsing')} />
             <CardBody>
               {channel.screens.length === 0 ? (
-                <p className="text-sm text-gray-500">
-                  Nessuno schermo ha questo canale come predefinito.
-                </p>
+                <p className="text-sm text-gray-500">{t('channelEditor.noScreens')}</p>
               ) : (
                 <ul className="space-y-1 text-sm">
                   {channel.screens.map((s) => (
@@ -633,20 +627,20 @@ function ChannelEditor({ channel }: { channel: ChannelDetailDto }) {
       <Modal
         open={blocker.state === 'blocked'}
         onClose={() => blocker.reset?.()}
-        title="Modifiche non salvate"
+        title={t('channelEditor.unsavedTitle')}
         size="sm"
         footer={
           <>
             <Button variant="secondary" onClick={() => blocker.reset?.()}>
-              Resta qui
+              {t('channelEditor.stay')}
             </Button>
             <Button variant="danger" onClick={() => blocker.proceed?.()}>
-              Esci senza salvare
+              {t('channelEditor.leaveWithoutSaving')}
             </Button>
           </>
         }
       >
-        Il canale ha modifiche non salvate. Vuoi uscire comunque?
+        {t('channelEditor.unsavedMessage')}
       </Modal>
     </>
   );
@@ -659,25 +653,21 @@ function cycleLabel(
   items: EditorItem[],
   activeCount: number,
 ): ReactNode {
-  if (layout === 'scroll') return 'Scorrimento continuo: la durata dipende dalla velocità';
+  if (layout === 'scroll') return t('channelEditor.cycleScroll');
   if (layout === 'grid') {
     const o = options as GridOptions;
     const cells = o.columns * o.rows;
-    if (activeCount <= cells) return `Tutte le slide visibili insieme (${cells} celle)`;
-    if (o.overflow === 'rotate-cells')
-      return `${cells} celle che ruotano con le durate delle slide`;
+    if (activeCount <= cells) return t('channelEditor.cycleAllVisible', { cells });
+    if (o.overflow === 'rotate-cells') return t('channelEditor.cycleRotateCells', { cells });
     const pages = Math.ceil(activeCount / cells);
-    return (
-      <>
-        {pages} pagine, un giro:{' '}
+    return tNode('channelEditor.cyclePages', {
+      count: pages,
+      duration: (
         <strong className="text-gray-800">{formatDuration(pages * o.pageDurationMs)}</strong>
-      </>
-    );
+      ),
+    });
   }
-  return (
-    <>
-      Durata di un giro:{' '}
-      <strong className="text-gray-800">{formatDuration(totalDuration(items))}</strong>
-    </>
-  );
+  return tNode('channelEditor.cycleDuration', {
+    duration: <strong className="text-gray-800">{formatDuration(totalDuration(items))}</strong>,
+  });
 }

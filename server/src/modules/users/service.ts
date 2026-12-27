@@ -15,6 +15,7 @@ export function toUserDto(u: UserRow): UserDto {
     email: u.email,
     name: u.name,
     role: u.role,
+    language: u.language,
     isActive: u.isActive,
     mustChangePassword: u.mustChangePassword,
     lastLoginAt: u.lastLoginAt,
@@ -69,7 +70,7 @@ export function userIdsForFilter(db: Db, filter: Record<string, string>, limit: 
 
 export function getUser(db: Db, id: number): UserRow {
   const user = db.select().from(users).where(eq(users.id, id)).get();
-  if (!user) throw new AppError('NOT_FOUND', 'Utente non trovato');
+  if (!user) throw new AppError('NOT_FOUND', 'errors.users.notFound');
   return user;
 }
 
@@ -88,8 +89,8 @@ export function withEmailConflict<T>(fn: () => T): T {
     return fn();
   } catch (err) {
     if (isUniqueViolation(err)) {
-      throw new AppError('CONFLICT', 'Esiste già un utente con questa email', {
-        email: ['Email già in uso'],
+      throw new AppError('CONFLICT', 'errors.users.emailExists', {
+        email: ['errors.users.emailInUse'],
       });
     }
     throw err;

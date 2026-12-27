@@ -57,6 +57,8 @@ The last 500 calls per counter are kept.
 
 A standalone page (`call.html` entry, like the player), designed for phones:
 
+The page uses the screens' language (global setting).
+
 1. on first open it asks for the **label** (e.g. "Desk 2", at most 40 characters), saved on the
    device (`localStorage`); it can be changed at any time;
 2. then it shows only the current number, the **big "Call next" button** (with the number that

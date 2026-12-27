@@ -43,20 +43,20 @@ This folder contains the functional and technical specifications of **LookAtMe-D
 
 ## Conventions
 
-- Specifications, code, identifiers, table and field names in English. The user interface is in Italian (see decision 6).
+- Specifications, code, identifiers, table and field names, logs in English. The user interface is translated (see decision 6).
 - Decisions still open are marked with **❓ To be decided**.
 - Features deferred to later phases are marked with **⏭ Phase 2**.
 
 ## Decisions taken
 
-| #   | Topic         | Decision                                                                                                                                        |
-| --- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Language      | **TypeScript** on server, client and `shared/`.                                                                                                 |
-| 2   | Shared code   | **`shared/`** workspace for zod schemas, types and pure logic (e.g. the scheduling algorithm). It is a library, not a third application module. |
-| 3   | Icons         | **Lucide** (`lucide-react`).                                                                                                                    |
-| 4   | Screen access | **URL with a secret key** (`/play/<public_key>`), regenerable by an admin. No code-based pairing.                                               |
-| 5   | Time zone     | **Single and global**, in the settings (`settings.timezone`); applies to all screens.                                                           |
-| 6   | UI language   | **Italian only**, for dashboard, player and API error messages. No i18n library. Dates and numbers formatted with the `it-IT` locale.           |
+| #   | Topic         | Decision                                                                                                                                                                                                                                                                                                                                            |
+| --- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Language      | **TypeScript** on server, client and `shared/`.                                                                                                                                                                                                                                                                                                     |
+| 2   | Shared code   | **`shared/`** workspace for zod schemas, types and pure logic (e.g. the scheduling algorithm). It is a library, not a third application module.                                                                                                                                                                                                     |
+| 3   | Icons         | **Lucide** (`lucide-react`).                                                                                                                                                                                                                                                                                                                        |
+| 4   | Screen access | **URL with a secret key** (`/play/<public_key>`), regenerable by an admin. No code-based pairing.                                                                                                                                                                                                                                                   |
+| 5   | Time zone     | **Single and global**, in the settings (`settings.timezone`); applies to all screens.                                                                                                                                                                                                                                                               |
+| 6   | UI language   | **English** (default and fallback) and **Italian**. Each user chooses their language in the profile; players and operator pages use the global "screen language" setting. One JSON dictionary per language in `shared/src/i18n/locales/`, used by server and client. Logs are always in English. See [01](01-architecture.md#internationalization). |
 
 ## Open decisions
 

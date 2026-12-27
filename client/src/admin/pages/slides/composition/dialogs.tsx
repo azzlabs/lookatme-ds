@@ -12,6 +12,7 @@ import { Modal } from '../../../../ui/Modal.js';
 import { Spinner } from '../../../../ui/Spinner.js';
 import { SlideThumb } from '../slideUi.js';
 import { GRID_PRESETS, gridCells, presetCells, type Rect } from './model.js';
+import { t } from '../../../../lib/i18n.js';
 
 // ── Context menu ────────────────────────────────────────────────────────────
 
@@ -190,12 +191,12 @@ export function GridToolModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Dividi in una griglia"
+      title={t('composition.gridTitle')}
       size="lg"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button
             onClick={() => {
@@ -203,22 +204,19 @@ export function GridToolModal({
               onClose();
             }}
           >
-            Crea {cells.length} segnaposto
+            {t('composition.createPlaceholders', { count: cells.length })}
           </Button>
         </>
       }
     >
-      <p className="mb-3 text-sm text-gray-600">
-        Divide {areaLabel} in riquadri segnaposto: poi con il tasto destro "Sostituisci con…"
-        diventano immagini, widget, pagine web o altro. Sono normali livelli liberi.
-      </p>
+      <p className="mb-3 text-sm text-gray-600">{t('composition.gridHelp', { area: areaLabel })}</p>
       <div className="mb-4 flex flex-wrap gap-2">
         <Button
           size="sm"
           variant={preset === null ? 'primary' : 'light'}
           onClick={() => setPreset(null)}
         >
-          Colonne × righe
+          {t('composition.colsRows')}
         </Button>
         {GRID_PRESETS.map((p) => (
           <Button
@@ -233,15 +231,15 @@ export function GridToolModal({
       </div>
       <div className="grid gap-6 md:grid-cols-[1fr_auto]">
         <div className="grid grid-cols-2 gap-x-4">
-          {preset === null && num('Colonne', cols, setCols, 1, 12)}
-          {preset === null && num('Righe', rows, setRows, 1, 12)}
-          {num('Spazio tra i riquadri (px)', gap, setGap, 0, 500)}
-          {num('Margine esterno (px)', margin, setMargin, 0, 500)}
+          {preset === null && num(t('layoutOptions.columns'), cols, setCols, 1, 12)}
+          {preset === null && num(t('layoutOptions.rows'), rows, setRows, 1, 12)}
+          {num(t('composition.cellGap'), gap, setGap, 0, 500)}
+          {num(t('layoutOptions.padding'), margin, setMargin, 0, 500)}
         </div>
         <div
           className="relative rounded border border-border bg-gray-800"
           style={{ width: area.w * scale, height: area.h * scale }}
-          aria-label="Anteprima della griglia"
+          aria-label={t('composition.gridPreview')}
         >
           {cells.map((c, i) => (
             <div
@@ -295,10 +293,10 @@ export function SlidePickModal({
   const pages = Math.max(1, Math.ceil((query.data?.total ?? 0) / PICK_PAGE_SIZE));
 
   return (
-    <Modal open={open} onClose={onClose} title="Includi una slide" size="lg">
+    <Modal open={open} onClose={onClose} title={t('composition.includeSlide')} size="lg">
       <Input
         type="search"
-        placeholder="Cerca per nome o tag"
+        placeholder={t('slidePicker.search')}
         value={q}
         onChange={(e) => {
           setQ(e.target.value);
@@ -306,7 +304,7 @@ export function SlidePickModal({
         }}
         onKeyDown={(e) => e.stopPropagation()}
         className="mb-3"
-        aria-label="Cerca slide"
+        aria-label={t('composition.searchSlides')}
       />
       {query.isPending ? (
         <div className="flex justify-center py-10">
@@ -315,7 +313,7 @@ export function SlidePickModal({
       ) : query.isError ? (
         <Alert tone="danger">{errorMessage(query.error)}</Alert>
       ) : !query.data?.items.length ? (
-        <p className="py-6 text-center text-sm text-gray-500">Nessuna slide trovata.</p>
+        <p className="py-6 text-center text-sm text-gray-500">{t('composition.noSlidesFound')}</p>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {query.data.items.map((s) => {
@@ -325,11 +323,7 @@ export function SlidePickModal({
                 <button
                   type="button"
                   disabled={blocked}
-                  title={
-                    blocked
-                      ? 'Creerebbe un ciclo: questa slide include già la composizione'
-                      : s.name
-                  }
+                  title={blocked ? t('composition.wouldCycle') : s.name}
                   onClick={() => {
                     onPick(s);
                     onClose();
@@ -352,7 +346,7 @@ export function SlidePickModal({
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
           >
-            Precedenti
+            {t('composition.previousPage')}
           </Button>
           <span>
             {page} / {pages}
@@ -363,7 +357,7 @@ export function SlidePickModal({
             disabled={page >= pages}
             onClick={() => setPage((p) => p + 1)}
           >
-            Successive
+            {t('composition.nextPage')}
           </Button>
         </div>
       )}

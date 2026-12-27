@@ -15,7 +15,7 @@ import { z } from 'zod';
 import type { AppContext } from '../../context.js';
 import { slideTags, tags } from '../../db/schema.js';
 import { audit } from '../../lib/audit.js';
-import { currentUser, requireRole } from '../../lib/auth.js';
+import { currentUser, requestT, requireRole } from '../../lib/auth.js';
 import { isUniqueViolation } from '../../lib/dbErrors.js';
 import { AppError } from '../../lib/errors.js';
 import { escapeLike, listResponse, orderBy, pageOffset, resolveSelection } from '../../lib/list.js';
@@ -43,9 +43,7 @@ function whereFor(q: TagsListQuery): SQL | undefined {
 }
 
 function conflict(name: string): AppError {
-  return new AppError('CONFLICT', `Esiste già un tag "${name}". Per riunirli usa "Unisci".`, {
-    name: ['Nome già in uso'],
-  });
+  return new AppError('CONFLICT', 'errors.tags.exists', { name: ['errors.nameInUse'] }, { name });
 }
 
 export function tagsRoutes(app: FastifyInstance, ctx: AppContext): void {
@@ -191,6 +189,7 @@ export function tagsRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.post('/api/tags/bulk', editor, async (request): Promise<BulkResult> => {
     const me = currentUser(request);
+    const t = requestT(request);
     const { selection, action } = tagsBulkSchema.parse(request.body);
     const ids = resolveSelection(selection, (filter, limit) => {
       const q = tagsListQuerySchema.parse(filter);
@@ -211,7 +210,7 @@ export function tagsRoutes(app: FastifyInstance, ctx: AppContext): void {
       for (const id of ids) {
         if (action.type === 'merge') {
           if (id === action.intoTagId) {
-            skipped.push({ id, reason: 'È il tag di destinazione' });
+            skipped.push({ id, reason: t('errors.tags.isTarget') });
             continue;
           }
           for (const s of mergeTag(tx, id, action.intoTagId)) touched.add(s);

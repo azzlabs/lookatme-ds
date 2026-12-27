@@ -1,5 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  LANGUAGE_NAMES,
+  LANGUAGES,
   listTimeZones,
   settingsSchema,
   type SettingsDto,
@@ -11,6 +13,7 @@ import { useForm } from 'react-hook-form';
 import { apiFetch } from '../../lib/api.js';
 import { useSettings } from '../../lib/auth.js';
 import { applyServerErrors } from '../../lib/forms.js';
+import { t } from '../../lib/i18n.js';
 import { Button } from '../../ui/Button.js';
 import { Card, CardBody, CardHeader } from '../../ui/Card.js';
 import { Alert, PageHeading } from '../../ui/Feedback.js';
@@ -22,9 +25,9 @@ export function SettingsPage() {
   const settings = useSettings();
   return (
     <>
-      <PageHeading title="Impostazioni" />
+      <PageHeading title={t('settings.title')} />
       <Card className="max-w-2xl">
-        <CardHeader title="Generali" />
+        <CardHeader title={t('settings.general')} />
         <CardBody>
           {settings.data ? <SettingsForm initial={settings.data} /> : <Spinner />}
         </CardBody>
@@ -47,10 +50,10 @@ function SettingsForm({ initial }: { initial: SettingsDto }) {
     onSuccess: (saved) => {
       qc.setQueryData(['settings'], saved);
       form.reset(saved);
-      toast.success('Impostazioni salvate');
+      toast.success(t('settings.saved'));
     },
     onError: (err) => {
-      const msg = applyServerErrors(err, form.setError, ['siteName', 'timezone']);
+      const msg = applyServerErrors(err, form.setError, ['siteName', 'timezone', 'screenLanguage']);
       if (msg) form.setError('root', { message: msg });
     },
   });
@@ -60,18 +63,18 @@ function SettingsForm({ initial }: { initial: SettingsDto }) {
     <form onSubmit={form.handleSubmit((v) => mutation.mutate(v))} noValidate>
       {errors.root?.message && <Alert tone="danger">{errors.root.message}</Alert>}
       <Field
-        label="Nome dell'installazione"
+        label={t('settings.siteName')}
         required
         error={errors.siteName?.message}
-        hint="Mostrato nella barra laterale."
+        hint={t('settings.siteNameHint')}
       >
         {(a) => <Input {...a} {...form.register('siteName')} />}
       </Field>
       <Field
-        label="Fuso orario"
+        label={t('settings.timezone')}
         required
         error={errors.timezone?.message}
-        hint="Unico per tutti gli schermi: orari e date della programmazione si interpretano in questo fuso."
+        hint={t('settings.timezoneHint')}
       >
         {(a) => (
           <Select {...a} {...form.register('timezone')}>
@@ -83,8 +86,24 @@ function SettingsForm({ initial }: { initial: SettingsDto }) {
           </Select>
         )}
       </Field>
+      <Field
+        label={t('settings.screenLanguage')}
+        required
+        error={errors.screenLanguage?.message}
+        hint={t('settings.screenLanguageHint')}
+      >
+        {(a) => (
+          <Select {...a} {...form.register('screenLanguage')}>
+            {LANGUAGES.map((l) => (
+              <option key={l} value={l}>
+                {LANGUAGE_NAMES[l]}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
       <Button type="submit" variant="info" loading={mutation.isPending} disabled={!isDirty}>
-        Salva
+        {t('common.save')}
       </Button>
     </form>
   );

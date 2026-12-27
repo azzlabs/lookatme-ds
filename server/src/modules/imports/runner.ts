@@ -3,11 +3,13 @@ import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  DEFAULT_LANGUAGE,
   FINISHED_IMPORT_STATUSES,
   formatSlideName,
-  IMPORT_STATUS_LABELS,
+  LOCALES,
   parsePageRanges,
   stripExtension,
+  TranslatableError,
   type ImportErrorItem,
   type ImportStatus,
 } from '@lookatme/shared';
@@ -18,6 +20,7 @@ import type { Config } from '../../config.js';
 import type { Db } from '../../db/index.js';
 import { channels, imports, tags } from '../../db/schema.js';
 import { addSlidesToChannel, insertSlideAt } from '../channels/service.js';
+import { AppError } from '../../lib/errors.js';
 import { detectMediaType, removeQuietly } from '../../lib/files.js';
 import { getTimezone } from '../../lib/settings.js';
 import type { AdminHub } from '../../realtime/adminHub.js';
@@ -40,7 +43,15 @@ interface RunnerDeps {
 }
 
 /** Error that makes the whole import fail (not the single item). */
-class FatalImportError extends Error {}
+class FatalImportError extends TranslatableError {}
+
+/** Error as stored in `imports.errors`: a translation key with parameters when possible. */
+function storedError(err: unknown): Pick<ImportErrorItem, 'message' | 'params'> {
+  if (err instanceof AppError || err instanceof TranslatableError) {
+    return err.params ? { message: err.key, params: err.params } : { message: err.key };
+  }
+  return { message: err instanceof Error ? err.message : String(err) };
+}
 
 /**
  * Import queue: one at a time, item by item.
@@ -92,7 +103,7 @@ export class ImportRunner {
         try {
           await this.process(id);
         } catch (err) {
-          this.deps.log.error({ err, importId: id }, 'Importazione fallita');
+          this.deps.log.error({ err, importId: id }, 'Import failed');
         }
       }
     })().finally(() => {
@@ -133,10 +144,7 @@ export class ImportRunner {
       else if (row.failedItems === 0) status = 'completed';
       else status = row.processedItems > 0 ? 'completed_with_errors' : 'failed';
     } catch (err) {
-      errors.push({
-        item: row.name,
-        message: err instanceof Error ? err.message : String(err),
-      });
+      errors.push({ item: row.name, ...storedError(err) });
       status = 'failed';
     }
 
@@ -156,14 +164,19 @@ export class ImportRunner {
     if (row.options.channelId) realtime.dataChanged('channels', [row.options.channelId]);
     const level =
       row.status === 'completed' ? 'success' : row.status === 'failed' ? 'danger' : 'warning';
-    const detail =
-      row.status === 'cancelled' || row.status === 'failed'
-        ? IMPORT_STATUS_LABELS[row.status].toLowerCase()
-        : `${row.processedItems} slide create${row.failedItems ? `, ${row.failedItems} errori` : ''}`;
+    const params = { name: row.name, count: row.processedItems, errors: row.failedItems };
+    const key =
+      row.status === 'cancelled'
+        ? 'notifications.importCancelled'
+        : row.status === 'failed'
+          ? 'notifications.importFailed'
+          : row.failedItems
+            ? 'notifications.importCompletedWithErrors'
+            : 'notifications.importCompleted';
     realtime.broadcast({
       type: 'notification',
       level,
-      message: `Importazione "${row.name}": ${detail}`,
+      message: { key, params },
       link: `/admin/imports/${row.id}`,
     });
   }
@@ -181,9 +194,10 @@ export class ImportRunner {
   }
 
   private dateLabel(): string {
-    return new Intl.DateTimeFormat('it-IT', { timeZone: getTimezone(this.deps.db) }).format(
-      Date.now(),
-    );
+    // dd/mm/yyyy in every supported language.
+    return new Intl.DateTimeFormat(LOCALES[DEFAULT_LANGUAGE], {
+      timeZone: getTimezone(this.deps.db),
+    }).format(Date.now());
   }
 
   /** Creates media + slide for a file; updates the counters. */
@@ -196,12 +210,12 @@ export class ImportRunner {
     extra: { page?: number } = {},
   ): Promise<void> {
     const { db, config } = this.deps;
-    const label = extra.page ? `Pagina ${extra.page}` : originalName;
+    const label = extra.page ? { item: '', page: extra.page } : { item: originalName };
     try {
       const type = await detectMediaType(file);
       if (type?.kind !== 'image') {
         await removeQuietly(file);
-        throw new Error("Il file non è un'immagine supportata");
+        throw new TranslatableError('imports.errors.notAnImage');
       }
       const { row: m } = await ingestFile(db, config, file, originalName, {
         userId: row.createdBy,
@@ -239,7 +253,7 @@ export class ImportRunner {
       const updated = getImport(db, row.id);
       this.emit(this.update(row.id, { processedItems: updated.processedItems + 1 }));
     } catch (err) {
-      errors.push({ item: label, message: err instanceof Error ? err.message : String(err) });
+      errors.push({ ...label, ...storedError(err) });
       const updated = getImport(db, row.id);
       this.emit(this.update(row.id, { failedItems: updated.failedItems + 1, errors }));
     }
@@ -254,7 +268,7 @@ export class ImportRunner {
       const stored = files[i]!;
       const file = path.join(dir, stored);
       if (!existsSync(file)) {
-        errors.push({ item: originalNameOf(stored), message: 'File non trovato' });
+        errors.push({ item: originalNameOf(stored), message: 'imports.errors.fileNotFound' });
         const updated = getImport(this.deps.db, row.id);
         this.emit(this.update(row.id, { failedItems: updated.failedItems + 1, errors }));
         continue;
@@ -267,7 +281,7 @@ export class ImportRunner {
     const { config } = this.deps;
     const dir = importDir(config, row.id);
     const [pdfName] = existsSync(dir) ? await readdir(dir) : [];
-    if (!pdfName) throw new FatalImportError('File PDF non trovato');
+    if (!pdfName) throw new FatalImportError('imports.errors.pdfNotFound');
     const pdfOpts = row.options.pdf ?? {
       pages: '',
       targetWidth: 1920,
@@ -280,16 +294,12 @@ export class ImportRunner {
     try {
       const numPages = await renderer.open(path.join(dir, pdfName));
       if (numPages > config.importMaxPdfPages) {
-        throw new FatalImportError(
-          `Il PDF ha ${numPages} pagine: il massimo consentito è ${config.importMaxPdfPages}`,
-        );
+        throw new FatalImportError('imports.errors.tooManyPages', {
+          count: numPages,
+          max: config.importMaxPdfPages,
+        });
       }
-      let pages: number[];
-      try {
-        pages = parsePageRanges(pdfOpts.pages, numPages);
-      } catch (err) {
-        throw new FatalImportError((err as Error).message);
-      }
+      const pages = parsePageRanges(pdfOpts.pages, numPages);
       row = this.update(row.id, { totalItems: pages.length });
       this.emit(row);
 
@@ -307,7 +317,7 @@ export class ImportRunner {
           await sharp(png).webp({ quality: 90 }).toFile(tmp);
         } catch (err) {
           await removeQuietly(tmp);
-          errors.push({ item: `Pagina ${page}`, message: (err as Error).message });
+          errors.push({ item: '', page, ...storedError(err) });
           const updated = getImport(this.deps.db, row.id);
           this.emit(this.update(row.id, { failedItems: updated.failedItems + 1, errors }));
           continue;

@@ -129,7 +129,7 @@ export class TestClient {
 
   async login(email: string, password = TEST_PASSWORD, remember = false) {
     const res = await this.post('/api/auth/login', { email, password, remember });
-    if (res.statusCode !== 200) throw new Error(`Login fallito: ${res.statusCode} ${res.body}`);
+    if (res.statusCode !== 200) throw new Error(`Login failed: ${res.statusCode} ${res.body}`);
     return res;
   }
 }

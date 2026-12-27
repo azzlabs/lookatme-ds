@@ -1,5 +1,4 @@
 import {
-  SLIDE_TYPE_LABELS,
   SLIDE_TYPES,
   type ListResponse,
   type SlideDto,
@@ -17,6 +16,7 @@ import { Alert, EmptyState } from '../../../ui/Feedback.js';
 import { Modal } from '../../../ui/Modal.js';
 import { Spinner } from '../../../ui/Spinner.js';
 import { SlideThumb } from '../slides/slideUi.js';
+import { t } from '../../../lib/i18n.js';
 
 const MAX_ADD = 2000;
 
@@ -105,7 +105,7 @@ export function SlidePickerModal({
       open={open}
       onClose={close}
       size="lg"
-      title="Aggiungi slide al canale"
+      title={t('slidePicker.title')}
       footer={
         <>
           {(q || types.length > 0 || tags.length > 0) && total > 0 && (
@@ -119,7 +119,7 @@ export function SlidePickerModal({
             </Button>
           )}
           <Button variant="secondary" onClick={close}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button
             disabled={!picked.size}
@@ -141,11 +141,11 @@ export function SlidePickerModal({
             setQ(v);
             resetPage();
           }}
-          placeholder="Cerca per nome o tag"
+          placeholder={t('slidePicker.search')}
         />
         <FilterMenu
-          label="Tipo"
-          options={SLIDE_TYPES.map((t) => ({ value: t, label: SLIDE_TYPE_LABELS[t] }))}
+          label={t('fields.type')}
+          options={SLIDE_TYPES.map((type) => ({ value: type, label: t(`slideTypes.${type}`) }))}
           values={types}
           onChange={(v) => {
             setTypes(v);
@@ -153,7 +153,7 @@ export function SlidePickerModal({
           }}
         />
         <FilterMenu
-          label="Tag"
+          label={t('fields.tag')}
           options={(tagList.data?.items ?? []).map((t) => ({
             value: String(t.id),
             label: `${t.name} (${t.slideCount})`,
@@ -170,7 +170,7 @@ export function SlidePickerModal({
           <Spinner />
         </div>
       ) : items.length === 0 ? (
-        <EmptyState icon={Layers} title="Nessuna slide trovata" />
+        <EmptyState icon={Layers} title={t('slidePicker.noneFound')} />
       ) : (
         <ul
           className={cn(

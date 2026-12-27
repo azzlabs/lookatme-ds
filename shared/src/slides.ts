@@ -3,29 +3,15 @@ import { boolParam, bulkSelectionSchema, csvParam, dateParam, listQuerySchema } 
 import type { RenderMediaDto } from './media.js';
 import { colorSchema, tagRefsSchema, type TagDto } from './tags.js';
 import { sanitizeHtml } from './html.js';
+import { LOCALES, type Language } from './i18n/index.js';
 import { WIDGET_IDS, widgetConfigSchema } from './widgets.js';
 
 /** Slide types (see specs/08-slides.md). */
 export const SLIDE_TYPES = ['image', 'video', 'frame', 'widget', 'composition'] as const;
 export type SlideType = (typeof SLIDE_TYPES)[number];
 
-export const SLIDE_TYPE_LABELS: Record<SlideType, string> = {
-  image: 'Immagine',
-  video: 'Video',
-  frame: 'Pagina web',
-  widget: 'Widget',
-  composition: 'Composizione',
-};
-
 export const FITS = ['cover', 'contain', 'fill', 'none'] as const;
 export type Fit = (typeof FITS)[number];
-
-export const FIT_LABELS: Record<Fit, string> = {
-  cover: 'Riempi (ritaglia)',
-  contain: 'Adatta (bande)',
-  fill: 'Deforma',
-  none: 'Dimensione originale',
-};
 
 export const MIN_DURATION_MS = 1000;
 export const MAX_DURATION_MS = 24 * 3600_000;
@@ -34,24 +20,24 @@ export const DEFAULT_DURATION_MS = 10_000;
 export const durationMsSchema = z
   .number()
   .int()
-  .min(MIN_DURATION_MS, 'Durata minima 1 secondo')
-  .max(MAX_DURATION_MS, 'Durata massima 24 ore');
+  .min(MIN_DURATION_MS, 'validation.minDuration')
+  .max(MAX_DURATION_MS, 'validation.maxDuration');
 
 const positionSchema = z
   .string()
   .trim()
   .max(40)
-  .regex(/^[a-z0-9% .-]*$/i, 'Posizione non valida');
+  .regex(/^[a-z0-9% .-]*$/i, 'validation.invalidPosition');
 
 export const imageConfigSchema = z.object({
-  mediaId: z.number().int().positive("Scegli un'immagine"),
+  mediaId: z.number().int().positive('validation.chooseImage'),
   fit: z.enum(FITS).default('cover'),
   position: positionSchema.default('center'),
   background: colorSchema.default('#000000'),
 });
 
 export const videoConfigSchema = z.object({
-  mediaId: z.number().int().positive('Scegli un video'),
+  mediaId: z.number().int().positive('validation.chooseVideo'),
   fit: z.enum(FITS).default('cover'),
   position: positionSchema.default('center'),
   background: colorSchema.default('#000000'),
@@ -62,9 +48,7 @@ export const videoConfigSchema = z.object({
 });
 
 export const frameConfigSchema = z.object({
-  url: z
-    .url('URL non valido')
-    .refine((u) => /^https?:\/\//i.test(u), 'Sono ammessi solo indirizzi http e https'),
+  url: z.url().refine((u) => /^https?:\/\//i.test(u), 'validation.httpOnly'),
   refreshIntervalSec: z.number().int().min(0).max(86_400).default(0),
   zoom: z.number().min(0.25).max(4).default(1),
   transparent: z.boolean().default(false),
@@ -82,14 +66,16 @@ export const COMPOSITION_MAX_LAYERS = 100;
 /** Maximum levels of slides included one inside the other. */
 export const COMPOSITION_MAX_DEPTH = 3;
 
-const colorOrTransparent = z.string().regex(/^(#[0-9a-fA-F]{6}|transparent)$/, 'Colore non valido');
+const colorOrTransparent = z
+  .string()
+  .regex(/^(#[0-9a-fA-F]{6}|transparent)$/, 'validation.invalidColor');
 
 export const TEXT_FONTS = ['Nunito', 'system-ui', 'Georgia', 'monospace'] as const;
 
 export const textContentSchema = z.object({
   type: z.literal('text'),
   /** Reduced, sanitized HTML (bold, italic, underline, links, lists). */
-  html: z.string().max(20_000, 'Testo troppo lungo').default('').transform(sanitizeHtml),
+  html: z.string().max(20_000, 'validation.textTooLong').default('').transform(sanitizeHtml),
   fontFamily: z.enum(TEXT_FONTS).default('Nunito'),
   /** px on the reference canvas. */
   fontSize: z.number().min(6).max(1000).default(64),
@@ -137,7 +123,7 @@ export const layerContentSchema = z.discriminatedUnion('type', [
   shapeContentSchema,
   z.object({
     type: z.literal('slide'),
-    slideId: z.number().int().positive('Scegli una slide'),
+    slideId: z.number().int().positive('validation.chooseSlide'),
   }),
 ]);
 export type LayerContent = z.output<typeof layerContentSchema>;
@@ -149,7 +135,7 @@ export const LAYER_TYPES = ['image', 'video', 'widget', 'frame', 'text', 'shape'
 const percent = z.number().min(-1000).max(1000);
 
 export const layerSchema = z.object({
-  id: z.string().regex(/^[A-Za-z0-9_-]{1,32}$/, 'Id del livello non valido'),
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,32}$/, 'validation.invalidLayerId'),
   name: z.string().trim().max(100).default(''),
   x: percent,
   y: percent,
@@ -183,16 +169,17 @@ export const canvasSchema = z.object({
 export const compositionConfigSchema = z
   .object({
     canvas: canvasSchema.prefault({}),
-    layers: z
-      .array(layerSchema)
-      .max(COMPOSITION_MAX_LAYERS, `Al massimo ${COMPOSITION_MAX_LAYERS} livelli`)
-      .default([]),
+    layers: z.array(layerSchema).max(COMPOSITION_MAX_LAYERS).default([]),
   })
   .superRefine((c, ctx) => {
     const seen = new Set<string>();
     c.layers.forEach((l, i) => {
       if (seen.has(l.id)) {
-        ctx.addIssue({ code: 'custom', path: ['layers', i, 'id'], message: 'Id duplicato' });
+        ctx.addIssue({
+          code: 'custom',
+          path: ['layers', i, 'id'],
+          message: 'validation.duplicateId',
+        });
       }
       seen.add(l.id);
     });
@@ -210,11 +197,7 @@ export const slideContentSchema = z.discriminatedUnion('type', [
 export type SlideContent = z.output<typeof slideContentSchema>;
 export type SlideContentInput = z.input<typeof slideContentSchema>;
 
-export const slideNameSchema = z
-  .string()
-  .trim()
-  .min(1, 'Il nome è obbligatorio')
-  .max(200, 'Massimo 200 caratteri');
+export const slideNameSchema = z.string().trim().min(1).max(200);
 
 export const slideInputSchema = z
   .object({
@@ -265,7 +248,7 @@ export interface RenderDataDto {
 /** Numeric id passed as a string (e.g. in the query string). */
 const idString = z
   .string()
-  .regex(/^[1-9]\d*$/, 'Id non valido')
+  .regex(/^[1-9]\d*$/, 'validation.invalidId')
   .transform(Number);
 
 export const SLIDE_SORT_FIELDS = [
@@ -305,7 +288,7 @@ export const slidesBulkActionSchema = z.discriminatedUnion('type', [
     background: colorSchema.optional(),
     position: positionSchema.optional(),
   }),
-  z.object({ type: z.literal('duplicate'), suffix: z.string().max(40).default(' (copia)') }),
+  z.object({ type: z.literal('duplicate'), suffix: z.string().max(40).default(' (copy)') }),
   /** Without `force` slides used in channels are skipped; with `force` they are first removed from the channels. */
   z.object({ type: z.literal('delete'), force: z.boolean().default(false) }),
   z.object({
@@ -326,9 +309,9 @@ export type SlidesBulkInput = z.input<typeof slidesBulkSchema>;
 export type SlidesBulkAction = z.input<typeof slidesBulkActionSchema>;
 
 /** Readable duration in seconds: 10 s, 1 min 30 s. */
-export function formatDuration(ms: number): string {
+export function formatDuration(ms: number, lang: Language): string {
   const totalSec = Math.round(ms / 100) / 10;
-  if (totalSec < 60) return `${totalSec.toLocaleString('it-IT')} s`;
+  if (totalSec < 60) return `${totalSec.toLocaleString(LOCALES[lang])} s`;
   const min = Math.floor(totalSec / 60);
   const sec = Math.round(totalSec - min * 60);
   if (min < 60) return sec ? `${min} min ${sec} s` : `${min} min`;

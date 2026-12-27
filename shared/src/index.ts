@@ -18,3 +18,5 @@ export * from './widgets.js';
 export * from './composition.js';
 export * from './html.js';
 export * from './counters.js';
+export * from './i18n/index.js';
+export * from './i18n/zod.js';

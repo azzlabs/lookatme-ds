@@ -3,7 +3,6 @@ import {
   defaultWidgetConfig,
   frameConfigSchema,
   imageConfigSchema,
-  LAYER_TYPE_LABELS,
   shapeContentSchema,
   slideInputSchema,
   textContentSchema,
@@ -81,6 +80,7 @@ import {
 } from './ops.js';
 import { LayersPanel, Palette } from './panels.js';
 import { PropertiesPanel, type PropertiesActions } from './PropertiesPanel.js';
+import { locale, t } from '../../../../lib/i18n.js';
 
 export interface CompositionEditorProps {
   slideId: number | null;
@@ -295,7 +295,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
         );
         return;
       case 'text':
-        done(textContentSchema.parse({ type: 'text', html: 'Testo' }), null);
+        done(textContentSchema.parse({ type: 'text', html: t('layerTypes.text') }), null);
         return;
       case 'shape':
         done(shapeContentSchema.parse({ type: 'shape' }), 1);
@@ -520,7 +520,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
         ),
         doc.layers,
       );
-      toast.error('Controlla i livelli evidenziati');
+      toast.error(t('composition.checkLayers'));
       return;
     }
     save.mutate(body as SlideInput, {
@@ -530,7 +530,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
         storage.remove(draftKey(props.slideId));
         qc.setQueryData(['slide', detail.id], detail);
         void qc.invalidateQueries({ queryKey: ['slides'] });
-        toast.success(props.slideId ? 'Composizione salvata' : 'Composizione creata');
+        toast.success(props.slideId ? t('composition.saved') : t('composition.created'));
         // Navigation waits for the "saved" state to be applied (no leave warning).
         if (!props.slideId) setCreatedId(detail.id);
       },
@@ -657,84 +657,98 @@ export function CompositionEditor(props: CompositionEditorProps) {
     const one = selectedLayers.length === 1 ? selectedLayers[0]! : null;
     const alignItems: MenuItem[] = (
       [
-        ['left', 'Sinistra'],
-        ['hcenter', 'Centro orizzontale'],
-        ['right', 'Destra'],
-        ['top', 'Alto'],
-        ['vcenter', 'Centro verticale'],
-        ['bottom', 'Basso'],
+        ['left', t('composition.align.left')],
+        ['hcenter', t('composition.align.hcenter')],
+        ['right', t('composition.align.right')],
+        ['top', t('composition.align.top')],
+        ['vcenter', t('composition.align.vcenter')],
+        ['bottom', t('composition.align.bottom')],
       ] as [AlignMode, string][]
     ).map(([mode, label]) => ({ label, onClick: () => doAlign(mode) }));
     return [
       {
-        label: 'Taglia',
+        label: t('composition.menu.cut'),
         shortcut: '⌘X',
         disabled: !has || !canEdit,
         onClick: () => (copy(), removeSelected()),
       },
-      { label: 'Copia', shortcut: '⌘C', disabled: !has, onClick: copy },
-      { label: 'Incolla', shortcut: '⌘V', disabled: !canEdit, onClick: paste },
-      { label: 'Duplica', shortcut: '⌘D', disabled: !has || !canEdit, onClick: duplicate },
+      { label: t('common.copy'), shortcut: '⌘C', disabled: !has, onClick: copy },
+      { label: t('composition.menu.paste'), shortcut: '⌘V', disabled: !canEdit, onClick: paste },
       {
-        label: 'Elimina',
-        shortcut: 'Canc',
+        label: t('common.duplicate'),
+        shortcut: '⌘D',
+        disabled: !has || !canEdit,
+        onClick: duplicate,
+      },
+      {
+        label: t('common.delete'),
+        shortcut: t('composition.menu.delKey'),
         danger: true,
         disabled: !has || !canEdit,
         onClick: removeSelected,
       },
       'separator',
       {
-        label: 'Porta in primo piano',
+        label: t('composition.menu.bringToFront'),
         shortcut: '⇧⌘]',
         disabled: !has || !canEdit,
         onClick: () => doArrange('front'),
       },
       {
-        label: 'Porta avanti',
+        label: t('composition.menu.bringForward'),
         shortcut: '⌘]',
         disabled: !has || !canEdit,
         onClick: () => doArrange('forward'),
       },
       {
-        label: 'Porta indietro',
+        label: t('composition.menu.sendBackward'),
         shortcut: '⌘[',
         disabled: !has || !canEdit,
         onClick: () => doArrange('backward'),
       },
       {
-        label: 'Porta in fondo',
+        label: t('composition.menu.sendToBack'),
         shortcut: '⇧⌘[',
         disabled: !has || !canEdit,
         onClick: () => doArrange('back'),
       },
       'separator',
       {
-        label: selectedLayers.length > 1 ? 'Allinea alla selezione' : 'Allinea alla tela',
+        label:
+          selectedLayers.length > 1
+            ? t('composition.menu.alignToSelection')
+            : t('composition.menu.alignToCanvas'),
         disabled: !has || !canEdit,
         children: alignItems,
       },
       {
-        label: 'Distribuisci',
+        label: t('composition.menu.distribute'),
         disabled: selectedLayers.length < 3 || !canEdit,
         children: [
-          { label: 'Orizzontalmente', onClick: () => doDistribute('x') },
-          { label: 'Verticalmente', onClick: () => doDistribute('y') },
+          { label: t('composition.menu.horizontally'), onClick: () => doDistribute('x') },
+          { label: t('composition.menu.vertically'), onClick: () => doDistribute('y') },
         ],
       },
-      { label: 'Adatta alla tela', disabled: !has || !canEdit, onClick: fitToCanvas },
       {
-        label: 'Sostituisci con…',
+        label: t('composition.menu.fitToCanvas'),
+        disabled: !has || !canEdit,
+        onClick: fitToCanvas,
+      },
+      {
+        label: t('composition.menu.replaceWith'),
         disabled: !one || !canEdit,
         children: (
           ['image', 'video', 'widget', 'frame', 'text', 'shape', 'slide'] as LayerType[]
-        ).map((t) => ({
-          label: LAYER_TYPE_LABELS[t],
-          disabled: one?.content.type === t,
-          onClick: () => one && replaceContent(one.id, t),
+        ).map((type) => ({
+          label: t(`layerTypes.${type}`),
+          disabled: one?.content.type === type,
+          onClick: () => one && replaceContent(one.id, type),
         })),
       },
       {
-        label: selectedLayers.some((l) => !l.locked) ? 'Blocca' : 'Sblocca',
+        label: selectedLayers.some((l) => !l.locked)
+          ? t('composition.menu.lock')
+          : t('composition.menu.unlock'),
         disabled: !has || !canEdit,
         onClick: toggleLock,
       },
@@ -757,7 +771,11 @@ export function CompositionEditor(props: CompositionEditorProps) {
       dashed: true,
     });
     const layers = cells.map((c, i) => ({
-      ...makeLayer({ ...placeholder, fill: 'transparent' }, c, `Riquadro ${i + 1}`),
+      ...makeLayer(
+        { ...placeholder, fill: 'transparent' },
+        c,
+        t('composition.cellName', { n: i + 1 }),
+      ),
     }));
     apply((d) => addLayers(d, layers));
     setSelected(layers.map((l) => l.id));
@@ -782,13 +800,13 @@ export function CompositionEditor(props: CompositionEditorProps) {
             to="/admin/slides"
             className="flex items-center gap-1 rounded-default px-2 py-1.5 text-sm text-gray-600 hover:bg-gray-100"
           >
-            <ArrowLeft className="size-4" aria-hidden /> Slide
+            <ArrowLeft className="size-4" aria-hidden /> {t('nav.slides')}
           </Link>
           <div className="h-6 w-px bg-border" />
           <input
-            aria-label="Nome della composizione"
+            aria-label={t('composition.nameAria')}
             value={name}
-            placeholder="Nome della composizione"
+            placeholder={t('composition.nameAria')}
             onChange={(e) => setName(e.target.value)}
             readOnly={!canEdit}
             className={cn(
@@ -800,25 +818,27 @@ export function CompositionEditor(props: CompositionEditorProps) {
           <div className="h-6 w-px bg-border" />
           <ToolButton
             icon={Undo2}
-            label="Annulla (⌘Z)"
+            label={t('composition.undo')}
             disabled={!history.past.length || !canEdit}
             onClick={() => dispatch({ type: 'undo' })}
           />
           <ToolButton
             icon={Redo2}
-            label="Ripeti (⇧⌘Z)"
+            label={t('composition.redo')}
             disabled={!history.future.length || !canEdit}
             onClick={() => dispatch({ type: 'redo' })}
           />
           <div className="h-6 w-px bg-border" />
-          <ToolButton icon={Minus} label="Riduci (⌘−)" onClick={() => zoomBy(0.8)} />
+          <ToolButton icon={Minus} label={t('composition.zoomOut')} onClick={() => zoomBy(0.8)} />
           <Select
             aria-label="Zoom"
             value={zoomMode === 'fit' ? 'fit' : String(zoomMode)}
             onChange={(e) => setZoomMode(e.target.value === 'fit' ? 'fit' : Number(e.target.value))}
             className="w-40 py-1 text-sm"
           >
-            <option value="fit">Adatta ({Math.round(fitZoom * 100)}%)</option>
+            <option value="fit">
+              {t('composition.zoomFit', { percent: Math.round(fitZoom * 100) })}
+            </option>
             {zoomMode !== 'fit' && !ZOOMS.includes(zoomMode) && (
               <option value={String(zoomMode)}>{Math.round(zoomMode * 100)}%</option>
             )}
@@ -828,17 +848,19 @@ export function CompositionEditor(props: CompositionEditorProps) {
               </option>
             ))}
           </Select>
-          <ToolButton icon={Plus} label="Ingrandisci (⌘+)" onClick={() => zoomBy(1.25)} />
+          <ToolButton icon={Plus} label={t('composition.zoomIn')} onClick={() => zoomBy(1.25)} />
           <div className="h-6 w-px bg-border" />
           <ToolButton
             icon={Grid3x3}
-            label={gridStep ? `Griglia attiva (${gridStep}px)` : 'Mostra la griglia'}
+            label={
+              gridStep ? t('composition.gridOn', { step: gridStep }) : t('composition.showGrid')
+            }
             active={!!gridStep}
             onClick={() => setGridStep((g) => (g ? null : 8))}
           />
           {gridStep && (
             <Select
-              aria-label="Passo della griglia"
+              aria-label={t('composition.gridStep')}
               value={String(gridStep)}
               onChange={(e) => setGridStep(Number(e.target.value))}
               className="w-24 py-1 text-sm"
@@ -852,13 +874,13 @@ export function CompositionEditor(props: CompositionEditorProps) {
           )}
           <ToolButton
             icon={Magnet}
-            label={showGuides ? 'Guide e aggancio attivi' : 'Guide e aggancio disattivati'}
+            label={showGuides ? t('composition.guidesOn') : t('composition.guidesOff')}
             active={showGuides}
             onClick={() => setShowGuides((g) => !g)}
           />
           <div className="flex-1" />
           <Button variant="light" icon={Eye} onClick={() => setPreviewOpen(true)}>
-            Anteprima
+            {t('common.preview')}
           </Button>
           {canEdit && (
             <Button variant="info" icon={Save} split loading={save.isPending} onClick={onSave}>
@@ -870,13 +892,13 @@ export function CompositionEditor(props: CompositionEditorProps) {
         {draft && (
           <div className="flex items-center gap-3 border-b border-warning/40 bg-warning/15 px-4 py-2 text-sm text-gray-800">
             <span className="flex-1">
-              C'è una bozza non salvata del{' '}
-              {new Intl.DateTimeFormat('it-IT', {
-                dateStyle: 'short',
-                timeStyle: 'short',
-                timeZone: timezone,
-              }).format(draft.at)}
-              .
+              {t('composition.draftFound', {
+                date: new Intl.DateTimeFormat(locale(), {
+                  dateStyle: 'short',
+                  timeStyle: 'short',
+                  timeZone: timezone,
+                }).format(draft.at),
+              })}
             </span>
             <Button
               size="sm"
@@ -887,7 +909,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
                 setDraft(null);
               }}
             >
-              Ripristina
+              {t('composition.restore')}
             </Button>
             <Button
               size="sm"
@@ -897,7 +919,7 @@ export function CompositionEditor(props: CompositionEditorProps) {
                 setDraft(null);
               }}
             >
-              Scarta
+              {t('composition.discard')}
             </Button>
           </div>
         )}
@@ -977,10 +999,8 @@ export function CompositionEditor(props: CompositionEditorProps) {
       </div>
 
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-8 text-center lg:hidden">
-        <p className="text-lg font-bold text-gray-700">
-          L'editor di composizione richiede uno schermo più grande
-        </p>
-        <p className="text-sm text-gray-500">Serve una finestra larga almeno 1024 px.</p>
+        <p className="text-lg font-bold text-gray-700">{t('composition.needsLargerScreen')}</p>
+        <p className="text-sm text-gray-500">{t('composition.needs1024')}</p>
       </div>
 
       {menu && <ContextMenu at={menu.at} items={menuItems()} onClose={() => setMenu(null)} />}
@@ -1008,7 +1028,11 @@ export function CompositionEditor(props: CompositionEditorProps) {
         open={gridOpen}
         onClose={() => setGridOpen(false)}
         area={gridArea}
-        areaLabel={gridTarget ? `il livello "${layerName(gridTarget)}"` : 'la tela'}
+        areaLabel={
+          gridTarget
+            ? t('composition.gridAreaLayer', { name: layerName(gridTarget) })
+            : t('composition.gridAreaCanvas')
+        }
         onCreate={createGrid}
       />
       {previewOpen && (
@@ -1023,21 +1047,20 @@ export function CompositionEditor(props: CompositionEditorProps) {
       <Modal
         open={blocker.state === 'blocked'}
         onClose={() => blocker.reset?.()}
-        title="Modifiche non salvate"
+        title={t('channelEditor.unsavedTitle')}
         size="sm"
         footer={
           <>
             <Button variant="secondary" onClick={() => blocker.reset?.()}>
-              Resta qui
+              {t('channelEditor.stay')}
             </Button>
             <Button variant="danger" onClick={() => blocker.proceed?.()}>
-              Esci senza salvare
+              {t('channelEditor.leaveWithoutSaving')}
             </Button>
           </>
         }
       >
-        Hai modifiche non salvate a questa composizione. Una bozza resta salvata in questo browser e
-        ti verrà proposta alla prossima apertura.
+        {t('composition.unsavedMessage')}
       </Modal>
     </RenderEnvProvider>
   );
@@ -1102,7 +1125,7 @@ function PreviewOverlay({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[70] bg-black" role="dialog" aria-label="Anteprima">
+    <div className="fixed inset-0 z-[70] bg-black" role="dialog" aria-label={t('common.preview')}>
       <ScaledStage width={doc.canvas.width} height={doc.canvas.height} className="h-full w-full">
         <SlideRenderer
           slide={{ id: 0, type: 'composition', config }}

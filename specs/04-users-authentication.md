@@ -15,7 +15,7 @@ Permissions are checked **on the server** (Fastify decorator/hook `requireRole('
 ## First run
 
 1. If the `users` table is empty, `GET /api/setup` returns `needsSetup: true`.
-2. The client shows the **Initial setup** page: name, email, password, password confirmation, time zone (one for the whole installation, can be changed later in the settings).
+2. The client shows the **Initial setup** page: language (the interface switches immediately; it becomes the admin's language and the screens' language), name, email, password, password confirmation, time zone (one for the whole installation, can be changed later in the settings).
 3. `POST /api/setup` creates the admin user and the basic settings, then opens the session.
 4. From then on `/api/setup` answers `409`.
 
@@ -49,7 +49,7 @@ Alternatively, for automated installations: the command `npm run user:create -- 
 
 ## Profile (everyone)
 
-- Change name and email.
+- Change name, email and **language** (English or Italian) of the interface and of the API messages.
 - Change password.
 - List of active sessions (device, IP, last use) with "Sign out of this session" and "Sign out of all others".
 

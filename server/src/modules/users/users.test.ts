@@ -133,7 +133,7 @@ describe('azioni bulk', () => {
     });
     expect(res.json()).toEqual({
       affected: 1,
-      skipped: [{ id: adminId, reason: 'Non puoi disattivare il tuo account' }],
+      skipped: [{ id: adminId, reason: "You can't deactivate your own account" }],
     });
   });
 

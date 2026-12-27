@@ -67,7 +67,7 @@ describe('widget', () => {
   });
 
   it('descrive i codici meteo', () => {
-    expect(weatherDescription(0)).toEqual({ label: 'Sereno', icon: 'sun' });
+    expect(weatherDescription(0)).toEqual({ label: 'weather.clear', icon: 'sun' });
     expect(weatherDescription(63).icon).toBe('rain');
     expect(weatherDescription(95).icon).toBe('storm');
   });

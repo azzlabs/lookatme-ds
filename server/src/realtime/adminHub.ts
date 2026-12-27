@@ -42,18 +42,18 @@ export class AdminHub {
   /** Closes a user's connections (e.g. deactivated or signed out). */
   disconnectUser(userId: number): void {
     for (const c of this.clients) {
-      if (c.userId === userId) c.socket.close(4001, 'Sessione chiusa');
+      if (c.userId === userId) c.socket.close(4001, 'Session closed');
     }
   }
 
   /** Closes the connections opened with a session (logout). */
   disconnectSession(sessionId: string): void {
     for (const c of this.clients) {
-      if (c.sessionId === sessionId) c.socket.close(4001, 'Sessione chiusa');
+      if (c.sessionId === sessionId) c.socket.close(4001, 'Session closed');
     }
   }
 
   closeAll(): void {
-    for (const c of this.clients) c.socket.close(1001, 'Server in arresto');
+    for (const c of this.clients) c.socket.close(1001, 'Server shutting down');
   }
 }

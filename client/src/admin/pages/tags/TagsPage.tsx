@@ -43,9 +43,10 @@ import { Modal } from '../../../ui/Modal.js';
 import { SortableTH, Table, TD, TH, THead, TR } from '../../../ui/Table.js';
 import { TagBadge, TagInput, type TagChoice } from '../../../ui/Tags.js';
 import { useToast } from '../../../ui/Toast.js';
+import { t, tNode } from '../../../lib/i18n.js';
 
 const DEFAULTS = { sort: 'name', order: 'asc', filterKeys: ['unused'] } as const;
-const UNUSED_OPTIONS = [{ value: 'true', label: 'Solo tag inutilizzati' }];
+const UNUSED_OPTIONS = [{ value: 'true', label: t('tagsPage.onlyUnused') }];
 
 export function TagsPage() {
   const qc = useQueryClient();
@@ -78,9 +79,10 @@ export function TagsPage() {
     onError: (err) => toast.error(errorMessage(err)),
   });
   const remove = useMutation({
-    mutationFn: (t: TagWithCountDto) => apiFetch<void>(`/api/tags/${t.id}`, { method: 'DELETE' }),
-    onSuccess: (_r, t) => {
-      toast.success(`Tag "${t.name}" eliminato`);
+    mutationFn: (tag: TagWithCountDto) =>
+      apiFetch<void>(`/api/tags/${tag.id}`, { method: 'DELETE' }),
+    onSuccess: (_r, tag) => {
+      toast.success(t('tagsPage.deleted', { name: tag.name }));
       refresh();
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -101,7 +103,7 @@ export function TagsPage() {
       return { affected: 1, skipped: [] } satisfies BulkResult;
     },
     onSuccess: (res) => {
-      toast.success(`${res.affected} tag uniti`);
+      toast.success(t('tagsPage.merged', { count: res.affected }));
       setMergeSource(null);
       selection.clear();
       refresh();
@@ -115,23 +117,25 @@ export function TagsPage() {
         body: { selection: selection.toBulk(), action: { type: 'delete' } },
       }),
     onSuccess: (res) => {
-      toast.success(`${res.affected} tag eliminati`);
+      toast.success(t('tagsPage.deletedMany', { count: res.affected }));
       selection.clear();
       refresh();
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
 
-  const chips = chipsFromParams(list, { unused: { name: 'Utilizzo', options: UNUSED_OPTIONS } });
+  const chips = chipsFromParams(list, {
+    unused: { name: t('tagsPage.usage'), options: UNUSED_OPTIONS },
+  });
 
   return (
     <>
       <PageHeading
-        title="Tag"
+        title={t('nav.tags')}
         actions={
           canEdit && (
             <Button icon={Plus} split onClick={() => setNewOpen(true)}>
-              Nuovo tag
+              {t('tagsPage.new')}
             </Button>
           )
         }
@@ -141,9 +145,13 @@ export function TagsPage() {
         loading={refreshing}
         toolbar={
           <>
-            <SearchInput value={list.state.q} onChange={list.setQ} placeholder="Cerca tag" />
+            <SearchInput
+              value={list.state.q}
+              onChange={list.setQ}
+              placeholder={t('tagsPage.search')}
+            />
             <FilterMenu
-              label="Utilizzo"
+              label={t('tagsPage.usage')}
               single
               options={UNUSED_OPTIONS}
               values={list.state.filters.unused ?? []}
@@ -154,14 +162,14 @@ export function TagsPage() {
         chips={<FilterChips chips={chips} onClearAll={list.clearFilters} />}
         bulkBar={
           canEdit && (
-            <BulkActionBar selection={selection} total={total} noun={['tag', 'tag']}>
+            <BulkActionBar selection={selection} total={total} entity="tags">
               <Button
                 size="sm"
                 variant="light"
                 icon={GitMerge}
                 onClick={() => setMergeSource('bulk')}
               >
-                Unisci in…
+                {t('tagsPage.mergeInto')}
               </Button>
               <Button
                 size="sm"
@@ -171,16 +179,16 @@ export function TagsPage() {
                 onClick={async () => {
                   if (
                     await confirm({
-                      title: 'Eliminare i tag selezionati?',
-                      message: `${selection.count} tag verranno tolti da tutte le slide ed eliminati. Le slide restano.`,
-                      confirmLabel: 'Elimina',
+                      title: t('tagsPage.deleteManyTitle'),
+                      message: t('tagsPage.deleteManyMessage', { count: selection.count }),
+                      confirmLabel: t('common.delete'),
                       variant: 'danger',
                     })
                   )
                     bulkDelete.mutate();
                 }}
               >
-                Elimina
+                {t('common.delete')}
               </Button>
             </BulkActionBar>
           )
@@ -202,10 +210,9 @@ export function TagsPage() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={TagsIcon}
-            title={list.hasFilters ? 'Nessun tag per questi filtri' : 'Nessun tag'}
+            title={list.hasFilters ? t('tagsPage.emptyFiltered') : t('tagsPage.empty')}
           >
-            {!list.hasFilters &&
-              'I tag si creano dal form delle slide, dalle importazioni o da qui.'}
+            {!list.hasFilters && t('tagsPage.emptyHint')}
           </EmptyState>
         ) : (
           <Table>
@@ -216,77 +223,77 @@ export function TagsPage() {
                 </TH>
               )}
               <SortableTH column="name" {...list.state} onSort={list.toggleSort}>
-                Nome
+                {t('fields.name')}
               </SortableTH>
-              <TH>Colore</TH>
+              <TH>{t('fields.color')}</TH>
               <SortableTH
                 column="slideCount"
                 {...list.state}
                 onSort={list.toggleSort}
                 className="text-right"
               >
-                Slide
+                {t('nav.slides')}
               </SortableTH>
               <SortableTH column="createdAt" {...list.state} onSort={list.toggleSort}>
-                Creato
+                {t('tagsPage.createdAt')}
               </SortableTH>
               <TH className="w-12">
-                <span className="sr-only">Azioni</span>
+                <span className="sr-only">{t('common.actions')}</span>
               </TH>
             </THead>
             <tbody>
-              {items.map((t) => (
-                <TR key={t.id} selected={selection.isSelected(t.id)}>
+              {items.map((tag) => (
+                <TR key={tag.id} selected={selection.isSelected(tag.id)}>
                   {canEdit && (
                     <TD>
-                      <SelectRowCheckbox selection={selection} id={t.id} label={t.name} />
+                      <SelectRowCheckbox selection={selection} id={tag.id} label={tag.name} />
                     </TD>
                   )}
                   <TD>
-                    {editingId === t.id ? (
+                    {editingId === tag.id ? (
                       <RenameForm
-                        tag={t}
+                        tag={tag}
                         pending={update.isPending}
                         onCancel={() => setEditingId(null)}
-                        onSave={(name) => update.mutate({ id: t.id, name })}
+                        onSave={(name) => update.mutate({ id: tag.id, name })}
                       />
                     ) : (
-                      <TagBadge tag={t} />
+                      <TagBadge tag={tag} />
                     )}
                   </TD>
                   <TD>
                     <input
                       type="color"
-                      aria-label={`Colore di ${t.name}`}
+                      aria-label={t('tagsPage.colorOf', { name: tag.name })}
                       disabled={!canEdit}
-                      defaultValue={t.color}
+                      defaultValue={tag.color}
                       onBlur={(e) => {
-                        if (e.target.value !== t.color)
-                          update.mutate({ id: t.id, color: e.target.value });
+                        if (e.target.value !== tag.color)
+                          update.mutate({ id: tag.id, color: e.target.value });
                       }}
                       className="h-7 w-10 cursor-pointer rounded border border-gray-300 bg-white p-0.5 disabled:cursor-default"
                     />
                   </TD>
                   <TD className="text-right">
-                    {t.slideCount > 0 ? (
+                    {tag.slideCount > 0 ? (
                       <Link
-                        to={`/admin/slides?tags=${t.id}`}
+                        to={`/admin/slides?tags=${tag.id}`}
                         className="text-primary hover:underline"
                       >
-                        {t.slideCount}
+                        {tag.slideCount}
                       </Link>
                     ) : (
                       <span className="text-gray-400">0</span>
                     )}
                   </TD>
-                  <TD className="whitespace-nowrap">{formatDate(t.createdAt, tz)}</TD>
+                  <TD className="whitespace-nowrap">{formatDate(tag.createdAt, tz)}</TD>
                   <TD>
                     {canEdit && (
                       <Dropdown
                         trigger={(p) => (
                           <IconButton
                             icon={EllipsisVertical}
-                            label={`Azioni per ${t.name}`}
+                            label={t('common.actionsFor', { name: tag.name })}
                             {...p}
                           />
                         )}
@@ -295,24 +302,24 @@ export function TagsPage() {
                           <>
                             <DropdownItem
                               icon={Pencil}
-                              onClick={() => (close(), setEditingId(t.id))}
+                              onClick={() => (close(), setEditingId(tag.id))}
                             >
-                              Rinomina
+                              {t('tagsPage.rename')}
                             </DropdownItem>
                             <DropdownItem
                               icon={GitMerge}
-                              onClick={() => (close(), setMergeSource(t))}
+                              onClick={() => (close(), setMergeSource(tag))}
                             >
-                              Unisci in…
+                              {t('tagsPage.mergeInto')}
                             </DropdownItem>
                             <DropdownItem
                               icon={X}
                               onClick={() => {
                                 close();
-                                update.mutate({ id: t.id, color: null });
+                                update.mutate({ id: tag.id, color: null });
                               }}
                             >
-                              Colore automatico
+                              {t('tagsPage.autoColor')}
                             </DropdownItem>
                             <DropdownDivider />
                             <DropdownItem
@@ -322,16 +329,19 @@ export function TagsPage() {
                                 close();
                                 if (
                                   await confirm({
-                                    title: 'Eliminare il tag?',
-                                    message: `"${t.name}" verrà tolto da ${t.slideCount} slide ed eliminato. Le slide restano.`,
-                                    confirmLabel: 'Elimina',
+                                    title: t('tagsPage.deleteTitle'),
+                                    message: t('tagsPage.deleteMessage', {
+                                      name: tag.name,
+                                      count: tag.slideCount,
+                                    }),
+                                    confirmLabel: t('common.delete'),
                                     variant: 'danger',
                                   })
                                 )
-                                  remove.mutate(t);
+                                  remove.mutate(tag);
                               }}
                             >
-                              Elimina
+                              {t('common.delete')}
                             </DropdownItem>
                           </>
                         )}
@@ -380,15 +390,15 @@ function RenameForm({
     >
       <Input
         autoFocus
-        aria-label="Nuovo nome"
+        aria-label={t('tagsPage.newName')}
         value={name}
         maxLength={50}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => e.key === 'Escape' && onCancel()}
         className="max-w-56 py-1 text-sm"
       />
-      <IconButton icon={Check} label="Salva" type="submit" disabled={pending} />
-      <IconButton icon={X} label="Annulla" onClick={onCancel} />
+      <IconButton icon={Check} label={t('common.save')} type="submit" disabled={pending} />
+      <IconButton icon={X} label={t('common.cancel')} onClick={onCancel} />
     </form>
   );
 }
@@ -408,8 +418,8 @@ function NewTagModal({
   const create = useMutation({
     mutationFn: () =>
       apiFetch<TagDto>('/api/tags', { method: 'POST', body: { name: name.trim(), color } }),
-    onSuccess: (t) => {
-      toast.success(`Tag "${t.name}" creato`);
+    onSuccess: (tag) => {
+      toast.success(t('tagsPage.created', { name: tag.name }));
       setName('');
       setColor(null);
       onCreated();
@@ -420,12 +430,12 @@ function NewTagModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Nuovo tag"
+      title={t('tagsPage.new')}
       size="sm"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button
             type="submit"
@@ -434,7 +444,7 @@ function NewTagModal({
             disabled={!name.trim()}
             loading={create.isPending}
           >
-            Crea
+            {t('common.create')}
           </Button>
         </>
       }
@@ -447,7 +457,7 @@ function NewTagModal({
         }}
       >
         {create.error && <Alert tone="danger">{errorMessage(create.error)}</Alert>}
-        <Field label="Nome" required>
+        <Field label={t('fields.name')} required>
           {(a) => (
             <Input
               {...a}
@@ -458,11 +468,7 @@ function NewTagModal({
             />
           )}
         </Field>
-        <Field
-          label="Colore"
-          hint="Se non lo scegli ne viene assegnato uno automaticamente."
-          className="mb-0"
-        >
+        <Field label={t('fields.color')} hint={t('tagsPage.colorHint')} className="mb-0">
           {(a) => (
             <div className="flex items-center gap-3">
               <input
@@ -506,11 +512,11 @@ function MergeModal({
     <Modal
       open={source !== null}
       onClose={close}
-      title="Unisci tag"
+      title={t('tagsPage.mergeTitle')}
       footer={
         <>
           <Button variant="secondary" onClick={close}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button
             variant="info"
@@ -518,34 +524,29 @@ function MergeModal({
             loading={pending}
             onClick={() => into?.id && onMerge(into.id)}
           >
-            Unisci
+            {t('tagsPage.merge')}
           </Button>
         </>
       }
     >
       <p className="mb-4">
-        {source === 'bulk' ? (
-          <>
-            Le slide dei {count} tag selezionati riceveranno il tag di destinazione; i tag
-            selezionati verranno eliminati.
-          </>
-        ) : (
-          source && (
-            <>
-              Le {source.slideCount} slide con il tag <strong>{source.name}</strong> riceveranno il
-              tag di destinazione; “{source.name}” verrà eliminato.
-            </>
-          )
-        )}
+        {source === 'bulk'
+          ? t('tagsPage.mergeManyMessage', { count })
+          : source &&
+            tNode('tagsPage.mergeMessage', {
+              count: source.slideCount,
+              tag: <strong>{source.name}</strong>,
+              name: source.name,
+            })}
       </p>
-      <Field label="Tag di destinazione" className="mb-0">
+      <Field label={t('tagsPage.target')} className="mb-0">
         {(a) => (
           <TagInput
             id={a.id}
             value={target}
             onChange={(v) => setTarget(v.slice(-1))}
             allowCreate={false}
-            placeholder="Cerca un tag…"
+            placeholder={t('tagsPage.searchOne')}
           />
         )}
       </Field>

@@ -90,10 +90,9 @@ export async function ingestFile(
   try {
     const type = await detectMediaType(tmpFile);
     if (!type) {
-      throw new AppError(
-        'VALIDATION_ERROR',
-        `"${originalName}": tipo di file non supportato (ammessi JPEG, PNG, WebP, GIF, SVG, MP4, WebM)`,
-      );
+      throw new AppError('VALIDATION_ERROR', 'errors.media.unsupportedType', undefined, {
+        name: originalName,
+      });
     }
     const [checksum, { size }] = await Promise.all([sha256File(tmpFile), stat(tmpFile)]);
 
@@ -133,10 +132,9 @@ export async function ingestFile(
       await removeQuietly(thumbFile);
       throw new AppError(
         'VALIDATION_ERROR',
-        `"${originalName}": file danneggiato o non leggibile`,
-        {
-          cause: String(err),
-        },
+        'errors.media.unreadable',
+        { cause: String(err) },
+        { name: originalName },
       );
     }
 
@@ -214,7 +212,7 @@ export function mediaIdsForFilter(db: Db, filter: Record<string, string>, limit:
 
 export function getMedia(db: Db, id: number): MediaRow {
   const row = db.select().from(media).where(eq(media.id, id)).get();
-  if (!row) throw new AppError('NOT_FOUND', 'Media non trovato');
+  if (!row) throw new AppError('NOT_FOUND', 'errors.media.notFound');
   return row;
 }
 

@@ -1,6 +1,4 @@
 import {
-  SLIDE_TYPE_LABELS,
-  WIDGET_LABELS,
   type SlideDto,
   type SlideType,
   type CompositionConfig,
@@ -11,6 +9,7 @@ import { WIDGETS } from '../../../render/widgets/registry.js';
 import { SLIDE_TYPE_ICONS } from './slideMeta.js';
 
 import { cn } from '../../../lib/cn.js';
+import { t } from '../../../lib/i18n.js';
 
 /** 16:9 thumbnail of a slide (media thumbnail or type icon). */
 export function SlideThumb({
@@ -140,7 +139,7 @@ function WidgetThumb({ config, className }: { config: WidgetConfig; className?: 
       }}
     >
       <Icon className="size-8 opacity-90" aria-hidden />
-      <span className="text-xs font-semibold opacity-90">{WIDGET_LABELS[config.widget]?.name}</span>
+      <span className="text-xs font-semibold opacity-90">{t(`widgets.${config.widget}.name`)}</span>
     </div>
   );
 }
@@ -150,7 +149,7 @@ export function SlideTypeLabel({ type }: { type: SlideType }) {
   return (
     <span className="inline-flex items-center gap-1 whitespace-nowrap">
       <Icon className="size-3.5 text-gray-400" aria-hidden />
-      {SLIDE_TYPE_LABELS[type]}
+      {t(`slideTypes.${type}`)}
     </span>
   );
 }

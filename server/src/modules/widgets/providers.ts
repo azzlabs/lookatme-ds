@@ -4,6 +4,7 @@ import type {
   WeatherData,
   WordPressData,
   WordPressPost,
+  Message,
 } from '@lookatme/shared';
 import { XMLParser } from 'fast-xml-parser';
 import { AppError } from '../../lib/errors.js';
@@ -11,18 +12,22 @@ import type { Fetcher } from '../../lib/outbound.js';
 import { decodeEntities, firstImageSrc, stripHtml, truncate } from '../../lib/text.js';
 
 /** JSON from an external response, with readable errors. */
-function json<T>(res: { status: number; body: string }, what: string): T {
-  if (res.status === 404)
-    throw new AppError('VALIDATION_ERROR', `${what}: indirizzo non trovato (404)`);
-  if (res.status >= 400)
-    throw new AppError(
-      'VALIDATION_ERROR',
-      `${what}: il servizio ha risposto con errore ${res.status}`,
-    );
+function json<T>(res: { status: number; body: string }, service: string): T {
+  if (res.status === 404) {
+    throw new AppError('VALIDATION_ERROR', 'errors.widgets.notFound404', undefined, { service });
+  }
+  if (res.status >= 400) {
+    throw new AppError('VALIDATION_ERROR', 'errors.widgets.serviceError', undefined, {
+      service,
+      status: res.status,
+    });
+  }
   try {
     return JSON.parse(res.body) as T;
   } catch {
-    throw new AppError('VALIDATION_ERROR', `${what}: risposta non valida`);
+    throw new AppError('VALIDATION_ERROR', 'errors.widgets.invalidResponse', undefined, {
+      service,
+    });
   }
 }
 
@@ -93,7 +98,7 @@ export async function geocode(fetcher: Fetcher, name: string): Promise<GeoLocati
     await fetcher(`https://geocoding-api.open-meteo.com/v1/search?${q}`, {
       accept: 'application/json',
     }),
-    'Ricerca località',
+    'Open-Meteo',
   );
   return (d.results ?? []).map((r) => ({
     name: [r.name, r.admin1, r.country].filter(Boolean).join(', '),
@@ -131,7 +136,7 @@ export function parseFeed(body: string, maxItems: number): FeedData {
   try {
     doc = xml.parse(body) as Record<string, unknown>;
   } catch {
-    throw new AppError('VALIDATION_ERROR', 'Il feed non è un XML valido');
+    throw new AppError('VALIDATION_ERROR', 'errors.widgets.feedInvalidXml');
   }
   const rss =
     (doc.rss as { channel?: Record<string, unknown> } | undefined)?.channel ??
@@ -186,7 +191,7 @@ export function parseFeed(body: string, maxItems: number): FeedData {
       }),
     };
   }
-  throw new AppError('VALIDATION_ERROR', 'Il documento non è un feed RSS o Atom');
+  throw new AppError('VALIDATION_ERROR', 'errors.widgets.notAFeed');
 }
 
 export async function fetchFeed(
@@ -196,8 +201,12 @@ export async function fetchFeed(
   const res = await fetcher(p.url, {
     accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5',
   });
-  if (res.status >= 400)
-    throw new AppError('VALIDATION_ERROR', `Feed: il sito ha risposto con errore ${res.status}`);
+  if (res.status >= 400) {
+    throw new AppError('VALIDATION_ERROR', 'errors.widgets.serviceError', undefined, {
+      service: 'Feed',
+      status: res.status,
+    });
+  }
   return parseFeed(res.body, p.maxItems);
 }
 
@@ -270,7 +279,7 @@ export async function fetchWordPress(
   ]);
   const posts = json<WpPost[]>(postsRes, 'WordPress');
   if (!Array.isArray(posts))
-    throw new AppError('VALIDATION_ERROR', 'WordPress: risposta inattesa (la REST API è attiva?)');
+    throw new AppError('VALIDATION_ERROR', 'errors.widgets.wordpressUnexpected');
   let name = new URL(base).hostname;
   if (siteRes && siteRes.status < 400) {
     try {
@@ -302,7 +311,7 @@ export interface FrameCheck {
   reachable: boolean;
   status: number | null;
   embeddable: boolean;
-  reason: string;
+  reason: Message;
 }
 
 /** Can the page be shown inside an iframe? (X-Frame-Options and CSP frame-ancestors) */
@@ -311,14 +320,18 @@ export async function checkFrame(fetcher: Fetcher, url: string): Promise<FrameCh
   try {
     res = await fetcher(url, { accept: 'text/html', maxBytes: 2 * 1024 * 1024 });
   } catch (err) {
-    return { reachable: false, status: null, embeddable: false, reason: (err as Error).message };
+    const reason: Message =
+      err instanceof AppError
+        ? { key: err.key, params: err.params }
+        : { key: 'frameCheck.unreachable', params: { reason: (err as Error).message } };
+    return { reachable: false, status: null, embeddable: false, reason };
   }
   if (res.status >= 400) {
     return {
       reachable: false,
       status: res.status,
       embeddable: false,
-      reason: `La pagina risponde con errore ${res.status}`,
+      reason: { key: 'frameCheck.httpError', params: { status: res.status } },
     };
   }
   const xfo = res.headers.get('x-frame-options')?.toLowerCase() ?? '';
@@ -327,7 +340,7 @@ export async function checkFrame(fetcher: Fetcher, url: string): Promise<FrameCh
       reachable: true,
       status: res.status,
       embeddable: false,
-      reason: `Il sito vieta di essere incluso (X-Frame-Options: ${xfo.toUpperCase()})`,
+      reason: { key: 'frameCheck.xFrameOptions', params: { value: xfo.toUpperCase() } },
     };
   }
   const csp = res.headers.get('content-security-policy') ?? '';
@@ -337,13 +350,15 @@ export async function checkFrame(fetcher: Fetcher, url: string): Promise<FrameCh
       reachable: true,
       status: res.status,
       embeddable: false,
-      reason: `Il sito permette l'inclusione solo da: ${fa || 'nessuno'} (Content-Security-Policy)`,
+      reason: fa
+        ? { key: 'frameCheck.frameAncestors', params: { sources: fa } }
+        : { key: 'frameCheck.frameAncestorsNone' },
     };
   }
   return {
     reachable: true,
     status: res.status,
     embeddable: true,
-    reason: 'La pagina può essere mostrata sugli schermi',
+    reason: { key: 'frameCheck.ok' },
   };
 }

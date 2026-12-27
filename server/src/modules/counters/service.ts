@@ -14,6 +14,7 @@ import { normalizeSearchText, type Db } from '../../db/index.js';
 import { counterCalls, counters } from '../../db/schema.js';
 import { AppError } from '../../lib/errors.js';
 import { orderBy, pageOffset, searchCondition } from '../../lib/list.js';
+import { getSettings } from '../../lib/settings.js';
 import type { Tx } from '../tags/service.js';
 
 export type CounterRow = typeof counters.$inferSelect;
@@ -79,7 +80,7 @@ export function toCounterDto(
 
 export function getCounter(db: Tx, id: number): CounterRow {
   const row = db.select().from(counters).where(eq(counters.id, id)).get();
-  if (!row) throw new AppError('NOT_FOUND', 'Contatore non trovato');
+  if (!row) throw new AppError('NOT_FOUND', 'errors.counters.notFound');
   return row;
 }
 
@@ -142,6 +143,7 @@ export function operatorState(db: Tx, row: CounterRow): CounterOperatorState {
     next: nextCounterValue(row.value, row.wrapAt),
     lastCall: lastCalls(db, [row.id]).get(row.id) ?? null,
     updatedAt: row.updatedAt,
+    language: getSettings(db).screenLanguage,
   };
 }
 

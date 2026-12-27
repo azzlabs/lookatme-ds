@@ -14,6 +14,7 @@ import {
   Tv,
   Users,
 } from 'lucide-react';
+import { t } from '../../lib/i18n.js';
 
 export interface NavItem {
   to: string;
@@ -31,32 +32,32 @@ export interface NavSection {
 
 /** Sidebar menu (see specs/05-dashboard-ui.md#sidebar). */
 export const NAV: NavSection[] = [
-  { items: [{ to: '/admin', label: 'Dashboard', icon: Gauge }] },
+  { items: [{ to: '/admin', label: t('nav.dashboard'), icon: Gauge }] },
   {
-    heading: 'Gestione',
+    heading: t('nav.management'),
     items: [
-      { to: '/admin/screens', label: 'Schermi', icon: Monitor },
-      { to: '/admin/schedules', label: 'Programmazione', icon: CalendarClock },
-      { to: '/admin/counters', label: 'Contatori', icon: Ticket },
+      { to: '/admin/screens', label: t('nav.screens'), icon: Monitor },
+      { to: '/admin/schedules', label: t('nav.schedules'), icon: CalendarClock },
+      { to: '/admin/counters', label: t('nav.counters'), icon: Ticket },
     ],
   },
   {
-    heading: 'Contenuti',
+    heading: t('nav.content'),
     items: [
-      { to: '/admin/channels', label: 'Canali', icon: Tv },
-      { to: '/admin/slides', label: 'Slide', icon: Layers },
-      { to: '/admin/tags', label: 'Tag', icon: Tags },
-      { to: '/admin/media', label: 'Media', icon: Images },
-      { to: '/admin/imports', label: 'Importazioni', icon: FileUp },
+      { to: '/admin/channels', label: t('nav.channels'), icon: Tv },
+      { to: '/admin/slides', label: t('nav.slides'), icon: Layers },
+      { to: '/admin/tags', label: t('nav.tags'), icon: Tags },
+      { to: '/admin/media', label: t('nav.media'), icon: Images },
+      { to: '/admin/imports', label: t('nav.imports'), icon: FileUp },
     ],
   },
   {
-    heading: 'Amministrazione',
+    heading: t('nav.administration'),
     role: 'admin',
     items: [
-      { to: '/admin/users', label: 'Utenti', icon: Users },
-      { to: '/admin/settings', label: 'Impostazioni', icon: Settings },
-      { to: '/admin/audit-log', label: 'Registro attività', icon: History },
+      { to: '/admin/users', label: t('nav.users'), icon: Users },
+      { to: '/admin/settings', label: t('nav.settings'), icon: Settings },
+      { to: '/admin/audit-log', label: t('nav.auditLog'), icon: History },
     ],
   },
 ];

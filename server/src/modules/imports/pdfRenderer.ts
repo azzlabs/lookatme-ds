@@ -37,7 +37,7 @@ export class PdfRenderer {
     this.worker.on('error', (err) => this.fail(err as Error));
     this.worker.on('exit', (code) => {
       this.exited = true;
-      if (code !== 0) this.fail(new Error(`Il worker PDF è terminato (codice ${code})`));
+      if (code !== 0) this.fail(new Error(`The PDF worker exited (code ${code})`));
     });
   }
 
@@ -48,8 +48,8 @@ export class PdfRenderer {
   }
 
   private request(msg: unknown): Promise<Reply> {
-    if (this.exited) return Promise.reject(new Error('Il worker PDF non è attivo'));
-    if (this.pending) return Promise.reject(new Error('Richiesta già in corso'));
+    if (this.exited) return Promise.reject(new Error('The PDF worker is not running'));
+    if (this.pending) return Promise.reject(new Error('A request is already in progress'));
     return new Promise((resolve, reject) => {
       this.pending = { resolve, reject };
       this.worker.postMessage(msg);
@@ -58,13 +58,13 @@ export class PdfRenderer {
 
   async open(file: string): Promise<number> {
     const r = await this.request({ type: 'open', file });
-    if (r.type !== 'opened') throw new Error('Risposta inattesa dal worker PDF');
+    if (r.type !== 'opened') throw new Error('Unexpected response from the PDF worker');
     return r.numPages;
   }
 
   async render(page: number, maxWidth: number, maxHeight: number): Promise<Buffer> {
     const r = await this.request({ type: 'render', page, maxWidth, maxHeight });
-    if (r.type !== 'page') throw new Error('Risposta inattesa dal worker PDF');
+    if (r.type !== 'page') throw new Error('Unexpected response from the PDF worker');
     return Buffer.from(r.png);
   }
 

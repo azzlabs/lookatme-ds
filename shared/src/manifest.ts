@@ -1,4 +1,5 @@
 import type { ChannelLayout, LayoutOptions } from './channels.js';
+import type { Language } from './i18n/index.js';
 import type { RenderMediaDto } from './media.js';
 import type { Orientation, ScreenCommand } from './screens.js';
 import { resolveChannel, type Resolution, type ScheduleRule } from './schedule.js';
@@ -35,6 +36,8 @@ export interface Manifest {
   version: string;
   generatedAt: number;
   timezone: string;
+  /** Language of the screens (global setting): widget texts, dates, messages. */
+  language: Language;
   screen: {
     id: number;
     name: string;

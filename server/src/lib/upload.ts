@@ -24,10 +24,9 @@ async function saveOne(part: MultipartFile, dir: string): Promise<SavedUpload> {
   await pipeline(part.file, createWriteStream(tmpFile));
   if (part.file.truncated) {
     await removeQuietly(tmpFile);
-    throw new AppError(
-      'PAYLOAD_TOO_LARGE',
-      `"${part.filename}" supera la dimensione massima consentita`,
-    );
+    throw new AppError('PAYLOAD_TOO_LARGE', 'errors.upload.fileTooLargeNamed', undefined, {
+      name: part.filename,
+    });
   }
   return { tmpFile, originalName: cleanFileName(part.filename) };
 }
@@ -38,7 +37,7 @@ async function saveOne(part: MultipartFile, dir: string): Promise<SavedUpload> {
  */
 export async function saveUploads(request: FastifyRequest, tmpDir: string): Promise<SavedUpload[]> {
   if (!request.isMultipart()) {
-    throw new AppError('VALIDATION_ERROR', 'Richiesta non valida: atteso multipart/form-data');
+    throw new AppError('VALIDATION_ERROR', 'errors.upload.multipartExpected');
   }
   const saved: SavedUpload[] = [];
   try {
@@ -48,12 +47,12 @@ export async function saveUploads(request: FastifyRequest, tmpDir: string): Prom
     if (err instanceof AppError) throw err;
     const code = (err as { code?: string }).code;
     if (code === 'FST_REQ_FILE_TOO_LARGE') {
-      throw new AppError('PAYLOAD_TOO_LARGE', 'File troppo grande');
+      throw new AppError('PAYLOAD_TOO_LARGE', 'errors.upload.fileTooLarge');
     }
     if (code === 'FST_FILES_LIMIT')
-      throw new AppError('VALIDATION_ERROR', 'Troppi file in una richiesta');
+      throw new AppError('VALIDATION_ERROR', 'errors.upload.tooManyFiles');
     throw err;
   }
-  if (!saved.length) throw new AppError('VALIDATION_ERROR', 'Nessun file ricevuto');
+  if (!saved.length) throw new AppError('VALIDATION_ERROR', 'errors.upload.noFiles');
   return saved;
 }

@@ -64,7 +64,7 @@ export function zonedDayStart(date: string, tz: string, endOfDay = false): numbe
 /** Instant (epoch ms) of a local date and time `YYYY-MM-DDTHH:mm` in time zone `tz`. */
 export function zonedDateTimeToEpoch(local: string, tz: string): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(local);
-  if (!m) throw new Error(`Data e ora non valide: ${local}`);
+  if (!m) throw new Error(`Invalid date and time: ${local}`);
   const [, y, mo, d, h, mi] = m.map(Number) as [number, number, number, number, number, number];
   const wallClock = Date.UTC(y, mo - 1, d, h, mi);
   let result = wallClock - timeZoneOffsetMs(wallClock, tz);

@@ -1,9 +1,4 @@
-import {
-  ORIENTATION_LABELS,
-  ORIENTATIONS,
-  RESOLUTION_PRESETS,
-  type Orientation,
-} from '@lookatme/shared';
+import { ORIENTATIONS, RESOLUTION_PRESETS, type Orientation } from '@lookatme/shared';
 import { useChannelOptions, type ScreenFormValues } from './screenMeta.js';
 import { Check, Copy } from 'lucide-react';
 import QRCode from 'qrcode';
@@ -11,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { cn } from '../../../lib/cn.js';
 import { Button } from '../../../ui/Button.js';
 import { Field, Input, Select } from '../../../ui/Form.js';
+import { t } from '../../../lib/i18n.js';
 
 export function StatusDot({ online, className }: { online: boolean; className?: string }) {
   return (
@@ -27,7 +23,7 @@ export function StatusDot({ online, className }: { online: boolean; className?: 
         />
       </span>
       <span className={online ? 'text-success' : 'text-danger'}>
-        {online ? 'Online' : 'Offline'}
+        {online ? t('screens.online') : t('screens.offline')}
       </span>
     </span>
   );
@@ -52,7 +48,7 @@ export function ScreenFields({
   return (
     <>
       <div className="grid gap-x-4 sm:grid-cols-2">
-        <Field label="Nome" required error={errors.name}>
+        <Field label={t('fields.name')} required error={errors.name}>
           {(a) => (
             <Input
               {...a}
@@ -63,7 +59,7 @@ export function ScreenFields({
             />
           )}
         </Field>
-        <Field label="Slug" required error={errors.slug}>
+        <Field label={t('fields.slug')} required error={errors.slug}>
           {(a) => (
             <Input
               {...a}
@@ -74,7 +70,7 @@ export function ScreenFields({
           )}
         </Field>
       </div>
-      <Field label="Posizione" hint="Es. “Reception piano terra”.">
+      <Field label={t('screens.location')} hint={t('screens.locationHint')}>
         {(a) => (
           <Input
             {...a}
@@ -84,9 +80,9 @@ export function ScreenFields({
         )}
       </Field>
       <Field
-        label="Canale predefinito"
+        label={t('screens.defaultChannel')}
         error={errors.defaultChannelId}
-        hint="In onda quando non c'è una programmazione attiva."
+        hint={t('screens.defaultChannelHint')}
       >
         {(a) => (
           <Select
@@ -96,7 +92,7 @@ export function ScreenFields({
               onChange({ defaultChannelId: e.target.value ? Number(e.target.value) : null })
             }
           >
-            <option value="">Nessuno</option>
+            <option value="">{t('common.none')}</option>
             {(channels.data?.items ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -106,7 +102,7 @@ export function ScreenFields({
         )}
       </Field>
       <div className="grid gap-x-4 sm:grid-cols-3">
-        <Field label="Risoluzione" className="sm:col-span-1">
+        <Field label={t('importsPage.resolution')} className="sm:col-span-1">
           {(a) => (
             <Select
               {...a}
@@ -118,15 +114,15 @@ export function ScreenFields({
               }}
             >
               {RESOLUTION_PRESETS.map((p) => (
-                <option key={p.label} value={`${p.width}x${p.height}`}>
-                  {p.label}
+                <option key={p.id} value={`${p.width}x${p.height}`}>
+                  {t(`resolutions.${p.id}`)}
                 </option>
               ))}
-              <option value="custom">Personalizzata</option>
+              <option value="custom">{t('screens.custom')}</option>
             </Select>
           )}
         </Field>
-        <Field label="Larghezza (px)" error={errors.width}>
+        <Field label={t('screens.width')} error={errors.width}>
           {(a) => (
             <Input
               {...a}
@@ -136,7 +132,7 @@ export function ScreenFields({
             />
           )}
         </Field>
-        <Field label="Altezza (px)" error={errors.height}>
+        <Field label={t('screens.height')} error={errors.height}>
           {(a) => (
             <Input
               {...a}
@@ -147,11 +143,7 @@ export function ScreenFields({
           )}
         </Field>
       </div>
-      <Field
-        label="Rotazione del contenuto"
-        hint="Per i monitor montati in verticale che non possono ruotare l'immagine dalle impostazioni del dispositivo."
-        className="mb-0"
-      >
+      <Field label={t('screens.rotation')} hint={t('screens.rotationHint')} className="mb-0">
         {(a) => (
           <Select
             {...a}
@@ -160,7 +152,7 @@ export function ScreenFields({
           >
             {ORIENTATIONS.map((o) => (
               <option key={o} value={o}>
-                {ORIENTATION_LABELS[o]}
+                {t(`orientations.${o}`)}
               </option>
             ))}
           </Select>
@@ -170,7 +162,7 @@ export function ScreenFields({
   );
 }
 
-export function CopyButton({ text, label = 'Copia' }: { text: string; label?: string }) {
+export function CopyButton({ text, label = t('common.copy') }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
@@ -187,7 +179,7 @@ export function CopyButton({ text, label = 'Copia' }: { text: string; label?: st
         }
       }}
     >
-      {copied ? 'Copiato' : label}
+      {copied ? t('common.copiedShort') : label}
     </Button>
   );
 }
@@ -211,7 +203,7 @@ export function QrCode({ value, size = 160 }: { value: string; size?: number }) 
   return src ? (
     <img
       src={src}
-      alt="QR code dell'indirizzo dello schermo"
+      alt={t('screens.qrAlt')}
       width={size}
       height={size}
       className="rounded border border-border"

@@ -1,4 +1,4 @@
-import { FIT_LABELS, FITS, type Fit, type SlidesBulkAction } from '@lookatme/shared';
+import { FITS, type Fit, type SlidesBulkAction } from '@lookatme/shared';
 import { useState } from 'react';
 import { Button } from '../../../ui/Button.js';
 import { Field, Input, Select } from '../../../ui/Form.js';
@@ -6,6 +6,7 @@ import { Modal } from '../../../ui/Modal.js';
 import { TagInput, toTagRefs, type TagChoice } from '../../../ui/Tags.js';
 import { useChannelOptions } from '../screens/screenMeta.js';
 import { secToMs } from './slideMeta.js';
+import { t } from '../../../lib/i18n.js';
 
 export type BulkDialog =
   | 'addTags'
@@ -18,13 +19,13 @@ export type BulkDialog =
   | null;
 
 const TITLES: Record<Exclude<BulkDialog, null>, string> = {
-  addTags: 'Aggiungi tag',
-  removeTags: 'Rimuovi tag',
-  setTags: 'Sostituisci i tag',
-  duration: 'Imposta la durata predefinita',
-  display: 'Modifica la visualizzazione',
-  addToChannel: 'Aggiungi a un canale',
-  removeFromChannel: 'Togli da un canale',
+  addTags: t('slideBulk.addTags'),
+  removeTags: t('slideBulk.removeTags'),
+  setTags: t('slideBulk.setTags'),
+  duration: t('slideBulk.duration'),
+  display: t('slideBulk.display'),
+  addToChannel: t('slideBulk.addToChannel'),
+  removeFromChannel: t('slideBulk.removeFromChannel'),
 };
 
 /** Configuration dialogs for the bulk actions on slides. */
@@ -110,7 +111,7 @@ export function SlideBulkModal({
       footer={
         <>
           <Button variant="secondary" onClick={close}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button variant="info" disabled={invalid} loading={pending} onClick={submit}>
             Applica a {count} slide
@@ -120,13 +121,13 @@ export function SlideBulkModal({
     >
       {(dialog === 'addTags' || dialog === 'setTags' || dialog === 'removeTags') && (
         <Field
-          label="Tag"
+          label={t('fields.tag')}
           hint={
             dialog === 'setTags'
-              ? 'I tag attuali delle slide selezionate verranno sostituiti con questi (lascia vuoto per toglierli tutti).'
+              ? t('slideBulk.setTagsHint')
               : dialog === 'removeTags'
-                ? 'Questi tag verranno tolti dalle slide selezionate.'
-                : 'Puoi scegliere tag esistenti o crearne di nuovi.'
+                ? t('slideBulk.removeTagsHint')
+                : t('slideBulk.addTagsHint')
           }
         >
           {(a) => (
@@ -140,10 +141,7 @@ export function SlideBulkModal({
         </Field>
       )}
       {dialog === 'duration' && (
-        <Field
-          label="Durata (secondi)"
-          hint="Usata nei canali quando non indicano una durata specifica."
-        >
+        <Field label={t('importsPage.durationSeconds')} hint={t('slideBulk.durationHint')}>
           {(a) => (
             <Input
               {...a}
@@ -160,10 +158,10 @@ export function SlideBulkModal({
       )}
       {(dialog === 'addToChannel' || dialog === 'removeFromChannel') && (
         <>
-          <Field label="Canale">
+          <Field label={t('fields.channel')}>
             {(a) => (
               <Select {...a} value={channelId} onChange={(e) => setChannelId(e.target.value)}>
-                <option value="">Scegli un canale…</option>
+                <option value="">{t('schedules.chooseChannelOption')}</option>
                 {(channels.data?.items ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} ({c.itemCount} slide)
@@ -174,21 +172,21 @@ export function SlideBulkModal({
           </Field>
           {dialog === 'addToChannel' && (
             <div className="grid gap-x-4 sm:grid-cols-2">
-              <Field label="Posizione" hint="Le slide vengono aggiunte nell'ordine della lista.">
+              <Field label={t('positions.label')} hint={t('slideBulk.positionHint')}>
                 {(a) => (
                   <Select
                     {...a}
                     value={position}
                     onChange={(e) => setPosition(e.target.value as 'start' | 'end')}
                   >
-                    <option value="end">In fondo</option>
-                    <option value="start">In cima</option>
+                    <option value="end">{t('importsPage.atEnd')}</option>
+                    <option value="start">{t('importsPage.atStart')}</option>
                   </Select>
                 )}
               </Field>
               <Field
-                label="Durata nel canale (secondi)"
-                hint="Vuoto = durata predefinita di ogni slide."
+                label={t('slideBulk.channelDuration')}
+                hint={t('slideBulk.channelDurationHint')}
               >
                 {(a) => (
                   <Input
@@ -210,19 +208,19 @@ export function SlideBulkModal({
           <p className="mb-4 text-sm">
             Vale solo per immagini e video; le altre slide vengono saltate.
           </p>
-          <Field label="Adattamento">
+          <Field label={t('widgetFields.fit')}>
             {(a) => (
               <Select {...a} value={fit} onChange={(e) => setFit(e.target.value as Fit | '')}>
-                <option value="">Non cambiare</option>
+                <option value="">{t('slideBulk.dontChange')}</option>
                 {FITS.map((f) => (
                   <option key={f} value={f}>
-                    {FIT_LABELS[f]}
+                    {t(`fits.${f}`)}
                   </option>
                 ))}
               </Select>
             )}
           </Field>
-          <Field label="Colore di sfondo">
+          <Field label={t('importsPage.backgroundColor')}>
             {(a) => (
               <div className="flex items-center gap-3">
                 <input
@@ -234,10 +232,10 @@ export function SlideBulkModal({
                 />
                 {background ? (
                   <Button variant="link" size="sm" onClick={() => setBackground('')}>
-                    Non cambiare
+                    {t('slideBulk.dontChange')}
                   </Button>
                 ) : (
-                  <span className="text-sm text-gray-500">Non cambiare</span>
+                  <span className="text-sm text-gray-500">{t('slideBulk.dontChange')}</span>
                 )}
               </div>
             )}

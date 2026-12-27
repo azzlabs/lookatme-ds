@@ -40,6 +40,7 @@ slides ─┬─< channel_slides >── channels ─┬─< schedules >── s
 | name                   | TEXT NOT NULL              |                                       |
 | password_hash          | TEXT NOT NULL              | argon2id                              |
 | role                   | TEXT NOT NULL              | `admin` \| `editor` \| `viewer`       |
+| language               | TEXT NOT NULL DEFAULT 'en' | `en` \| `it`: interface language      |
 | is_active              | INTEGER NOT NULL DEFAULT 1 | deactivated users cannot sign in      |
 | must_change_password   | INTEGER NOT NULL DEFAULT 0 | set when an admin resets the password |
 | last_login_at          | INTEGER                    |                                       |
@@ -218,10 +219,10 @@ When an included slide is deleted (with `force`) the server first removes the la
 
 ### `settings`
 
-| Field | Type               | Notes                                                                                                                   |
-| ----- | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| key   | TEXT PK            | e.g. `timezone` (IANA, e.g. `Europe/Rome`: a single time zone for all screens), `site_name`, `weather_default_location` |
-| value | TEXT JSON NOT NULL |                                                                                                                         |
+| Field | Type               | Notes                                                                                                                                                                                             |
+| ----- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| key   | TEXT PK            | e.g. `timezone` (IANA, e.g. `Europe/Rome`: a single time zone for all screens), `site_name`, `screen_language` (`en` \| `it`: language of players and operator pages), `weather_default_location` |
+| value | TEXT JSON NOT NULL |                                                                                                                                                                                                   |
 
 ### `audit_log`
 

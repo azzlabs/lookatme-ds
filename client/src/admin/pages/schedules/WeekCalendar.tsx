@@ -1,6 +1,6 @@
 import {
   addDays,
-  DAY_NAMES,
+  DAY_KEYS,
   ruleSegmentsOnDay,
   zonedParts,
   type ScheduleDto,
@@ -9,6 +9,7 @@ import {
 import { useState } from 'react';
 import { cn } from '../../../lib/cn.js';
 import { channelColor, minutesLabel } from './scheduleMeta.js';
+import { t } from '../../../lib/i18n.js';
 
 const HOUR_PX = 28;
 const DAY_PX = 24 * HOUR_PX;
@@ -88,7 +89,7 @@ export function WeekCalendar({
           <div />
           {days.map((d, i) => (
             <div key={d} className={cn('py-2', d === today && 'font-bold text-primary')}>
-              <div className="uppercase">{DAY_NAMES[i]!.slice(0, 3)}</div>
+              <div className="uppercase">{t(`days.short.${DAY_KEYS[i]!}`)}</div>
               <div className="text-sm">
                 {d.slice(8, 10)}/{d.slice(5, 7)}
               </div>
@@ -136,7 +137,12 @@ export function WeekCalendar({
                       key={`${b.rule.id}-${i}`}
                       type="button"
                       onClick={() => onEdit(b.rule)}
-                      title={`${b.rule.name || b.rule.channel.name} · ${minutesLabel(b.start)}–${minutesLabel(b.end)} · priorità ${b.rule.priority}`}
+                      title={t('schedules.blockTitle', {
+                        name: b.rule.name || b.rule.channel.name,
+                        from: minutesLabel(b.start),
+                        to: minutesLabel(b.end),
+                        priority: b.rule.priority,
+                      })}
                       className={cn(
                         'absolute overflow-hidden rounded border px-1 py-0.5 text-left text-[11px] leading-tight text-white shadow-sm hover:z-10 hover:brightness-110',
                         !b.rule.isEnabled && 'opacity-40',
@@ -166,7 +172,13 @@ export function WeekCalendar({
                 {effective.map((s, i) => (
                   <div
                     key={i}
-                    title={`In onda: ${s.channelId ? (channelNames.get(s.channelId) ?? '') : 'nessun canale'} (${minutesLabel(s.start)}–${minutesLabel(s.end)})`}
+                    title={t('schedules.onAirTitle', {
+                      channel: s.channelId
+                        ? (channelNames.get(s.channelId) ?? '')
+                        : t('schedules.noChannelLower'),
+                      from: minutesLabel(s.start),
+                      to: minutesLabel(s.end),
+                    })}
                     className="absolute right-0 w-1.5"
                     style={{
                       top: (s.start / 60) * HOUR_PX,

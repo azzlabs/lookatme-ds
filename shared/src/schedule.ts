@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { boolParam, bulkSelectionSchema, listQuerySchema } from './api.js';
+import type { Translator } from './i18n/index.js';
 import { timeZoneOffsetMs, zonedDateTimeToEpoch } from './time.js';
 
 /**
@@ -12,16 +13,11 @@ import { timeZoneOffsetMs, zonedDateTimeToEpoch } from './time.js';
 export const ALL_DAYS = 127;
 export const WEEKDAYS_MASK = 31;
 export const WEEKEND_MASK = 96;
-export const DAY_SHORT = ['L', 'M', 'M', 'G', 'V', 'S', 'D'] as const;
-export const DAY_NAMES = [
-  'lunedì',
-  'martedì',
-  'mercoledì',
-  'giovedì',
-  'venerdì',
-  'sabato',
-  'domenica',
-] as const;
+/**
+ * Days of the week from Monday. Labels: translation keys `days.long.<day>`,
+ * `days.short.<day>` (3 letters) and `days.initial.<day>`.
+ */
+export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
 /** Bit of an ISO day (1 = Monday … 7 = Sunday). */
 export const dayBit = (isoDay: number) => 1 << (isoDay - 1);
@@ -235,27 +231,27 @@ export function scheduleState(
   return 'active';
 }
 
-/** Readable description of the days: "Tutti i giorni", "Lun–ven", "L M G". */
-export function describeDays(mask: number): string {
-  if ((mask & ALL_DAYS) === ALL_DAYS) return 'Tutti i giorni';
-  if (mask === WEEKDAYS_MASK) return 'Dal lunedì al venerdì';
-  if (mask === WEEKEND_MASK) return 'Sabato e domenica';
-  return DAY_NAMES.filter((_, i) => mask & (1 << i))
-    .map((n) => n.slice(0, 3))
+/** Readable description of the days: "Every day", "Monday to Friday", "Mon, Wed". */
+export function describeDays(mask: number, t: Translator): string {
+  if ((mask & ALL_DAYS) === ALL_DAYS) return t('days.everyDay');
+  if (mask === WEEKDAYS_MASK) return t('days.weekdays');
+  if (mask === WEEKEND_MASK) return t('days.weekend');
+  return DAY_KEYS.filter((_, i) => mask & (1 << i))
+    .map((d) => t(`days.short.${d}`))
     .join(', ');
 }
 
 // ── API schemas ─────────────────────────────────────────────────────────────
 
-const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Orario non valido (HH:MM)');
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data non valida');
+const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'validation.invalidTime');
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'validation.invalidDate');
 
 export const scheduleInputSchema = z
   .object({
-    channelId: z.number().int().positive('Scegli un canale'),
+    channelId: z.number().int().positive('validation.chooseChannel'),
     name: z.string().trim().max(100).default(''),
     priority: z.number().int().min(-1000).max(1000).default(0),
-    daysOfWeek: z.number().int().min(1, 'Scegli almeno un giorno').max(ALL_DAYS).default(ALL_DAYS),
+    daysOfWeek: z.number().int().min(1, 'validation.chooseDay').max(ALL_DAYS).default(ALL_DAYS),
     startTime: timeSchema.nullable().default(null),
     endTime: timeSchema.nullable().default(null),
     startDate: dateSchema.nullable().default(null),
@@ -263,7 +259,7 @@ export const scheduleInputSchema = z
     isEnabled: z.boolean().default(true),
   })
   .refine((s) => !s.startDate || !s.endDate || s.startDate <= s.endDate, {
-    message: "La data di fine deve essere uguale o successiva a quella d'inizio",
+    message: 'validation.endDateAfterStart',
     path: ['endDate'],
   });
 export type ScheduleInput = z.input<typeof scheduleInputSchema>;
@@ -299,9 +295,9 @@ export type SchedulesBulkInput = z.input<typeof schedulesBulkSchema>;
 
 export const timelineQuerySchema = z
   .object({ from: dateSchema, to: dateSchema })
-  .refine((q) => q.from <= q.to, { message: 'Intervallo non valido', path: ['to'] })
+  .refine((q) => q.from <= q.to, { message: 'validation.invalidRange', path: ['to'] })
   .refine((q) => dayNumber(q.to) - dayNumber(q.from) <= 62, {
-    message: 'Massimo 62 giorni',
+    message: 'validation.max62Days',
     path: ['to'],
   });
 

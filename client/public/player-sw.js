@@ -74,7 +74,7 @@ async function shell(req) {
   } catch {
     const cached = await cache.match(SHELL_KEY);
     if (cached) return cached;
-    return new Response('Player non disponibile senza rete', {
+    return new Response('Player not available offline', {
       status: 503,
       headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     });

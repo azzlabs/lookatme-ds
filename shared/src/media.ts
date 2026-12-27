@@ -1,10 +1,9 @@
 import { z } from 'zod';
 import { boolParam, bulkSelectionSchema, csvParam, dateParam, listQuerySchema } from './api.js';
+import { LOCALES, type Language } from './i18n/index.js';
 
 export const MEDIA_KINDS = ['image', 'video'] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
-
-export const MEDIA_KIND_LABELS: Record<MediaKind, string> = { image: 'Immagine', video: 'Video' };
 
 /** Accepted types (checked on the file content) → stored extension. */
 export const MEDIA_MIME_TYPES = {
@@ -60,7 +59,7 @@ export const mediaListQuerySchema = listQuerySchema(
 export type MediaListQuery = z.output<typeof mediaListQuerySchema>;
 
 export const updateMediaSchema = z.object({
-  originalName: z.string().trim().min(1, 'Il nome è obbligatorio').max(200),
+  originalName: z.string().trim().min(1).max(200),
 });
 
 export const mediaBulkSchema = z.object({
@@ -79,7 +78,7 @@ export interface RenderMediaDto {
   durationMs: number | null;
 }
 
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number, lang: Language): string {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let value = bytes;
   let i = 0;
@@ -88,5 +87,5 @@ export function formatBytes(bytes: number): string {
     i++;
   }
   const digits = i === 0 || value >= 100 ? 0 : 1;
-  return `${value.toLocaleString('it-IT', { maximumFractionDigits: digits })} ${units[i]}`;
+  return `${value.toLocaleString(LOCALES[lang], { maximumFractionDigits: digits })} ${units[i]}`;
 }

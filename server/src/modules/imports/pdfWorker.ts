@@ -30,8 +30,9 @@ let doc: Awaited<ReturnType<typeof pdfjs.getDocument>['promise']> | null = null;
 
 function errorMessage(err: unknown): string {
   const e = err as { name?: string; message?: string };
-  if (e?.name === 'PasswordException') return 'Il PDF è protetto da password';
-  if (e?.name === 'InvalidPDFException') return 'Il file non è un PDF valido o è danneggiato';
+  // Translation keys (this file has no dependencies on shared/): the dashboard translates them.
+  if (e?.name === 'PasswordException') return 'imports.errors.pdfPassword';
+  if (e?.name === 'InvalidPDFException') return 'imports.errors.pdfInvalid';
   return e?.message ?? String(err);
 }
 
@@ -51,7 +52,7 @@ async function handle(msg: Request): Promise<void> {
       return;
     }
     case 'render': {
-      if (!doc) throw new Error('Documento non aperto');
+      if (!doc) throw new Error('Document not open');
       const page = await doc.getPage(msg.page);
       try {
         const base = page.getViewport({ scale: 1 });

@@ -1,6 +1,6 @@
 # LookAtMe-DS
 
-Digital signage application: a management dashboard (screens, channels, slides) and a full-screen player for the devices.
+Digital signage application: a management dashboard (screens, channels, slides) and a full-screen player for the devices. Available in English and Italian (per user; the screens use a global setting).
 
 The specifications are in [`specs/`](specs/README.md). Guides: [installation](docs/installation.md) and [screens in kiosk mode](docs/kiosk.md).
 

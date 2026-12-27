@@ -87,21 +87,21 @@ describe('composizioni', () => {
     // A can't include C (C → B → A) nor itself.
     const cycle = await update(a.id, 'A', [slideLayer(c.id)]);
     expect(cycle.statusCode).toBe(400);
-    expect(cycle.json().error.details['config.layers.0.content.slideId'][0]).toMatch(/ciclo/);
+    expect(cycle.json().error.details['config.layers.0.content.slideId'][0]).toMatch(/cycle/);
     expect((await update(a.id, 'A', [slideLayer(a.id)])).statusCode).toBe(400);
 
     // D → C → B → A are 3 levels: allowed. E → D would be the fourth.
     const d = await created('D', [slideLayer(c.id)]);
     const tooDeep = await composition('E', [slideLayer(d.id)]);
     expect(tooDeep.statusCode).toBe(400);
-    expect(tooDeep.json().error.details['config.layers.0.content.slideId'][0]).toMatch(/massimo 3/);
+    expect(tooDeep.json().error.details['config.layers.0.content.slideId'][0]).toMatch(/at most 3/);
     // From below too: A can't include anything else, because it already has 3 levels above.
     const leaf = await created('Foglia', [layer({ type: 'shape' })]);
     expect((await update(a.id, 'A', [slideLayer(leaf.id)])).statusCode).toBe(400);
 
     const missing = await composition('F', [slideLayer(9999)]);
     expect(missing.json().error.details['config.layers.0.content.slideId'][0]).toMatch(
-      /non esiste/,
+      /no longer exists/,
     );
 
     const detail = (await editor.get(`/api/slides/${a.id}`)).json();
@@ -155,7 +155,7 @@ describe('composizioni', () => {
       selection: { ids: [a.id] },
       action: { type: 'delete' },
     });
-    expect(bulk.json().skipped[0].reason).toMatch(/composizione/);
+    expect(bulk.json().skipped[0].reason).toMatch(/composition/);
 
     expect((await editor.delete(`/api/slides/${a.id}?force=true`)).statusCode).toBe(204);
     const after = (await editor.get(`/api/slides/${b.id}`)).json();

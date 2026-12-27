@@ -97,6 +97,7 @@ A self-contained JSON document: the player makes no other calls to know what to 
   "version": "a1b2c3", // content hash, used as ETag
   "generatedAt": 1763200000000,
   "timezone": "Europe/Rome", // global time zone (settings.timezone)
+  "language": "en", // screen language (settings.screen_language): widget texts, dates, messages
   "screen": {
     "id": 3,
     "name": "Reception",

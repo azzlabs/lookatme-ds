@@ -13,7 +13,7 @@ describe('parsePageRanges', () => {
   it('rifiuta intervalli non validi', () => {
     expect(() => parsePageRanges('3-1', 5)).toThrow();
     expect(() => parsePageRanges('a', 5)).toThrow();
-    expect(() => parsePageRanges('9-10', 5)).toThrow(/Nessuna pagina/);
+    expect(() => parsePageRanges('9-10', 5)).toThrow(/No valid pages/);
   });
 });
 
@@ -58,10 +58,11 @@ describe('slide', () => {
     ).toBe(false);
   });
   it('formatta le durate', () => {
-    expect(formatDuration(10_000)).toBe('10 s');
-    expect(formatDuration(7_500)).toBe('7,5 s');
-    expect(formatDuration(90_000)).toBe('1 min 30 s');
-    expect(formatDuration(3_600_000)).toBe('1 h');
+    expect(formatDuration(10_000, 'en')).toBe('10 s');
+    expect(formatDuration(7_500, 'en')).toBe('7.5 s');
+    expect(formatDuration(7_500, 'it')).toBe('7,5 s');
+    expect(formatDuration(90_000, 'en')).toBe('1 min 30 s');
+    expect(formatDuration(3_600_000, 'it')).toBe('1 h');
   });
 });
 

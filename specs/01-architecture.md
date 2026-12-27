@@ -121,6 +121,20 @@ In development Vite runs on its own port with a proxy to `/api` and `/media`.
 - **Backup**: a `.tar.gz` archive with a consistent copy of the database (SQLite backup API, also while the server is running), media and thumbnails. Commands `npm run backup` (`--dest DIR`, `--keep N`) and `npm run restore <archive> --yes` (with the server stopped; the previous database is kept); in the container `node dist/db/cli.js backup|restore`. With `BACKUP_DAILY_AT` the server makes a backup every day and keeps the last `BACKUP_KEEP`.
 - Guides: [installation](../docs/installation.md) and [screens in kiosk mode](../docs/kiosk.md).
 
+## Internationalization
+
+- Languages: **English** (default and fallback for any missing text) and **Italian**. Dates and numbers use the `en-GB` and `it-IT` locales.
+- Dictionaries: one JSON file per language in `shared/src/i18n/locales/` (`en.json`, `it.json`), shared by server and client. Keys are grouped by area (`errors.*`, `validation.*`, `nav.*`, `widgets.*`, …); `_one`/`_other` suffixes give plural forms and `{name}` is replaced by parameters. A test checks that every language has exactly the English keys.
+- `shared/src/i18n/` exposes a small typed translator (no external library): `translate(lang, key, params)`; keys are checked by the TypeScript compiler.
+- **Which language**:
+  - dashboard: the user's language (`users.language`), chosen in the profile (and in the initial setup);
+  - player and operator page (no user): the global setting `screen_language` (Settings page), carried by the manifest and by the operator page's state;
+  - API: errors and messages in the user's language; without a session, from `Accept-Language`; otherwise English.
+- **Server**: errors are thrown with a key (`new AppError('NOT_FOUND', 'errors.slides.notFound')`) and translated in the error handler; zod messages are derived from the issue code or are keys set in the schemas. Messages sent to the dashboard over WebSocket (notifications) and import errors stored in the database are keys with parameters, translated by the client.
+- **Client**: `t(key, params)` from `client/src/lib/i18n.ts`. Each app remembers its language in `localStorage`; changing language reloads the page.
+- **Logs** (server and client) are always in English and are not translated.
+- Adding a language: a new `locales/<code>.json` with all the keys, plus the code in `LANGUAGES`, `LANGUAGE_NAMES` and `LOCALES` (`shared/src/i18n/index.ts`).
+
 ## Non-functional requirements
 
 - The player must work on recent Chromium browsers (Chrome, Edge, Android TV browsers, Raspberry Pi OS) and on recent Safari; no support for IE or for old Smart TV browsers in the MVP.

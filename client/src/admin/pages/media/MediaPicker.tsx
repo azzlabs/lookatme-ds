@@ -18,6 +18,7 @@ import { Spinner } from '../../../ui/Spinner.js';
 import { Dropzone, UploadList } from '../../../ui/Upload.js';
 import { MediaThumb } from './MediaThumb.js';
 import { useMediaUpload } from './useMediaUpload.js';
+import { t } from '../../../lib/i18n.js';
 
 /** Dialog to choose a media item of a given type, with the option to upload new ones. */
 export function MediaPicker({
@@ -63,10 +64,10 @@ export function MediaPicker({
       open={open}
       onClose={onClose}
       size="lg"
-      title={kind === 'image' ? "Scegli un'immagine" : 'Scegli un video'}
+      title={kind === 'image' ? t('validation.chooseImage') : t('validation.chooseVideo')}
       footer={
         <Button variant="secondary" onClick={onClose}>
-          Annulla
+          {t('common.cancel')}
         </Button>
       }
     >
@@ -74,7 +75,7 @@ export function MediaPicker({
         compact
         multiple={false}
         accept={kind === 'image' ? IMAGE_ACCEPT : 'video/mp4,video/webm'}
-        title={kind === 'image' ? 'Carica una nuova immagine' : 'Carica un nuovo video'}
+        title={kind === 'image' ? t('media.uploadNewImage') : t('media.uploadNewVideo')}
         onFiles={(files) => void uploader.upload(files)}
       />
       <UploadList items={uploader.items} />
@@ -85,7 +86,7 @@ export function MediaPicker({
             setQ(v);
             setPage(1);
           }}
-          placeholder="Cerca nella libreria"
+          placeholder={t('media.searchLibrary')}
         />
       </div>
       {query.isPending ? (
@@ -93,7 +94,7 @@ export function MediaPicker({
           <Spinner />
         </div>
       ) : items.length === 0 ? (
-        <EmptyState icon={Images} title="Nessun media trovato" />
+        <EmptyState icon={Images} title={t('media.noneFound')} />
       ) : (
         <ul
           className={cn(

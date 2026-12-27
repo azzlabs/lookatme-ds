@@ -1,7 +1,6 @@
 import {
   ALL_DAYS,
-  DAY_NAMES,
-  DAY_SHORT,
+  DAY_KEYS,
   scheduleInputSchema,
   WEEKDAYS_MASK,
   WEEKEND_MASK,
@@ -22,6 +21,7 @@ import { Alert } from '../../../ui/Feedback.js';
 import { Field, Input, Select, Switch } from '../../../ui/Form.js';
 import { Modal } from '../../../ui/Modal.js';
 import { useChannelOptions } from '../screens/screenMeta.js';
+import { t } from '../../../lib/i18n.js';
 
 export interface ScheduleDraft {
   /** Existing rule to edit, or initial values of a new one. */
@@ -117,7 +117,7 @@ export function ScheduleFormModal({
 
   const submit = () => {
     if (!form.screenId) {
-      setErrors({ screenId: 'Scegli uno schermo' });
+      setErrors({ screenId: t('schedules.chooseScreen') });
       return;
     }
     const body = {
@@ -146,7 +146,7 @@ export function ScheduleFormModal({
     <Modal
       open
       onClose={onClose}
-      title={draft.rule ? 'Modifica programmazione' : 'Nuova programmazione'}
+      title={draft.rule ? t('schedules.editTitle') : t('schedules.newTitle')}
       footer={
         <>
           {draft.rule && (
@@ -158,24 +158,23 @@ export function ScheduleFormModal({
               onClick={async () => {
                 if (
                   await confirm({
-                    title: 'Eliminare la regola?',
-                    message:
-                      'Lo schermo tornerà al canale predefinito negli orari che la regola copriva.',
-                    confirmLabel: 'Elimina',
+                    title: t('schedules.deleteTitle'),
+                    message: t('schedules.deleteMessage'),
+                    confirmLabel: t('common.delete'),
                     variant: 'danger',
                   })
                 )
                   remove.mutate();
               }}
             >
-              Elimina
+              {t('common.delete')}
             </Button>
           )}
           <Button variant="secondary" onClick={onClose}>
-            Annulla
+            {t('common.cancel')}
           </Button>
           <Button variant="info" loading={save.isPending} onClick={submit}>
-            Salva
+            {t('common.save')}
           </Button>
         </>
       }
@@ -184,14 +183,14 @@ export function ScheduleFormModal({
         <Alert tone="danger">{errorMessage(save.error ?? remove.error)}</Alert>
       )}
       {!draft.rule && !draft.screenId && (
-        <Field label="Schermo" required error={errors.screenId}>
+        <Field label={t('fields.screen')} required error={errors.screenId}>
           {(a) => (
             <Select
               {...a}
               value={form.screenId ?? ''}
               onChange={(e) => set({ screenId: e.target.value ? Number(e.target.value) : null })}
             >
-              <option value="">Scegli uno schermo…</option>
+              <option value="">{t('schedules.chooseScreenOption')}</option>
               {(screens.data?.items ?? []).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -202,14 +201,14 @@ export function ScheduleFormModal({
         </Field>
       )}
       <div className="grid gap-x-4 sm:grid-cols-2">
-        <Field label="Canale" required error={errors.channelId}>
+        <Field label={t('fields.channel')} required error={errors.channelId}>
           {(a) => (
             <Select
               {...a}
               value={form.channelId ?? ''}
               onChange={(e) => set({ channelId: e.target.value ? Number(e.target.value) : null })}
             >
-              <option value="">Scegli un canale…</option>
+              <option value="">{t('schedules.chooseChannelOption')}</option>
               {(channels.data?.items ?? []).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -218,7 +217,7 @@ export function ScheduleFormModal({
             </Select>
           )}
         </Field>
-        <Field label="Nome" hint="Es. “Menu colazione”.">
+        <Field label={t('fields.name')} hint={t('schedules.nameHint')}>
           {(a) => (
             <Input
               {...a}
@@ -230,18 +229,18 @@ export function ScheduleFormModal({
         </Field>
       </div>
 
-      <Field label="Giorni" error={errors.daysOfWeek}>
+      <Field label={t('schedules.days')} error={errors.daysOfWeek}>
         {() => (
           <div className="flex flex-wrap items-center gap-1">
-            {DAY_SHORT.map((d, i) => {
+            {DAY_KEYS.map((d, i) => {
               const on = !!(form.daysOfWeek & (1 << i));
               return (
                 <button
                   key={i}
                   type="button"
                   aria-pressed={on}
-                  title={DAY_NAMES[i]}
-                  aria-label={DAY_NAMES[i]}
+                  title={t(`days.long.${d}`)}
+                  aria-label={t(`days.long.${d}`)}
                   onClick={() => set({ daysOfWeek: form.daysOfWeek ^ (1 << i) })}
                   className={cn(
                     'size-9 rounded-full border text-sm font-bold transition-colors',
@@ -250,13 +249,13 @@ export function ScheduleFormModal({
                       : 'border-gray-400 bg-white text-gray-600 hover:bg-gray-100',
                   )}
                 >
-                  {d}
+                  {t(`days.initial.${d}`)}
                 </button>
               );
             })}
             <span className="ml-2 flex gap-1 text-sm">
               <Button size="sm" variant="link" className="px-1" onClick={() => preset(ALL_DAYS)}>
-                Tutti
+                {t('schedules.allDays')}
               </Button>
               <Button
                 size="sm"
@@ -264,7 +263,7 @@ export function ScheduleFormModal({
                 className="px-1"
                 onClick={() => preset(WEEKDAYS_MASK)}
               >
-                Lun–ven
+                {t('schedules.monFri')}
               </Button>
               <Button
                 size="sm"
@@ -272,7 +271,7 @@ export function ScheduleFormModal({
                 className="px-1"
                 onClick={() => preset(WEEKEND_MASK)}
               >
-                Weekend
+                {t('schedules.weekend')}
               </Button>
             </span>
           </div>
@@ -281,14 +280,14 @@ export function ScheduleFormModal({
 
       <div className="mb-3">
         <Switch
-          label="Tutto il giorno"
+          label={t('schedules.allDay')}
           checked={form.allDay}
           onChange={(v) => set({ allDay: v })}
         />
       </div>
       {!form.allDay && (
         <div className="grid gap-x-4 sm:grid-cols-2">
-          <Field label="Dalle" error={errors.startTime}>
+          <Field label={t('schedules.fromTime')} error={errors.startTime}>
             {(a) => (
               <Input
                 {...a}
@@ -299,13 +298,9 @@ export function ScheduleFormModal({
             )}
           </Field>
           <Field
-            label="Alle (escluso)"
+            label={t('schedules.toTimeExcluded')}
             error={errors.endTime}
-            hint={
-              crosses
-                ? 'Finisce il giorno dopo: la parte dopo mezzanotte appartiene al giorno di inizio.'
-                : undefined
-            }
+            hint={crosses ? t('schedules.crossesHint') : undefined}
           >
             {(a) => (
               <Input
@@ -320,7 +315,11 @@ export function ScheduleFormModal({
       )}
 
       <div className="grid gap-x-4 sm:grid-cols-2">
-        <Field label="Dal giorno" hint="Vuoto = da sempre." error={errors.startDate}>
+        <Field
+          label={t('schedules.fromDay')}
+          hint={t('schedules.fromDayHint')}
+          error={errors.startDate}
+        >
           {(a) => (
             <Input
               {...a}
@@ -330,7 +329,7 @@ export function ScheduleFormModal({
             />
           )}
         </Field>
-        <Field label="Al giorno (incluso)" hint="Vuoto = senza scadenza." error={errors.endDate}>
+        <Field label={t('schedules.toDay')} hint={t('schedules.toDayHint')} error={errors.endDate}>
           {(a) => (
             <Input
               {...a}
@@ -344,8 +343,8 @@ export function ScheduleFormModal({
 
       <div className="grid items-end gap-x-4 sm:grid-cols-2">
         <Field
-          label="Priorità"
-          hint="Se due regole si sovrappongono vince la priorità più alta."
+          label={t('schedules.priority')}
+          hint={t('schedules.priorityHint')}
           error={errors.priority}
           className="mb-0"
         >
@@ -361,7 +360,7 @@ export function ScheduleFormModal({
         </Field>
         <div className="pb-2">
           <Switch
-            label="Regola attiva"
+            label={t('schedules.ruleEnabled')}
             checked={form.isEnabled}
             onChange={(v) => set({ isEnabled: v })}
           />

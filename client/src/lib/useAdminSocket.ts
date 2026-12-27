@@ -6,6 +6,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useToast } from '../ui/Toast.js';
+import { t } from './i18n.js';
 import { useNotifications } from './notifications.js';
 import { WIDGET_SOURCE_CHANGED } from '../render/widgets/state.js';
 
@@ -74,8 +75,9 @@ export function useAdminSocket(): void {
               : msg.level === 'success'
                 ? toast.success
                 : toast.info;
-          show(msg.message);
-          push({ level: msg.level, message: msg.message, ...(msg.link ? { link: msg.link } : {}) });
+          const message = t(msg.message.key, msg.message.params);
+          show(message);
+          push({ level: msg.level, message, ...(msg.link ? { link: msg.link } : {}) });
           break;
         }
       }

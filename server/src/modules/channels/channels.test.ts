@@ -84,7 +84,7 @@ describe('canali', () => {
       items: slideIds.map((slideId) => ({ slideId })),
     });
     const copy = (await editor.post(`/api/channels/${c.id}/duplicate`)).json();
-    expect(copy).toMatchObject({ name: 'Hall (copia)', slug: 'hall-copia', itemCount: 3 });
+    expect(copy).toMatchObject({ name: 'Hall (copy)', slug: 'hall-copy', itemCount: 3 });
   });
 
   it('lista con ricerca e conteggio elementi', async () => {

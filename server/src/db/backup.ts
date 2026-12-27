@@ -78,10 +78,10 @@ export async function restoreBackup(config: Config, archive: string): Promise<{ 
   const { stdout } = await run('tar', ['-tzf', archive]);
   const entries = stdout.split('\n').map((l) => l.replace(/^\.\//, '').trim());
   if (!entries.includes('database.sqlite')) {
-    throw new Error("L'archivio non contiene database.sqlite: non è un backup di LookAtMe-DS");
+    throw new Error('The archive does not contain database.sqlite: it is not a LookAtMe-DS backup');
   }
   if (entries.some((e) => e.startsWith('/') || e.split('/').includes('..'))) {
-    throw new Error("L'archivio contiene percorsi non validi");
+    throw new Error('The archive contains invalid paths');
   }
   await mkdir(config.dataDir, { recursive: true });
   const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
@@ -118,15 +118,15 @@ export function scheduleDailyBackup(
     timer = setTimeout(async () => {
       try {
         const r = await createBackup(config);
-        log.info({ file: r.file, bytes: r.bytes, removed: r.removed }, 'Backup completato');
+        log.info({ file: r.file, bytes: r.bytes, removed: r.removed }, 'Backup completed');
       } catch (err) {
-        log.error({ err }, 'Backup non riuscito');
+        log.error({ err }, 'Backup failed');
       }
       plan();
     }, next.getTime() - Date.now());
     timer.unref();
   };
   plan();
-  log.info({ at, dir: config.backupDir }, 'Backup giornaliero attivo');
+  log.info({ at, dir: config.backupDir }, 'Daily backup enabled');
   return () => clearTimeout(timer);
 }

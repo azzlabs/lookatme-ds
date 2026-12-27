@@ -7,6 +7,7 @@ import {
   type BulkResult,
   type ChannelDetailDto,
   type Manifest,
+  type Translator,
 } from '@lookatme/shared';
 import { asc, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -14,7 +15,7 @@ import { z } from 'zod';
 import type { AppContext } from '../../context.js';
 import { channels, channelSlides } from '../../db/schema.js';
 import { audit } from '../../lib/audit.js';
-import { currentUser, requireRole } from '../../lib/auth.js';
+import { currentUser, requestT, requireRole } from '../../lib/auth.js';
 import { listResponse, resolveSelection } from '../../lib/list.js';
 import { getTimezone } from '../../lib/settings.js';
 import { dataSourcesOf, loadChannelBundle, manifestVersion } from '../player/manifest.js';
@@ -61,9 +62,10 @@ export function channelsRoutes(app: FastifyInstance, ctx: AppContext): void {
     const bundle = loadChannelBundle(db, [id]);
     const content = {
       timezone: getTimezone(db),
+      language: request.lang,
       screen: {
         id: 0,
-        name: 'Anteprima',
+        name: requestT(request)('common.preview'),
         location: '',
         width: 1920,
         height: 1080,
@@ -170,7 +172,7 @@ export function channelsRoutes(app: FastifyInstance, ctx: AppContext): void {
     async (request, reply): Promise<ChannelDetailDto> => {
       const me = currentUser(request);
       const { id } = idParams.parse(request.params);
-      const [newId] = duplicateChannels(ctx, [id], me.id);
+      const [newId] = duplicateChannels(ctx, [id], me.id, requestT(request));
       audit(db, {
         userId: me.id,
         action: 'create',
@@ -211,7 +213,7 @@ export function channelsRoutes(app: FastifyInstance, ctx: AppContext): void {
         affected = db.delete(channels).where(inArray(channels.id, ids)).run().changes;
         realtime.dataChanged('screens');
       } else {
-        affected = duplicateChannels(ctx, ids, me.id).length;
+        affected = duplicateChannels(ctx, ids, me.id, requestT(request)).length;
       }
     }
     audit(db, {
@@ -226,13 +228,18 @@ export function channelsRoutes(app: FastifyInstance, ctx: AppContext): void {
 }
 
 /** Duplicates channels with all their items; slug and name made unique. */
-function duplicateChannels(ctx: AppContext, ids: number[], userId: number): number[] {
+function duplicateChannels(
+  ctx: AppContext,
+  ids: number[],
+  userId: number,
+  t: Translator,
+): number[] {
   return ctx.db.transaction((tx) => {
     const out: number[] = [];
     for (const id of ids) {
       const c = getChannel(tx, id);
-      const name = `${c.name} (copia)`.slice(0, 100);
-      const slug = freeSlug(tx, slugify(`${c.slug}-copia`), channels);
+      const name = `${c.name}${t('common.copySuffix')}`.slice(0, 100);
+      const slug = freeSlug(tx, slugify(`${c.slug}-${t('common.copySlug')}`), channels);
       const copy = tx
         .insert(channels)
         .values({

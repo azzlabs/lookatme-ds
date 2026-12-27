@@ -9,7 +9,7 @@ function findPackageRoot(start: string): string {
   let dir = start;
   while (!existsSync(path.join(dir, 'package.json'))) {
     const parent = path.dirname(dir);
-    if (parent === dir) throw new Error(`package.json non trovato a partire da ${start}`);
+    if (parent === dir) throw new Error(`package.json not found starting from ${start}`);
     dir = parent;
   }
   return dir;

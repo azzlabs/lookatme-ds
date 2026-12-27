@@ -10,13 +10,6 @@ export const ORIENTATIONS = [
 ] as const;
 export type Orientation = (typeof ORIENTATIONS)[number];
 
-export const ORIENTATION_LABELS: Record<Orientation, string> = {
-  landscape: 'Orizzontale',
-  portrait: 'Verticale (ruotato di 90°)',
-  'landscape-flipped': 'Orizzontale capovolto (180°)',
-  'portrait-flipped': 'Verticale (ruotato di 270°)',
-};
-
 /** Rotation to apply to the content for each orientation. */
 export const ORIENTATION_DEGREES: Record<Orientation, number> = {
   landscape: 0,
@@ -25,23 +18,24 @@ export const ORIENTATION_DEGREES: Record<Orientation, number> = {
   'portrait-flipped': 270,
 };
 
+/** Resolution presets; labels: translation keys `resolutions.<id>`. */
 export const RESOLUTION_PRESETS = [
-  { label: 'Full HD orizzontale', width: 1920, height: 1080 },
-  { label: 'Full HD verticale', width: 1080, height: 1920 },
-  { label: 'HD orizzontale', width: 1280, height: 720 },
-  { label: '4K orizzontale', width: 3840, height: 2160 },
-  { label: '4K verticale', width: 2160, height: 3840 },
+  { id: 'fullHdLandscape', width: 1920, height: 1080 },
+  { id: 'fullHdPortrait', width: 1080, height: 1920 },
+  { id: 'hdLandscape', width: 1280, height: 720 },
+  { id: 'uhdLandscape', width: 3840, height: 2160 },
+  { id: 'uhdPortrait', width: 2160, height: 3840 },
 ] as const;
 
 export const SCREEN_COMMANDS = ['reload', 'identify', 'next', 'prev'] as const;
 export type ScreenCommand = (typeof SCREEN_COMMANDS)[number];
 
 export const screenInputSchema = z.object({
-  name: z.string().trim().min(1, 'Il nome è obbligatorio').max(100, 'Massimo 100 caratteri'),
+  name: z.string().trim().min(1).max(100),
   slug: slugSchema,
   location: z.string().trim().max(200).default(''),
-  width: z.number().int().min(320, 'Minimo 320 px').max(7680, 'Massimo 7680 px').default(1920),
-  height: z.number().int().min(320, 'Minimo 320 px').max(7680, 'Massimo 7680 px').default(1080),
+  width: z.number().int().min(320).max(7680).default(1920),
+  height: z.number().int().min(320).max(7680).default(1080),
   orientation: z.enum(ORIENTATIONS).default('landscape'),
   defaultChannelId: z.number().int().positive().nullable().default(null),
 });

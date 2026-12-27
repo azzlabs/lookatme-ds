@@ -1,6 +1,7 @@
 import dns from 'node:dns';
 import { BlockList, isIP } from 'node:net';
 import { Agent, fetch as undiciFetch, type Response } from 'undici';
+import { TranslatableError } from '@lookatme/shared';
 import { AppError } from './errors.js';
 
 /**
@@ -77,16 +78,17 @@ function checkUrl(raw: string, allowPrivate: boolean): URL {
   try {
     url = new URL(raw);
   } catch {
-    throw new AppError('VALIDATION_ERROR', 'Indirizzo non valido');
+    throw new AppError('VALIDATION_ERROR', 'validation.invalidAddress');
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new AppError('VALIDATION_ERROR', 'Sono ammessi solo indirizzi http e https');
+    throw new AppError('VALIDATION_ERROR', 'validation.httpOnly');
   }
-  if (url.username || url.password) throw new AppError('VALIDATION_ERROR', 'Indirizzo non valido');
+  if (url.username || url.password)
+    throw new AppError('VALIDATION_ERROR', 'validation.invalidAddress');
   // IPs written in the address don't go through DNS resolution: they are checked here.
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (!allowPrivate && isIP(host) && isPrivateAddress(host)) {
-    throw new AppError('VALIDATION_ERROR', 'Indirizzo non consentito (rete privata o locale)');
+    throw new AppError('VALIDATION_ERROR', 'errors.outbound.privateAddress');
   }
   return url;
 }
@@ -100,7 +102,7 @@ function createAgent(allowPrivate: boolean): Agent {
           if (err) return callback(err, '', 0);
           const list = addresses as dns.LookupAddress[];
           if (!allowPrivate && list.some((a) => isPrivateAddress(a.address))) {
-            return callback(new Error('Indirizzo non consentito (rete privata o locale)'), '', 0);
+            return callback(new TranslatableError('errors.outbound.privateAddress'), '', 0);
           }
           if ((options as { all?: boolean }).all)
             return (callback as unknown as (e: null, a: dns.LookupAddress[]) => void)(null, list);
@@ -113,13 +115,13 @@ function createAgent(allowPrivate: boolean): Agent {
 
 async function readLimited(res: Response, maxBytes: number): Promise<Buffer> {
   const declared = Number(res.headers.get('content-length'));
-  if (declared && declared > maxBytes) throw new Error('Risposta troppo grande');
+  if (declared && declared > maxBytes) throw new TranslatableError('errors.outbound.tooLarge');
   if (!res.body) return Buffer.alloc(0);
   const chunks: Uint8Array[] = [];
   let total = 0;
   for await (const chunk of res.body) {
     total += chunk.byteLength;
-    if (total > maxBytes) throw new Error('Risposta troppo grande');
+    if (total > maxBytes) throw new TranslatableError('errors.outbound.tooLarge');
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
@@ -144,10 +146,13 @@ export function createFetcher(options: OutboundOptions): Fetcher {
         });
       } catch (err) {
         const cause = (err as { cause?: Error }).cause;
-        throw new AppError(
-          'VALIDATION_ERROR',
-          `Impossibile contattare ${url.host}: ${cause?.message ?? (err as Error).message}`,
-        );
+        if (cause instanceof TranslatableError) {
+          throw new AppError('VALIDATION_ERROR', cause.key, undefined, cause.params);
+        }
+        throw new AppError('VALIDATION_ERROR', 'errors.outbound.unreachable', undefined, {
+          host: url.host,
+          reason: cause?.message ?? (err as Error).message,
+        });
       }
       if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
         await res.body?.cancel();
@@ -163,6 +168,6 @@ export function createFetcher(options: OutboundOptions): Fetcher {
         bytes,
       };
     }
-    throw new AppError('VALIDATION_ERROR', 'Troppi redirect');
+    throw new AppError('VALIDATION_ERROR', 'errors.outbound.tooManyRedirects');
   };
 }

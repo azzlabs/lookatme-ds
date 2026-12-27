@@ -5,7 +5,7 @@ export function realtimeRoutes(app: FastifyInstance, { realtime }: AppContext): 
   /** Dashboard channel: authenticated by the session cookie (loaded by the onRequest hook). */
   app.get('/api/ws/admin', { websocket: true }, (socket, request) => {
     if (!request.user || !request.session) {
-      socket.close(4401, 'Accesso richiesto');
+      socket.close(4401, 'Sign-in required');
       return;
     }
     realtime.add(socket, request.user.id, request.session.id);

@@ -22,7 +22,7 @@ export function originalNameOf(storedName: string): string {
 
 export function getImport(db: Db, id: number): ImportRow {
   const row = db.select().from(imports).where(eq(imports.id, id)).get();
-  if (!row) throw new AppError('NOT_FOUND', 'Importazione non trovata');
+  if (!row) throw new AppError('NOT_FOUND', 'errors.imports.notFound');
   return row;
 }
 

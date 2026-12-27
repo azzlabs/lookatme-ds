@@ -11,6 +11,7 @@ import { useEffect, useRef, useState, type ComponentType, type CSSProperties } f
 import type { WidgetComponentProps } from './widgets/basic.js';
 import { WIDGETS } from './widgets/registry.js';
 import { CompositionSlide } from './composition/CompositionRenderer.js';
+import { t } from '../lib/i18n.js';
 
 /**
  * Draws a slide over the whole area (see specs/08-slides.md#renderer).
@@ -73,7 +74,7 @@ function MissingMedia() {
         fontFamily: 'Nunito, sans-serif',
       }}
     >
-      Media non disponibile
+      {t('widgetRender.mediaUnavailable')}
     </div>
   );
 }
@@ -93,7 +94,7 @@ function ImageSlide({
         alt=""
         draggable={false}
         onLoad={() => onReady?.()}
-        onError={() => onError?.(new Error(`Immagine non caricata: ${m.url}`))}
+        onError={() => onError?.(new Error(`Image not loaded: ${m.url}`))}
         style={{ ...fill, objectFit: config.fit, objectPosition: config.position }}
       />
     </div>
@@ -138,7 +139,7 @@ function VideoSlide({
         preload="auto"
         onLoadedData={() => onReady?.()}
         onEnded={() => onEnded?.()}
-        onError={() => onError?.(new Error(`Video non caricato: ${m.url}`))}
+        onError={() => onError?.(new Error(`Video not loaded: ${m.url}`))}
         style={{ ...fill, objectFit: config.fit, objectPosition: config.position }}
       />
     </div>
@@ -175,7 +176,7 @@ function FrameSlide({
       <iframe
         key={reloadKey}
         src={config.url}
-        title="Pagina web"
+        title={t('slideTypes.frame')}
         sandbox={sandbox}
         referrerPolicy="no-referrer"
         onLoad={() => onReady?.()}

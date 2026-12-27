@@ -1,6 +1,7 @@
 import { createContext, use, useCallback, useRef, useState, type ReactNode } from 'react';
 import { Button, type ButtonVariant } from './Button.js';
 import { Modal } from './Modal.js';
+import { t } from '../lib/i18n.js';
 
 export interface ConfirmOptions {
   title: string;
@@ -44,10 +45,10 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         footer={
           <>
             <Button variant="secondary" onClick={() => close(false)}>
-              {options?.cancelLabel ?? 'Annulla'}
+              {options?.cancelLabel ?? t('common.cancel')}
             </Button>
             <Button variant={options?.variant ?? 'primary'} onClick={() => close(true)} autoFocus>
-              {options?.confirmLabel ?? 'Conferma'}
+              {options?.confirmLabel ?? t('common.confirm')}
             </Button>
           </>
         }
@@ -60,6 +61,6 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
 export function useConfirm(): ConfirmFn {
   const fn = use(ConfirmContext);
-  if (!fn) throw new Error('useConfirm richiede ConfirmProvider');
+  if (!fn) throw new Error('useConfirm requires ConfirmProvider');
   return fn;
 }

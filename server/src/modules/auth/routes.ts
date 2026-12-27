@@ -25,11 +25,10 @@ const toMe = (u: AuthUser | ReturnType<typeof toUserDto>): MeDto => ({
   email: u.email,
   name: u.name,
   role: u.role,
+  language: u.language,
   mustChangePassword: u.mustChangePassword,
   lastLoginAt: u.lastLoginAt,
 });
-
-const INVALID_CREDENTIALS = 'Email o password non corretti';
 
 export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { db, sessions, loginLimiter, realtime } = ctx;
@@ -39,15 +38,14 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
   app.get('/api/setup', async (): Promise<SetupStatusDto> => ({ needsSetup: userCount() === 0 }));
 
   app.post('/api/setup', async (request, reply): Promise<MeDto> => {
-    if (userCount() > 0)
-      throw new AppError('CONFLICT', 'La configurazione iniziale è già stata fatta');
+    if (userCount() > 0) throw new AppError('CONFLICT', 'errors.auth.setupDone');
     const input = setupSchema.parse(request.body);
     const passwordHash = await hashPassword(input.password);
 
     const user = db.transaction((tx) => {
       // Check again inside the transaction: two concurrent requests don't create two admins.
       if ((tx.select({ n: count() }).from(users).get()?.n ?? 0) > 0) {
-        throw new AppError('CONFLICT', 'La configurazione iniziale è già stata fatta');
+        throw new AppError('CONFLICT', 'errors.auth.setupDone');
       }
       return tx
         .insert(users)
@@ -56,13 +54,14 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
           email: input.email,
           passwordHash,
           role: 'admin',
+          language: input.language,
           searchText: userSearchText(input.name, input.email),
           lastLoginAt: Date.now(),
         })
         .returning()
         .get();
     });
-    updateSettings(db, { timezone: input.timezone });
+    updateSettings(db, { timezone: input.timezone, screenLanguage: input.language });
     sessions.create(reply, request, user.id, false);
     audit(db, { userId: user.id, action: 'setup', entity: 'user', entityId: user.id });
     reply.status(201);
@@ -78,7 +77,7 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
       loginLimiter.isBlocked(ipKey, LOGIN_MAX_PER_IP) ||
       loginLimiter.isBlocked(emailKey, LOGIN_MAX_PER_EMAIL)
     ) {
-      throw new AppError('RATE_LIMITED', 'Troppi tentativi falliti. Riprova tra qualche minuto.');
+      throw new AppError('RATE_LIMITED', 'errors.auth.tooManyAttempts');
     }
 
     const user = db.select().from(users).where(eq(users.email, input.email)).get();
@@ -94,10 +93,10 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
         action: 'login_failed',
         details: { email: input.email, ip: request.ip },
       });
-      throw new AppError('UNAUTHENTICATED', INVALID_CREDENTIALS);
+      throw new AppError('UNAUTHENTICATED', 'errors.auth.invalidCredentials');
     }
     if (!user.isActive) {
-      throw new AppError('FORBIDDEN', 'Account disattivato. Contatta un amministratore.');
+      throw new AppError('FORBIDDEN', 'errors.auth.accountDisabled');
     }
 
     loginLimiter.reset(emailKey);
@@ -145,22 +144,18 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
     const input = changePasswordSchema.parse(request.body);
     const user = getUser(db, me.id);
     if (!(await verifyPassword(user.passwordHash, input.currentPassword))) {
-      throw new AppError('VALIDATION_ERROR', 'La password attuale non è corretta', {
-        currentPassword: ['Password non corretta'],
+      throw new AppError('VALIDATION_ERROR', 'errors.auth.currentPasswordWrong', {
+        currentPassword: ['errors.auth.passwordWrong'],
       });
     }
     if (input.newPassword === input.currentPassword) {
-      throw new AppError(
-        'VALIDATION_ERROR',
-        'La nuova password deve essere diversa da quella attuale',
-        {
-          newPassword: ['Deve essere diversa da quella attuale'],
-        },
-      );
+      throw new AppError('VALIDATION_ERROR', 'errors.auth.newPasswordSame', {
+        newPassword: ['errors.auth.mustDiffer'],
+      });
     }
     if (input.newPassword.trim().toLowerCase() === user.email) {
-      throw new AppError('VALIDATION_ERROR', "La password non può essere uguale all'email", {
-        newPassword: ["Non può essere uguale all'email"],
+      throw new AppError('VALIDATION_ERROR', 'validation.passwordEqualsEmail', {
+        newPassword: ['validation.passwordEqualsEmail'],
       });
     }
     db.update(users)
@@ -206,11 +201,12 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext): void {
     const me = currentUser(request);
     const { id } = z.object({ id: z.string().regex(/^[0-9a-f]{64}$/) }).parse(request.params);
     if (id === request.session?.id) {
-      throw new AppError('CONFLICT', 'Per chiudere la sessione corrente usa "Esci"');
+      throw new AppError('CONFLICT', 'errors.auth.useLogoutForCurrent');
     }
     const session = db.select().from(sessionsTable).where(eq(sessionsTable.id, id)).get();
-    if (!session || session.userId !== me.id)
-      throw new AppError('NOT_FOUND', 'Sessione non trovata');
+    if (!session || session.userId !== me.id) {
+      throw new AppError('NOT_FOUND', 'errors.auth.sessionNotFound');
+    }
     db.delete(sessionsTable).where(eq(sessionsTable.id, id)).run();
     return reply.status(204).send();
   });

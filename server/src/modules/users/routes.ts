@@ -13,7 +13,7 @@ import { z } from 'zod';
 import type { AppContext } from '../../context.js';
 import { users } from '../../db/schema.js';
 import { audit } from '../../lib/audit.js';
-import { currentUser, requireRole } from '../../lib/auth.js';
+import { currentUser, requestT, requireRole } from '../../lib/auth.js';
 import { AppError } from '../../lib/errors.js';
 import { listResponse, resolveSelection } from '../../lib/list.js';
 import { generateTemporaryPassword, hashPassword } from '../../lib/password.js';
@@ -82,10 +82,10 @@ export function usersRoutes(app: FastifyInstance, { db, sessions, realtime }: Ap
 
     if (id === me.id) {
       if (input.isActive === false) {
-        throw new AppError('CONFLICT', 'Non puoi disattivare il tuo account');
+        throw new AppError('CONFLICT', 'errors.users.cantDeactivateSelf');
       }
       if (input.role && input.role !== user.role) {
-        throw new AppError('CONFLICT', 'Non puoi cambiare il tuo ruolo');
+        throw new AppError('CONFLICT', 'errors.users.cantChangeOwnRole');
       }
     }
     const losesAdmin =
@@ -93,7 +93,7 @@ export function usersRoutes(app: FastifyInstance, { db, sessions, realtime }: Ap
       user.isActive &&
       ((input.role && input.role !== 'admin') || input.isActive === false);
     if (losesAdmin && countActiveAdmins(db, id) === 0) {
-      throw new AppError('CONFLICT', 'Deve esistere almeno un amministratore attivo');
+      throw new AppError('CONFLICT', 'errors.users.lastAdmin');
     }
 
     const name = input.name ?? user.name;
@@ -141,9 +141,9 @@ export function usersRoutes(app: FastifyInstance, { db, sessions, realtime }: Ap
     const me = currentUser(request);
     const { id } = idParams.parse(request.params);
     const user = getUser(db, id);
-    if (id === me.id) throw new AppError('CONFLICT', 'Non puoi eliminare il tuo account');
+    if (id === me.id) throw new AppError('CONFLICT', 'errors.users.cantDeleteSelf');
     if (user.role === 'admin' && user.isActive && countActiveAdmins(db, id) === 0) {
-      throw new AppError('CONFLICT', 'Deve esistere almeno un amministratore attivo');
+      throw new AppError('CONFLICT', 'errors.users.lastAdmin');
     }
     db.delete(users).where(eq(users.id, id)).run();
     realtime.disconnectUser(id);
@@ -159,6 +159,7 @@ export function usersRoutes(app: FastifyInstance, { db, sessions, realtime }: Ap
 
   app.post('/api/users/bulk', admin, async (request): Promise<BulkResult> => {
     const me = currentUser(request);
+    const t = requestT(request);
     const { selection, action } = usersBulkSchema.parse(request.body);
     const ids = resolveSelection(selection, (filter, limit) => userIdsForFilter(db, filter, limit));
     const rows = ids.length ? db.select().from(users).where(inArray(users.id, ids)).all() : [];
@@ -172,12 +173,12 @@ export function usersRoutes(app: FastifyInstance, { db, sessions, realtime }: Ap
       if (u.isActive === activate) continue;
       if (!activate) {
         if (u.id === me.id) {
-          skipped.push({ id: u.id, reason: 'Non puoi disattivare il tuo account' });
+          skipped.push({ id: u.id, reason: t('errors.users.cantDeactivateSelf') });
           continue;
         }
         if (u.role === 'admin') {
           if (remainingAdmins <= 1) {
-            skipped.push({ id: u.id, reason: 'Deve restare almeno un amministratore attivo' });
+            skipped.push({ id: u.id, reason: t('errors.users.lastAdmin') });
             continue;
           }
           remainingAdmins--;

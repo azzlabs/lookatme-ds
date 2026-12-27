@@ -1,11 +1,7 @@
-import {
-  FINISHED_IMPORT_STATUSES,
-  IMPORT_STATUS_LABELS,
-  type ImportDto,
-  type ImportStatus,
-} from '@lookatme/shared';
+import { FINISHED_IMPORT_STATUSES, type ImportDto, type ImportStatus } from '@lookatme/shared';
 import { Badge, type Tone } from '../../../ui/Feedback.js';
 import { ProgressBar } from '../../../ui/Upload.js';
+import { t } from '../../../lib/i18n.js';
 
 const STATUS_TONE: Record<ImportStatus, Tone> = {
   uploading: 'info',
@@ -18,10 +14,10 @@ const STATUS_TONE: Record<ImportStatus, Tone> = {
 };
 
 export function ImportStatusBadge({ status }: { status: ImportStatus }) {
-  return <Badge tone={STATUS_TONE[status]}>{IMPORT_STATUS_LABELS[status]}</Badge>;
+  return <Badge tone={STATUS_TONE[status]}>{t(`importStatus.${status}`)}</Badge>;
 }
 
-/** Progress bar and text ("Pagina 12 di 40"). */
+/** Progress bar and text ("Page 12 of 40"). */
 export function ImportProgress({
   imp,
 }: {
@@ -29,15 +25,22 @@ export function ImportProgress({
 }) {
   const done = imp.processedItems + imp.failedItems;
   const finished = FINISHED_IMPORT_STATUSES.includes(imp.status);
-  const unit = imp.kind === 'pdf' ? 'Pagina' : 'Immagine';
+  const progress = { n: Math.min(done + 1, imp.totalItems), total: imp.totalItems };
   const text =
     imp.status === 'queued'
-      ? 'In attesa di elaborazione…'
+      ? t('importsPage.waiting')
       : imp.status === 'processing' && imp.totalItems === 0
-        ? 'Lettura del documento…'
+        ? t('importsPage.reading')
         : finished
-          ? `${imp.processedItems} slide create${imp.failedItems ? `, ${imp.failedItems} errori` : ''}`
-          : `${unit} ${Math.min(done + 1, imp.totalItems)} di ${imp.totalItems}`;
+          ? imp.failedItems
+            ? t('importsPage.createdWithErrors', {
+                count: imp.processedItems,
+                errors: imp.failedItems,
+              })
+            : t('importsPage.created', { count: imp.processedItems })
+          : imp.kind === 'pdf'
+            ? t('importsPage.pageProgress', progress)
+            : t('importsPage.imageProgress', progress);
   const tone =
     imp.status === 'failed'
       ? 'danger'
@@ -57,7 +60,7 @@ export function ImportProgress({
       <ProgressBar
         value={imp.totalItems ? done / imp.totalItems : finished ? 1 : 0}
         tone={tone}
-        label="Avanzamento importazione"
+        label={t('importsPage.progressLabel')}
       />
     </div>
   );

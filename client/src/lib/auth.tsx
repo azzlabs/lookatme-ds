@@ -12,6 +12,7 @@ import { Navigate, useLocation } from 'react-router';
 import { ApiClientError, apiFetch } from './api.js';
 import { ME_QUERY_KEY } from './queryClient.js';
 import { FullPageSpinner } from '../ui/Spinner.js';
+import { setLanguage } from './i18n.js';
 
 /** Current user; `null` if not authenticated. */
 export function useMe() {
@@ -19,7 +20,9 @@ export function useMe() {
     queryKey: ME_QUERY_KEY,
     queryFn: async () => {
       try {
-        return await apiFetch<MeDto>('/api/auth/me');
+        const me = await apiFetch<MeDto>('/api/auth/me');
+        setLanguage(me.language);
+        return me;
       } catch (err) {
         if (err instanceof ApiClientError && err.status === 401) return null;
         throw err;
@@ -32,7 +35,7 @@ export function useMe() {
 /** Current user in protected pages (always present inside `RequireAuth`). */
 export function useCurrentUser(): MeDto {
   const { data } = useMe();
-  if (!data) throw new Error('useCurrentUser usato fuori da RequireAuth');
+  if (!data) throw new Error('useCurrentUser used outside RequireAuth');
   return data;
 }
 
@@ -72,6 +75,7 @@ export function useLogin() {
     onSuccess: (me) => {
       qc.clear();
       qc.setQueryData(ME_QUERY_KEY, me);
+      setLanguage(me.language);
     },
   });
 }

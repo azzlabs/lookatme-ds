@@ -47,7 +47,7 @@ export function listQuerySchema<const T extends readonly [string, ...string[]]>(
       .number()
       .int()
       .refine((n) => (PAGE_SIZES as readonly number[]).includes(n), {
-        message: `pageSize deve essere uno tra ${PAGE_SIZES.join(', ')}`,
+        message: 'validation.invalidPageSize',
       })
       .default(DEFAULT_PAGE_SIZE),
     q: z.string().trim().max(200).optional(),
@@ -60,7 +60,7 @@ export function listQuerySchema<const T extends readonly [string, ...string[]]>(
 export const boolParam = z.enum(['true', 'false']).transform((v) => v === 'true');
 
 /** `YYYY-MM-DD` date. */
-export const dateParam = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data non valida (AAAA-MM-GG)');
+export const dateParam = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'validation.invalidDateFormat');
 
 export const MAX_BULK_ITEMS = 5000;
 

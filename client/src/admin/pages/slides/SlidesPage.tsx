@@ -1,6 +1,4 @@
 import {
-  formatDuration,
-  SLIDE_TYPE_LABELS,
   SLIDE_TYPES,
   type BulkResult,
   type ListResponse,
@@ -58,6 +56,7 @@ import { SlideBulkModal, type BulkDialog } from './SlideBulkModals.js';
 import { SlideThumb, SlideTypeLabel } from './slideUi.js';
 import { SLIDE_TYPE_HINTS, SLIDE_TYPE_ICONS } from './slideMeta.js';
 import { TagSidebar } from './TagSidebar.js';
+import { formatDuration, t } from '../../../lib/i18n.js';
 
 const DEFAULTS = {
   sort: 'updatedAt',
@@ -65,20 +64,20 @@ const DEFAULTS = {
   filterKeys: ['type', 'tags', 'tagMode', 'untagged', 'importId', 'channelId', 'unused'],
 } as const;
 const USE_OPTIONS: FilterOption[] = [
-  { value: 'true', label: 'In nessun canale' },
-  { value: 'false', label: 'In almeno un canale' },
+  { value: 'true', label: t('slidesPage.inNoChannel') },
+  { value: 'false', label: t('slidesPage.inSomeChannel') },
 ];
 
-const TYPE_OPTIONS: FilterOption[] = SLIDE_TYPES.map((t) => ({
-  value: t,
-  label: SLIDE_TYPE_LABELS[t],
+const TYPE_OPTIONS: FilterOption[] = SLIDE_TYPES.map((type) => ({
+  value: type,
+  label: t(`slideTypes.${type}`),
 }));
 const SORTS = [
-  { value: 'updatedAt:desc', label: 'Modificate di recente' },
-  { value: 'createdAt:desc', label: 'Create di recente' },
-  { value: 'name:asc', label: 'Nome (A-Z)' },
-  { value: 'name:desc', label: 'Nome (Z-A)' },
-  { value: 'defaultDurationMs:desc', label: 'Durata maggiore' },
+  { value: 'updatedAt:desc', label: t('slidesPage.recentlyModified') },
+  { value: 'createdAt:desc', label: t('slidesPage.recentlyCreated') },
+  { value: 'name:asc', label: t('sort.nameAsc') },
+  { value: 'name:desc', label: t('sort.nameDesc') },
+  { value: 'defaultDurationMs:desc', label: t('slidesPage.longest') },
 ];
 
 export function SlidesPage() {
@@ -125,10 +124,13 @@ export function SlidesPage() {
       // Slides not deleted because used in channels: offer to remove and delete them.
       if (action.type === 'delete' && !action.force && res.skipped.length) {
         const ok = await confirm({
-          title: 'Alcune slide sono usate nei canali',
-          message: `${res.affected} slide eliminate. ${res.skipped.length} sono usate in almeno un canale: vuoi toglierle dai canali ed eliminarle?`,
-          confirmLabel: 'Togli ed elimina',
-          cancelLabel: 'Lasciale',
+          title: t('slidesPage.someInUseTitle'),
+          message: t('slidesPage.someInUseMessage', {
+            count: res.affected,
+            skipped: res.skipped.length,
+          }),
+          confirmLabel: t('slideEditor.removeAndDelete'),
+          cancelLabel: t('slidesPage.leaveThem'),
           variant: 'danger',
         });
         if (ok) {
@@ -163,13 +165,19 @@ export function SlidesPage() {
   });
 
   const chips = chipsFromParams(list, {
-    type: { name: 'Tipo', options: TYPE_OPTIONS },
-    tags: { name: 'Tag', options: tagOptions },
-    tagMode: { name: 'Modalità tag', options: [{ value: 'all', label: 'tutti' }] },
-    untagged: { name: 'Senza tag', options: [{ value: 'true', label: 'sì' }] },
-    importId: { name: 'Importazione', options: [] },
-    channelId: { name: 'Canale', options: channelOptions },
-    unused: { name: 'Utilizzo', options: USE_OPTIONS },
+    type: { name: t('fields.type'), options: TYPE_OPTIONS },
+    tags: { name: t('fields.tag'), options: tagOptions },
+    tagMode: {
+      name: t('slidesPage.tagMode'),
+      options: [{ value: 'all', label: t('slidesPage.tagModeAll') }],
+    },
+    untagged: {
+      name: t('slidesPage.untagged'),
+      options: [{ value: 'true', label: t('common.yesLower') }],
+    },
+    importId: { name: t('importsPage.importLabel'), options: [] },
+    channelId: { name: t('fields.channel'), options: channelOptions },
+    unused: { name: t('tagsPage.usage'), options: USE_OPTIONS },
   });
   const sortValue = `${list.state.sort}:${list.state.order}`;
 
@@ -182,23 +190,23 @@ export function SlidesPage() {
       )}
     >
       {(close) =>
-        SLIDE_TYPES.map((t) => {
-          const Icon = SLIDE_TYPE_ICONS[t];
+        SLIDE_TYPES.map((type) => {
+          const Icon = SLIDE_TYPE_ICONS[type];
           return (
             <button
-              key={t}
+              key={type}
               type="button"
               role="menuitem"
               onClick={() => {
                 close();
-                void navigate(`/admin/slides/new/${t}`);
+                void navigate(`/admin/slides/new/${type}`);
               }}
               className="flex w-72 items-start gap-3 px-4 py-2 text-left hover:bg-gray-100"
             >
               <Icon className="mt-0.5 size-5 text-primary" aria-hidden />
               <span>
-                <span className="block font-bold text-gray-800">{SLIDE_TYPE_LABELS[t]}</span>
-                <span className="block text-sm text-gray-500">{SLIDE_TYPE_HINTS[t]}</span>
+                <span className="block font-bold text-gray-800">{t(`slideTypes.${type}`)}</span>
+                <span className="block text-sm text-gray-500">{SLIDE_TYPE_HINTS[type]}</span>
               </span>
             </button>
           );
@@ -210,11 +218,11 @@ export function SlidesPage() {
   return (
     <>
       <PageHeading
-        title="Slide"
+        title={t('nav.slides')}
         actions={
           <Can role="editor">
             <Button variant="light" icon={FileUp} onClick={() => setImportOpen(true)}>
-              Importa
+              {t('slidesPage.import')}
             </Button>
             {newSlideMenu}
           </Can>
@@ -234,23 +242,23 @@ export function SlidesPage() {
               <SearchInput
                 value={list.state.q}
                 onChange={list.setQ}
-                placeholder="Cerca per nome o tag"
+                placeholder={t('slidePicker.search')}
               />
               <FilterMenu
-                label="Tipo"
+                label={t('fields.type')}
                 options={TYPE_OPTIONS}
                 values={list.state.filters.type ?? []}
                 onChange={(v) => list.setFilter('type', v)}
               />
               <FilterMenu
-                label="Canale"
+                label={t('fields.channel')}
                 single
                 options={channelOptions}
                 values={list.state.filters.channelId ?? []}
                 onChange={(v) => list.setFilter('channelId', v)}
               />
               <FilterMenu
-                label="Utilizzo"
+                label={t('tagsPage.usage')}
                 single
                 options={USE_OPTIONS}
                 values={list.state.filters.unused ?? []}
@@ -258,7 +266,7 @@ export function SlidesPage() {
               />
               <div className="lg:hidden">
                 <FilterMenu
-                  label="Tag"
+                  label={t('fields.tag')}
                   options={tagOptions}
                   values={list.state.filters.tags ?? []}
                   onChange={(v) => list.setFilter('tags', v)}
@@ -269,7 +277,7 @@ export function SlidesPage() {
                   <SelectPageCheckbox selection={selection} />
                 )}
                 <Select
-                  aria-label="Ordina per"
+                  aria-label={t('sort.sortBy')}
                   value={SORTS.some((s) => s.value === sortValue) ? sortValue : ''}
                   onChange={(e) => {
                     const [sort, order] = e.target.value.split(':') as [string, 'asc' | 'desc'];
@@ -278,7 +286,7 @@ export function SlidesPage() {
                   className="w-auto py-1 text-sm"
                 >
                   {!SORTS.some((s) => s.value === sortValue) && (
-                    <option value="">Ordinamento personalizzato</option>
+                    <option value="">{t('slidesPage.customSort')}</option>
                   )}
                   {SORTS.map((s) => (
                     <option key={s.value} value={s.value}>
@@ -289,12 +297,12 @@ export function SlidesPage() {
                 <div
                   className="flex rounded-default border border-gray-400"
                   role="group"
-                  aria-label="Vista"
+                  aria-label={t('slidesPage.view')}
                 >
                   {(
                     [
-                      ['grid', LayoutGrid, 'Griglia'],
-                      ['table', List, 'Tabella'],
+                      ['grid', LayoutGrid, t('slidesPage.grid')],
+                      ['table', List, t('slidesPage.table')],
                     ] as const
                   ).map(([v, Icon, label]) => (
                     <button
@@ -319,25 +327,25 @@ export function SlidesPage() {
           chips={<FilterChips chips={chips} onClearAll={list.clearFilters} />}
           bulkBar={
             canEdit && (
-              <BulkActionBar selection={selection} total={total} noun={['slide', 'slide']} feminine>
+              <BulkActionBar selection={selection} total={total} entity="slides">
                 <Dropdown
                   align="left"
                   trigger={(p) => (
                     <Button size="sm" variant="light" icon={TagsIcon} {...p}>
-                      Tag <ChevronDown className="size-3.5" aria-hidden />
+                      {t('fields.tag')} <ChevronDown className="size-3.5" aria-hidden />
                     </Button>
                   )}
                 >
                   {(close) => (
                     <>
                       <DropdownItem onClick={() => (close(), setDialog('addTags'))}>
-                        Aggiungi tag…
+                        {t('slidesPage.addTagsMenu')}
                       </DropdownItem>
                       <DropdownItem onClick={() => (close(), setDialog('removeTags'))}>
-                        Rimuovi tag…
+                        {t('slidesPage.removeTagsMenu')}
                       </DropdownItem>
                       <DropdownItem onClick={() => (close(), setDialog('setTags'))}>
-                        Sostituisci tag…
+                        {t('slidesPage.setTagsMenu')}
                       </DropdownItem>
                     </>
                   )}
@@ -346,33 +354,35 @@ export function SlidesPage() {
                   align="left"
                   trigger={(p) => (
                     <Button size="sm" variant="light" icon={Tv} {...p}>
-                      Canale <ChevronDown className="size-3.5" aria-hidden />
+                      {t('fields.channel')} <ChevronDown className="size-3.5" aria-hidden />
                     </Button>
                   )}
                 >
                   {(close) => (
                     <>
                       <DropdownItem onClick={() => (close(), setDialog('addToChannel'))}>
-                        Aggiungi a un canale…
+                        {t('slidesPage.addToChannelMenu')}
                       </DropdownItem>
                       <DropdownItem onClick={() => (close(), setDialog('removeFromChannel'))}>
-                        Togli da un canale…
+                        {t('slidesPage.removeFromChannelMenu')}
                       </DropdownItem>
                       <DropdownItem
                         onClick={async () => {
                           close();
                           if (
                             await confirm({
-                              title: 'Togliere le slide da tutti i canali?',
-                              message: `${selection.count} slide verranno tolte da tutti i canali in cui compaiono. Le slide restano nella libreria.`,
-                              confirmLabel: 'Togli',
+                              title: t('slidesPage.removeFromAllTitle'),
+                              message: t('slidesPage.removeFromAllMessage', {
+                                count: selection.count,
+                              }),
+                              confirmLabel: t('slidesPage.remove'),
                               variant: 'warning',
                             })
                           )
                             bulk.mutate({ action: { type: 'removeFromAllChannels' } });
                         }}
                       >
-                        Togli da tutti i canali
+                        {t('slidesPage.removeFromAll')}
                       </DropdownItem>
                     </>
                   )}
@@ -383,7 +393,7 @@ export function SlidesPage() {
                   icon={Clock}
                   onClick={() => setDialog('duration')}
                 >
-                  Durata
+                  {t('fields.duration')}
                 </Button>
                 <Button
                   size="sm"
@@ -391,7 +401,7 @@ export function SlidesPage() {
                   icon={Paintbrush}
                   onClick={() => setDialog('display')}
                 >
-                  Visualizzazione
+                  {t('channelEditor.display')}
                 </Button>
                 <Button
                   size="sm"
@@ -401,15 +411,15 @@ export function SlidesPage() {
                   onClick={async () => {
                     if (
                       await confirm({
-                        title: 'Duplicare le slide?',
-                        message: `Verranno create ${selection.count} copie, con gli stessi tag.`,
-                        confirmLabel: 'Duplica',
+                        title: t('slidesPage.duplicateTitle'),
+                        message: t('slidesPage.duplicateMessage', { count: selection.count }),
+                        confirmLabel: t('common.duplicate'),
                       })
                     )
                       bulk.mutate({ action: { type: 'duplicate' } });
                   }}
                 >
-                  Duplica
+                  {t('common.duplicate')}
                 </Button>
                 <Button
                   size="sm"
@@ -419,16 +429,16 @@ export function SlidesPage() {
                   onClick={async () => {
                     if (
                       await confirm({
-                        title: 'Eliminare le slide selezionate?',
-                        message: `${selection.count} slide verranno eliminate definitivamente. Quelle usate nei canali verranno saltate (potrai decidere dopo). I media restano nella libreria.`,
-                        confirmLabel: 'Elimina',
+                        title: t('slidesPage.deleteManyTitle'),
+                        message: t('slidesPage.deleteManyMessage', { count: selection.count }),
+                        confirmLabel: t('common.delete'),
                         variant: 'danger',
                       })
                     )
                       bulk.mutate({ action: { type: 'delete' } });
                   }}
                 >
-                  Elimina
+                  {t('common.delete')}
                 </Button>
               </BulkActionBar>
             )
@@ -450,17 +460,17 @@ export function SlidesPage() {
           ) : items.length === 0 ? (
             <EmptyState
               icon={Layers}
-              title={list.hasFilters ? 'Nessuna slide per questi filtri' : 'Nessuna slide'}
+              title={list.hasFilters ? t('slidesPage.emptyFiltered') : t('slidesPage.empty')}
               action={
                 list.hasFilters ? (
                   <Button variant="link" onClick={list.clearFilters}>
-                    Azzera filtri
+                    {t('list.clearFilters')}
                   </Button>
                 ) : (
                   canEdit && (
                     <div className="flex gap-2">
                       <Button variant="light" icon={FileUp} onClick={() => setImportOpen(true)}>
-                        Importa PDF o immagini
+                        {t('slidesPage.importPdfOrImages')}
                       </Button>
                       {newSlideMenu}
                     </div>
@@ -468,8 +478,7 @@ export function SlidesPage() {
                 )
               }
             >
-              {!list.hasFilters &&
-                'Crea una slide da un file o importa un PDF: ogni pagina diventa una slide.'}
+              {!list.hasFilters && t('slidesPage.emptyHint')}
             </EmptyState>
           ) : view === 'grid' ? (
             <ul className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -525,20 +534,20 @@ export function SlidesPage() {
                   </TH>
                 )}
                 <TH className="w-28">
-                  <span className="sr-only">Anteprima</span>
+                  <span className="sr-only">{t('common.preview')}</span>
                 </TH>
                 <SortableTH column="name" {...list.state} onSort={list.toggleSort}>
-                  Nome
+                  {t('fields.name')}
                 </SortableTH>
                 <SortableTH column="type" {...list.state} onSort={list.toggleSort}>
-                  Tipo
+                  {t('fields.type')}
                 </SortableTH>
-                <TH>Tag</TH>
+                <TH>{t('fields.tag')}</TH>
                 <SortableTH column="defaultDurationMs" {...list.state} onSort={list.toggleSort}>
-                  Durata
+                  {t('fields.duration')}
                 </SortableTH>
                 <SortableTH column="updatedAt" {...list.state} onSort={list.toggleSort}>
-                  Modificata
+                  {t('slidesPage.modified')}
                 </SortableTH>
               </THead>
               <tbody>

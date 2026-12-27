@@ -18,6 +18,7 @@ import {
 } from './offline.js';
 import { prefetchMedia, resetPrefetch } from './prefetch.js';
 import { screenKeyFromPath } from './screenKey.js';
+import { setLanguage, t } from '../lib/i18n.js';
 
 type State =
   | { kind: 'loading' }
@@ -69,6 +70,7 @@ export function Player() {
           return;
         }
         version.current = manifest.version;
+        setLanguage(manifest.language);
         setState({ kind: 'ready', manifest });
         saveManifest(key, manifest);
         keepOnlyMedia(manifest);
@@ -178,17 +180,17 @@ export function Player() {
     conn.current?.send({ type: 'error', message: err.message, slideId });
   }, []);
 
-  if (state.kind === 'loading') return <Message text="Caricamento…" />;
+  if (state.kind === 'loading') return <Message text={t('common.loading')} />;
   if (state.kind === 'unconfigured') {
     return (
       <Message
-        text="Schermo non configurato"
-        detail={`Apri la dashboard su ${location.host} e copia l'indirizzo dello schermo.`}
+        text={t('errors.screenNotConfigured')}
+        detail={t('player.unconfiguredDetail', { host: location.host })}
       />
     );
   }
   if (state.kind === 'error')
-    return <Message text="Server non raggiungibile" detail="Nuovo tentativo tra pochi secondi…" />;
+    return <Message text={t('player.serverUnreachable')} detail={t('player.retrying')} />;
 
   const { manifest } = state;
   return (
@@ -250,7 +252,7 @@ function IdentifyOverlay({ manifest, connected }: { manifest: Manifest; connecte
       )}
       <div style={{ fontSize: 36, marginTop: 48, opacity: 0.8 }}>
         {manifest.screen.width} × {manifest.screen.height} ·{' '}
-        {connected ? 'collegato' : 'non collegato'}
+        {connected ? t('player.connected') : t('player.notConnected')}
       </div>
     </div>
   );

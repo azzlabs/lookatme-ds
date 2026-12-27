@@ -10,10 +10,11 @@ import { QrCodeSvg, type WidgetComponentProps } from './basic.js';
 import { Ticker, WidgetBox, WidgetMessage } from './common.js';
 import { wordpressPosts } from './layout.js';
 import { useBoxSize, useRenderEnv, useWidgetData } from './state.js';
+import { locale, t } from '../../lib/i18n.js';
 
 const shortDate = (iso: string | null, tz: string) =>
   iso
-    ? new Intl.DateTimeFormat('it-IT', { timeZone: tz, day: 'numeric', month: 'long' }).format(
+    ? new Intl.DateTimeFormat(locale(), { timeZone: tz, day: 'numeric', month: 'long' }).format(
         Date.parse(iso),
       )
     : '';
@@ -49,7 +50,7 @@ export function FeedWidget({ props, active }: WidgetComponentProps<WidgetProps<'
   if (!props.url) {
     return (
       <WidgetBox style={props} boxRef={ref}>
-        <WidgetMessage text="Inserisci l'indirizzo del feed" size={h * 0.08} />
+        <WidgetMessage text={t('widgetRender.enterFeed')} size={h * 0.08} />
       </WidgetBox>
     );
   }
@@ -57,7 +58,13 @@ export function FeedWidget({ props, active }: WidgetComponentProps<WidgetProps<'
     return (
       <WidgetBox style={props} boxRef={ref}>
         <WidgetMessage
-          text={env?.error ? 'Notizie non disponibili' : env ? 'Nessuna notizia' : 'Caricamento…'}
+          text={
+            env?.error
+              ? t('widgetRender.newsUnavailable')
+              : env
+                ? t('widgetRender.noNews')
+                : t('common.loading')
+          }
           size={h * 0.08}
         />
       </WidgetBox>
@@ -249,7 +256,7 @@ export function WordPressWidget({ props, active }: WidgetComponentProps<WidgetPr
   if (!props.siteUrl) {
     return (
       <WidgetBox style={props} boxRef={ref}>
-        <WidgetMessage text="Inserisci l'indirizzo del sito WordPress" size={h * 0.06} />
+        <WidgetMessage text={t('widgetRender.enterWordpress')} size={h * 0.06} />
       </WidgetBox>
     );
   }
@@ -259,10 +266,10 @@ export function WordPressWidget({ props, active }: WidgetComponentProps<WidgetPr
         <WidgetMessage
           text={
             env?.error
-              ? 'Articoli non disponibili'
+              ? t('widgetRender.postsUnavailable')
               : env
-                ? 'Nessun articolo'
-                : 'Caricamento articoli…'
+                ? t('widgetRender.noPosts')
+                : t('widgetRender.postsLoading')
           }
           size={h * 0.06}
         />

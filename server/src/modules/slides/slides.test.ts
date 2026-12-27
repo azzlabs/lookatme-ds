@@ -178,7 +178,7 @@ describe('azioni bulk', () => {
       action: { type: 'duplicate' },
     });
     const list = (await editor.get('/api/slides?sort=name&order=asc')).json().items;
-    expect(list.map((x: { name: string }) => x.name)).toEqual(['Orig', 'Orig (copia)']);
+    expect(list.map((x: { name: string }) => x.name)).toEqual(['Orig', 'Orig (copy)']);
     expect(list[1].tags).toEqual([expect.objectContaining({ name: 'T' })]);
 
     await editor.post('/api/slides/bulk', {

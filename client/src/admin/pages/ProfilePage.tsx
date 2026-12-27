@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  ROLE_LABELS,
+  LANGUAGE_NAMES,
+  LANGUAGES,
   updateMeSchema,
   type MeDto,
   type SessionDto,
@@ -13,12 +14,13 @@ import { apiFetch } from '../../lib/api.js';
 import { useCurrentUser, useTimezone } from '../../lib/auth.js';
 import { describeUserAgent, formatDateTime, formatRelative } from '../../lib/format.js';
 import { applyServerErrors, errorMessage } from '../../lib/forms.js';
+import { setLanguage, t } from '../../lib/i18n.js';
 import { ME_QUERY_KEY } from '../../lib/queryClient.js';
 import { Button } from '../../ui/Button.js';
 import { Card, CardBody, CardHeader } from '../../ui/Card.js';
 import { useConfirm } from '../../ui/Confirm.js';
 import { Alert, Badge, PageHeading } from '../../ui/Feedback.js';
-import { Field, Input } from '../../ui/Form.js';
+import { Field, Input, Select } from '../../ui/Form.js';
 import { Spinner } from '../../ui/Spinner.js';
 import { useToast } from '../../ui/Toast.js';
 import { ChangePasswordForm } from './ChangePasswordForm.js';
@@ -27,20 +29,16 @@ export function ProfilePage() {
   const toast = useToast();
   return (
     <>
-      <PageHeading title="Profilo" />
+      <PageHeading title={t('profile.title')} />
       <div className="grid gap-x-6 lg:grid-cols-2">
         <div>
           <PersonalDataCard />
         </div>
         <div>
           <Card>
-            <CardHeader title="Cambia password" />
+            <CardHeader title={t('profile.changePassword')} />
             <CardBody>
-              <ChangePasswordForm
-                onDone={() =>
-                  toast.success('Password cambiata. Le altre sessioni sono state chiuse.')
-                }
-              />
+              <ChangePasswordForm onDone={() => toast.success(t('profile.passwordChanged'))} />
             </CardBody>
           </Card>
         </div>
@@ -56,16 +54,17 @@ function PersonalDataCard() {
   const toast = useToast();
   const form = useForm<UpdateMeInput>({
     resolver: zodResolver(updateMeSchema),
-    values: { name: me.name, email: me.email },
+    values: { name: me.name, email: me.email, language: me.language },
   });
   const mutation = useMutation({
     mutationFn: (body: UpdateMeInput) => apiFetch<MeDto>('/api/auth/me', { method: 'PATCH', body }),
     onSuccess: (updated) => {
       qc.setQueryData(ME_QUERY_KEY, updated);
-      toast.success('Dati aggiornati');
+      toast.success(t('profile.saved'));
+      setLanguage(updated.language);
     },
     onError: (err) => {
-      const msg = applyServerErrors(err, form.setError, ['name', 'email']);
+      const msg = applyServerErrors(err, form.setError, ['name', 'email', 'language']);
       if (msg) form.setError('root', { message: msg });
     },
   });
@@ -73,21 +72,36 @@ function PersonalDataCard() {
 
   return (
     <Card>
-      <CardHeader title="Dati personali" />
+      <CardHeader title={t('profile.personalData')} />
       <CardBody>
         <form onSubmit={form.handleSubmit((v) => mutation.mutate(v))} noValidate>
           {errors.root?.message && <Alert tone="danger">{errors.root.message}</Alert>}
-          <Field label="Nome" required error={errors.name?.message}>
+          <Field label={t('fields.name')} required error={errors.name?.message}>
             {(a) => <Input autoComplete="name" {...a} {...form.register('name')} />}
           </Field>
-          <Field label="Email" required error={errors.email?.message}>
+          <Field label={t('fields.email')} required error={errors.email?.message}>
             {(a) => <Input type="email" autoComplete="email" {...a} {...form.register('email')} />}
           </Field>
+          <Field
+            label={t('profile.language')}
+            error={errors.language?.message}
+            hint={t('profile.languageHint')}
+          >
+            {(a) => (
+              <Select {...a} {...form.register('language')}>
+                {LANGUAGES.map((l) => (
+                  <option key={l} value={l}>
+                    {LANGUAGE_NAMES[l]}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
           <p className="mb-4 text-sm">
-            Ruolo: <Badge tone="secondary">{ROLE_LABELS[me.role]}</Badge>
+            {t('profile.role')} <Badge tone="secondary">{t(`roles.${me.role}`)}</Badge>
           </p>
           <Button type="submit" variant="info" loading={mutation.isPending} disabled={!isDirty}>
-            Salva
+            {t('common.save')}
           </Button>
         </form>
       </CardBody>
@@ -113,7 +127,7 @@ function SessionsCard() {
   const revokeOthers = useMutation({
     mutationFn: () => apiFetch<void>('/api/auth/me/sessions/revoke-others', { method: 'POST' }),
     onSuccess: () => {
-      toast.success('Sessioni chiuse');
+      toast.success(t('profile.sessionsClosed'));
       return qc.invalidateQueries({ queryKey: key });
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -123,7 +137,7 @@ function SessionsCard() {
   return (
     <Card>
       <CardHeader
-        title="Sessioni attive"
+        title={t('profile.activeSessions')}
         actions={
           others > 0 && (
             <Button
@@ -134,16 +148,16 @@ function SessionsCard() {
               onClick={async () => {
                 if (
                   await confirm({
-                    title: 'Chiudere le altre sessioni?',
-                    message: `Verrai disconnesso da ${others === 1 ? 'un altro dispositivo' : `altri ${others} dispositivi`}.`,
-                    confirmLabel: 'Chiudi sessioni',
+                    title: t('profile.closeOthersTitle'),
+                    message: t('profile.closeOthersMessage', { count: others }),
+                    confirmLabel: t('profile.closeSessions'),
                     variant: 'danger',
                   })
                 )
                   revokeOthers.mutate();
               }}
             >
-              Esci da tutte le altre
+              {t('profile.signOutOthers')}
             </Button>
           )
         }
@@ -160,11 +174,14 @@ function SessionsCard() {
               <div className="min-w-0 flex-1">
                 <div className="font-bold text-gray-800">
                   {describeUserAgent(s.userAgent)}{' '}
-                  {s.current && <Badge tone="success">Questa sessione</Badge>}
+                  {s.current && <Badge tone="success">{t('profile.thisSession')}</Badge>}
                 </div>
                 <div className="text-sm">
-                  {s.ip ?? 'IP sconosciuto'} · ultimo uso {formatRelative(s.lastUsedAt)} · accesso
-                  il {formatDateTime(s.createdAt, tz)}
+                  {t('profile.sessionInfo', {
+                    ip: s.ip ?? t('profile.unknownIp'),
+                    lastUsed: formatRelative(s.lastUsedAt),
+                    createdAt: formatDateTime(s.createdAt, tz),
+                  })}
                 </div>
               </div>
               {!s.current && (
@@ -174,7 +191,7 @@ function SessionsCard() {
                   loading={revoke.isPending && revoke.variables === s.id}
                   onClick={() => revoke.mutate(s.id)}
                 >
-                  Esci
+                  {t('auth.signOut')}
                 </Button>
               )}
             </li>

@@ -57,6 +57,42 @@ describe('configurazione iniziale', () => {
   });
 });
 
+describe('language', () => {
+  it('the setup language applies to the admin and to the screens', async () => {
+    const res = await client.post('/api/setup', { ...setupBody, language: 'it' });
+    expect(res.json()).toMatchObject({ language: 'it' });
+    expect(getSettings(t.db).screenLanguage).toBe('it');
+  });
+
+  it("errors use the user's language, which can be changed in the profile", async () => {
+    await createUser(t.db, { email: 'mario@example.com' });
+    await client.login('mario@example.com');
+    const wrong = () =>
+      client.post('/api/auth/me/password', { currentPassword: 'x', newPassword: 'abcdefghijkl' });
+    expect((await wrong()).json().error).toMatchObject({
+      message: 'The current password is not correct',
+      details: { currentPassword: ['Incorrect password'] },
+    });
+
+    const me = await client.patch('/api/auth/me', {
+      name: 'Mario',
+      email: 'mario@example.com',
+      language: 'it',
+    });
+    expect(me.json()).toMatchObject({ language: 'it' });
+    expect((await wrong()).json().error).toMatchObject({
+      message: 'La password attuale non è corretta',
+      details: { currentPassword: ['Password non corretta'] },
+    });
+
+    const invalid = await client.patch('/api/auth/me', { name: '', email: 'mario@example.com' });
+    expect(invalid.json().error).toMatchObject({
+      message: 'Dati non validi',
+      details: { name: ['Campo obbligatorio'] },
+    });
+  });
+});
+
 describe('login', () => {
   beforeEach(() => createUser(t.db, { email: 'mario@example.com' }));
 

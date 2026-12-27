@@ -1,10 +1,12 @@
+import { locale, t } from './i18n.js';
+
 const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
 
 function formatter(tz: string, withTime: boolean): Intl.DateTimeFormat {
   const key = `${tz}|${withTime}`;
   let f = dateTimeFormatters.get(key);
   if (!f) {
-    f = new Intl.DateTimeFormat('it-IT', {
+    f = new Intl.DateTimeFormat(locale(), {
       timeZone: tz,
       day: '2-digit',
       month: '2-digit',
@@ -25,21 +27,22 @@ export function formatDate(ms: number | null | undefined, tz: string): string {
   return ms == null ? '—' : formatter(tz, false).format(ms);
 }
 
-const relative = new Intl.RelativeTimeFormat('it-IT', { numeric: 'auto' });
+const relative = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' });
 
-/** `5 minuti fa`, `ieri`… (relative time) */
+/** `5 minutes ago`, `yesterday`… (relative time) */
 export function formatRelative(ms: number | null | undefined, now = Date.now()): string {
-  if (ms == null) return 'mai';
+  if (ms == null) return t('format.never');
   const diffSec = Math.round((ms - now) / 1000);
   const abs = Math.abs(diffSec);
-  if (abs < 60) return 'adesso';
+  if (abs < 60) return t('format.now');
   if (abs < 3600) return relative.format(Math.round(diffSec / 60), 'minute');
   if (abs < 86400) return relative.format(Math.round(diffSec / 3600), 'hour');
   if (abs < 30 * 86400) return relative.format(Math.round(diffSec / 86400), 'day');
   return relative.format(Math.round(diffSec / (30 * 86400)), 'month');
 }
 
-export const formatNumber = (n: number) => new Intl.NumberFormat('it-IT').format(n);
+const numbers = new Intl.NumberFormat(locale());
+export const formatNumber = (n: number) => numbers.format(n);
 
 /** Initials for the avatar: "Mario Rossi" → "MR". */
 export function initials(name: string): string {
@@ -48,9 +51,9 @@ export function initials(name: string): string {
   return letters.join('').toUpperCase() || '?';
 }
 
-/** Short description of a user agent: "Chrome su macOS". */
+/** Short description of a user agent: "Chrome on macOS". */
 export function describeUserAgent(ua: string | null): string {
-  if (!ua) return 'Dispositivo sconosciuto';
+  if (!ua) return t('format.unknownDevice');
   const browser = /Edg\//.test(ua)
     ? 'Edge'
     : /Firefox\//.test(ua)
@@ -70,6 +73,6 @@ export function describeUserAgent(ua: string | null): string {
           ? 'Android'
           : /Linux/.test(ua)
             ? 'Linux'
-            : 'sistema sconosciuto';
-  return `${browser} su ${os}`;
+            : t('format.unknownSystem');
+  return t('format.browserOnOs', { browser, os });
 }

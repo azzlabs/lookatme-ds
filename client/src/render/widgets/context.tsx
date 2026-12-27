@@ -7,6 +7,7 @@ import {
   type RenderEnv,
   type WidgetDataSource,
 } from './state.js';
+import { t } from '../../lib/i18n.js';
 
 export function RenderEnvProvider({ value, children }: { value: RenderEnv; children: ReactNode }) {
   return <EnvContext value={value}>{children}</EnvContext>;
@@ -50,14 +51,15 @@ export function RestWidgetDataProvider({ children }: { children: ReactNode }) {
             : {
                 data: null,
                 fetchedAt: Date.now(),
-                error: 'error' in body ? (body.error as { message: string }).message : 'Errore',
+                error:
+                  'error' in body ? (body.error as { message: string }).message : t('common.error'),
               };
         setData((d) => ({ ...d, [key]: env }));
       })
       .catch(() =>
         setData((d) => ({
           ...d,
-          [key]: { data: null, fetchedAt: Date.now(), error: 'Server non raggiungibile' },
+          [key]: { data: null, fetchedAt: Date.now(), error: t('player.serverUnreachable') },
         })),
       );
   }, []);

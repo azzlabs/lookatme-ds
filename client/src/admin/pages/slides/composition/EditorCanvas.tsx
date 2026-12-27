@@ -38,6 +38,7 @@ import {
   type Rect,
 } from './model.js';
 import { setRects } from './ops.js';
+import { t } from '../../../../lib/i18n.js';
 
 export const PALETTE_DRAG_TYPE = 'application/x-lookatme-layer';
 
@@ -426,7 +427,7 @@ export function EditorCanvas(props: Props) {
     >
       <div
         role="application"
-        aria-label="Tela della composizione"
+        aria-label={t('composition.canvasAria')}
         style={{
           position: 'relative',
           width: sizerW,
@@ -644,7 +645,7 @@ function SelectionHandles({ layer }: { layer: EditorLayer }) {
       />
       <div
         data-handle="rotate"
-        title="Ruota (Maiusc: a scatti di 15°)"
+        title={t('composition.rotate')}
         style={{
           position: 'absolute',
           left: `calc(50% - 7px)`,
@@ -721,7 +722,7 @@ function EditableText({
         suppressContentEditableWarning
         role="textbox"
         aria-multiline
-        aria-label="Testo del livello"
+        aria-label={t('composition.layerText')}
         onBlur={(e) => {
           // The formatting bar's buttons must not end the editing.
           if ((e.relatedTarget as HTMLElement | null)?.closest('[data-text-toolbar]')) return;

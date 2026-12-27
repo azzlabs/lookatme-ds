@@ -12,7 +12,7 @@
 - Dashboard authentication with the `lam_sid` session cookie (`HttpOnly`, `SameSite=Lax`, `Secure` in production). See [04](04-users-authentication.md).
 - CSRF protection: requests that modify data must carry the `X-Requested-With: lookatme` header (the client always adds it); together with `SameSite=Lax` this is enough to block requests from other sites.
 - Input validation with zod; schemas in `shared/`.
-- Error messages in Italian.
+- Error messages in the user's language (`users.language`); without a session, the language of `Accept-Language`; otherwise English. Validation details (`details`) are translated too.
 - Errors in a single format:
 
 ```json
@@ -89,18 +89,18 @@ Limit: 5000 items per request. Each bulk action produces a single activity log r
 
 ## Authentication and profile
 
-| Method | Path                                  | Role              | Description                                           |
-| ------ | ------------------------------------- | ----------------- | ----------------------------------------------------- |
-| GET    | `/api/setup`                          | public            | `{ needsSetup: boolean }`: true if no user exists yet |
-| POST   | `/api/setup`                          | public, only once | creates the first admin; afterwards answers `409`     |
-| POST   | `/api/auth/login`                     | public            | `{ email, password, remember }` → sets the cookie     |
-| POST   | `/api/auth/logout`                    | V                 |                                                       |
-| GET    | `/api/auth/me`                        | V                 | current user                                          |
-| PATCH  | `/api/auth/me`                        | V                 | changes name and email                                |
-| POST   | `/api/auth/me/password`               | V                 | `{ currentPassword, newPassword }`                    |
-| GET    | `/api/auth/me/sessions`               | V                 | the user's active sessions                            |
-| DELETE | `/api/auth/me/sessions/:id`           | V                 | closes a session                                      |
-| POST   | `/api/auth/me/sessions/revoke-others` | V                 | closes all sessions except the current one            |
+| Method | Path                                  | Role              | Description                                                                                             |
+| ------ | ------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/setup`                          | public            | `{ needsSetup: boolean }`: true if no user exists yet                                                   |
+| POST   | `/api/setup`                          | public, only once | creates the first admin (with `language`, also used as the screens' language); afterwards answers `409` |
+| POST   | `/api/auth/login`                     | public            | `{ email, password, remember }` → sets the cookie                                                       |
+| POST   | `/api/auth/logout`                    | V                 |                                                                                                         |
+| GET    | `/api/auth/me`                        | V                 | current user                                                                                            |
+| PATCH  | `/api/auth/me`                        | V                 | changes name, email and `language`                                                                      |
+| POST   | `/api/auth/me/password`               | V                 | `{ currentPassword, newPassword }`                                                                      |
+| GET    | `/api/auth/me/sessions`               | V                 | the user's active sessions                                                                              |
+| DELETE | `/api/auth/me/sessions/:id`           | V                 | closes a session                                                                                        |
+| POST   | `/api/auth/me/sessions/revoke-others` | V                 | closes all sessions except the current one                                                              |
 
 ## Users
 
@@ -249,7 +249,7 @@ Actions on items (duration for all or for the selected ones, enable/disable, rem
 | ------ | ---------------- | ----------------------------------------------- |
 | GET    | `/api/stats`     | V — counts, online screens, space used by media |
 | GET    | `/api/settings`  | V                                               |
-| PUT    | `/api/settings`  | A                                               |
+| PUT    | `/api/settings`  | A — `siteName`, `timezone`, `screenLanguage`    |
 | GET    | `/api/audit-log` | A — list                                        |
 
 ## Counters
@@ -337,7 +337,7 @@ Authenticated by the cookie.
 | `screen:status`   | `{ screenId, online, lastSeenAt, channelId, slideId }`          | realtime screen status                                                                               |
 | `import:progress` | `{ importId, status, processedItems, totalItems, failedItems }` | import progress bars                                                                                 |
 | `data:changed`    | `{ entity, ids }`                                               | the client invalidates the affected queries (TanStack Query), so lists opened by other users refresh |
-| `notification`    | `{ level, message, link? }`                                     | topbar bell (e.g. screen offline, import completed)                                                  |
+| `notification`    | `{ level, message: { key, params }, link? }`                    | topbar bell (e.g. screen offline, import completed)                                                  |
 
 ## Update propagation
 

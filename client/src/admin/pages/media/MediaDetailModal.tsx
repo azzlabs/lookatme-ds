@@ -1,9 +1,4 @@
-import {
-  formatBytes,
-  formatDuration,
-  MEDIA_KIND_LABELS,
-  type MediaDetailDto,
-} from '@lookatme/shared';
+import { type MediaDetailDto } from '@lookatme/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -19,6 +14,7 @@ import { Input } from '../../../ui/Form.js';
 import { Modal } from '../../../ui/Modal.js';
 import { Spinner } from '../../../ui/Spinner.js';
 import { useToast } from '../../../ui/Toast.js';
+import { formatBytes, formatDuration, t } from '../../../lib/i18n.js';
 
 export function MediaDetailModal({
   mediaId,
@@ -49,7 +45,7 @@ export function MediaDetailModal({
       }),
     onSuccess: () => {
       setName(null);
-      toast.success('Nome aggiornato');
+      toast.success(t('media.renamed'));
       return qc.invalidateQueries({ queryKey: ['media'] });
     },
     onError: (err) => toast.error(errorMessage(err)),
@@ -57,7 +53,7 @@ export function MediaDetailModal({
   const remove = useMutation({
     mutationFn: () => apiFetch<void>(`/api/media/${mediaId}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('Media eliminato');
+      toast.success(t('media.deleted'));
       onClose();
       return qc.invalidateQueries({ queryKey: ['media'] });
     },
@@ -80,7 +76,7 @@ export function MediaDetailModal({
           <>
             <a href={m.url} download={m.originalName} className="mr-auto">
               <Button variant="light" icon={Download} tabIndex={-1}>
-                Scarica
+                {t('media.download')}
               </Button>
             </a>
             {canEdit && (
@@ -88,25 +84,25 @@ export function MediaDetailModal({
                 variant="danger"
                 icon={Trash2}
                 disabled={m.usageCount > 0}
-                title={m.usageCount > 0 ? 'Il media è usato da alcune slide' : undefined}
+                title={m.usageCount > 0 ? t('errors.media.inUse') : undefined}
                 loading={remove.isPending}
                 onClick={async () => {
                   if (
                     await confirm({
-                      title: 'Eliminare il media?',
-                      message: `"${m.originalName}" verrà eliminato definitivamente.`,
-                      confirmLabel: 'Elimina',
+                      title: t('media.deleteTitle'),
+                      message: t('media.deleteMessage', { name: m.originalName }),
+                      confirmLabel: t('common.delete'),
                       variant: 'danger',
                     })
                   )
                     remove.mutate();
                 }}
               >
-                Elimina
+                {t('common.delete')}
               </Button>
             )}
             <Button variant="secondary" onClick={close}>
-              Chiudi
+              {t('common.close')}
             </Button>
           </>
         )
@@ -135,7 +131,7 @@ export function MediaDetailModal({
                 }}
               >
                 <Input
-                  aria-label="Nome del file"
+                  aria-label={t('media.fileName')}
                   value={name ?? m.originalName}
                   onChange={(e) => setName(e.target.value)}
                   className="text-sm"
@@ -147,31 +143,31 @@ export function MediaDetailModal({
                   disabled={name === null || !name.trim()}
                   loading={rename.isPending}
                 >
-                  Rinomina
+                  {t('tagsPage.rename')}
                 </Button>
               </form>
             )}
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-              <dt className="text-gray-500">Tipo</dt>
+              <dt className="text-gray-500">{t('fields.type')}</dt>
               <dd>
-                {MEDIA_KIND_LABELS[m.kind]} ({m.mime})
+                {t(`mediaKinds.${m.kind}`)} ({m.mime})
               </dd>
-              <dt className="text-gray-500">Dimensioni</dt>
+              <dt className="text-gray-500">{t('media.dimensions')}</dt>
               <dd>{m.width && m.height ? `${m.width} × ${m.height} px` : '—'}</dd>
               {m.kind === 'video' && (
                 <>
-                  <dt className="text-gray-500">Durata</dt>
-                  <dd>{m.durationMs ? formatDuration(m.durationMs) : 'non disponibile'}</dd>
+                  <dt className="text-gray-500">{t('fields.duration')}</dt>
+                  <dd>{m.durationMs ? formatDuration(m.durationMs) : t('media.notAvailable')}</dd>
                 </>
               )}
-              <dt className="text-gray-500">Peso</dt>
+              <dt className="text-gray-500">{t('media.size')}</dt>
               <dd>{formatBytes(m.sizeBytes)}</dd>
-              <dt className="text-gray-500">Caricato il</dt>
+              <dt className="text-gray-500">{t('media.uploadedAt')}</dt>
               <dd>{formatDateTime(m.createdAt, tz)}</dd>
             </dl>
-            <h6 className="mt-4 mb-2 font-bold text-gray-800">Usato in</h6>
+            <h6 className="mt-4 mb-2 font-bold text-gray-800">{t('media.usedIn')}</h6>
             {m.usedBy.length === 0 ? (
-              <p className="text-gray-500">Nessuna slide.</p>
+              <p className="text-gray-500">{t('media.noSlides')}</p>
             ) : (
               <ul className="space-y-1">
                 {m.usedBy.map((s) => (
@@ -185,7 +181,7 @@ export function MediaDetailModal({
             )}
             {m.usageCount > 0 && canEdit && (
               <Alert tone="info" className="mt-4 mb-0">
-                Per eliminarlo, prima togli il media dalle slide che lo usano.
+                {t('media.removeFirst')}
               </Alert>
             )}
           </div>

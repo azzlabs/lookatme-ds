@@ -51,7 +51,7 @@ describe('backup', () => {
     writeFileSync(path.join(dir, 'x.txt'), 'x');
     const bad = path.join(dir, 'bad.tar.gz');
     execFileSync('tar', ['-czf', bad, '-C', dir, 'x.txt']);
-    await expect(restoreBackup(t.ctx.config, bad)).rejects.toThrow(/non è un backup/);
+    await expect(restoreBackup(t.ctx.config, bad)).rejects.toThrow(/not a LookAtMe-DS backup/);
   });
 
   it('conserva solo gli ultimi archivi', async () => {

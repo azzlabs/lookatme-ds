@@ -76,7 +76,7 @@ export class DataSourceManager {
           dataSourceParamsSchemas.wordpress.parse(ref.params),
         );
       case 'counter':
-        if (!this.deps.local) throw new Error('Sorgente non disponibile');
+        if (!this.deps.local) throw new Error('Source not available');
         return this.deps.local(ref);
     }
   }
@@ -108,7 +108,7 @@ export class DataSourceManager {
         envelope = { data: await this.load(e.ref), fetchedAt: this.now(), error: null };
       } catch (err) {
         const message = (err as Error).message;
-        this.deps.log.warn({ source: key, err: message }, 'Sorgente dati non disponibile');
+        this.deps.log.warn({ source: key, err: message }, 'Data source not available');
         // If there was valid data we keep showing it, reporting the error.
         envelope = e.envelope?.data
           ? { ...e.envelope, error: message }

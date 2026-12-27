@@ -19,7 +19,7 @@ export function playerRoutes(app: FastifyInstance, { db, players }: AppContext):
   app.get('/api/player/:key/manifest', async (request, reply) => {
     const { key } = z.object({ key: z.string() }).parse(request.params);
     const screen = findScreen(key);
-    if (!screen) throw new AppError('NOT_FOUND', 'Schermo non configurato');
+    if (!screen) throw new AppError('NOT_FOUND', 'errors.screenNotConfigured');
     const manifest = buildManifest(db, screen);
     const etag = `"${manifest.version}"`;
     reply.header('ETag', etag).header('Cache-Control', 'no-cache');
@@ -31,7 +31,7 @@ export function playerRoutes(app: FastifyInstance, { db, players }: AppContext):
     const { key } = z.object({ key: z.string().default('') }).parse(request.query);
     const screen = findScreen(key);
     if (!screen) {
-      socket.close(WS_CLOSE.unknownScreen, 'Schermo non configurato');
+      socket.close(WS_CLOSE.unknownScreen, 'Screen not configured');
       return;
     }
     players.add(socket, screen.id, request.ip);

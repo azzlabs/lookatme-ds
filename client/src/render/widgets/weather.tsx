@@ -22,6 +22,7 @@ import type { WidgetComponentProps } from './basic.js';
 import { WidgetBox, WidgetMessage } from './common.js';
 import { fitFont } from './layout.js';
 import { useBoxSize, useWidgetData } from './state.js';
+import { locale, t } from '../../lib/i18n.js';
 
 const ICONS: Record<ReturnType<typeof weatherDescription>['icon'], LucideIcon> = {
   sun: Sun,
@@ -50,7 +51,7 @@ function WeatherIcon({
 }
 
 const weekday = (date: string) => {
-  const s = new Intl.DateTimeFormat('it-IT', { weekday: 'short', timeZone: 'UTC' }).format(
+  const s = new Intl.DateTimeFormat(locale(), { weekday: 'short', timeZone: 'UTC' }).format(
     Date.parse(`${date}T12:00:00Z`),
   );
   return s.charAt(0).toUpperCase() + s.slice(1).replace('.', '');
@@ -65,7 +66,7 @@ export function WeatherWidget({ props }: WidgetComponentProps<WidgetProps<'weath
   if (!props.location) {
     return (
       <WidgetBox style={props} boxRef={ref}>
-        <WidgetMessage text="Scegli una località" size={h * 0.08} />
+        <WidgetMessage text={t('widgetRender.chooseLocation')} size={h * 0.08} />
       </WidgetBox>
     );
   }
@@ -74,7 +75,9 @@ export function WeatherWidget({ props }: WidgetComponentProps<WidgetProps<'weath
     return (
       <WidgetBox style={props} boxRef={ref}>
         <WidgetMessage
-          text={env?.error ? 'Meteo non disponibile' : 'Caricamento meteo…'}
+          text={
+            env?.error ? t('widgetRender.weatherUnavailable') : t('widgetRender.weatherLoading')
+          }
           size={h * 0.08}
         />
       </WidgetBox>
@@ -120,7 +123,7 @@ export function WeatherWidget({ props }: WidgetComponentProps<WidgetProps<'weath
 
   const today = data.daily[0];
   const code = props.view === 'today' && today ? today.weatherCode : data.current.weatherCode;
-  const label = weatherDescription(code).label;
+  const label = t(weatherDescription(code).label);
   const big =
     props.view === 'today' && today
       ? `${Math.round(today.max)}${deg}`

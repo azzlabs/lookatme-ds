@@ -2,10 +2,11 @@ import type { ChannelDto, ListResponse, Orientation, ScreenDto } from '@lookatme
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../../lib/api.js';
 import { formatRelative } from '../../../lib/format.js';
+import { t } from '../../../lib/i18n.js';
 
 export function lastSeenLabel(s: Pick<ScreenDto, 'online' | 'lastSeenAt'>): string {
-  if (s.online) return 'adesso';
-  return s.lastSeenAt ? formatRelative(s.lastSeenAt) : 'mai collegato';
+  if (s.online) return t('format.now');
+  return s.lastSeenAt ? formatRelative(s.lastSeenAt) : t('screens.neverConnected');
 }
 
 /** Full address of a screen's player. */

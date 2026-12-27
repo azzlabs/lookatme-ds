@@ -91,7 +91,7 @@ export class PlayerHub {
     clearTimeout(this.refreshTimer);
     for (const t of this.offlineTimers.values()) clearTimeout(t);
     this.offlineTimers.clear();
-    for (const c of this.conns) c.socket.close(1001, 'Server in arresto');
+    for (const c of this.conns) c.socket.close(1001, 'Server shutting down');
   }
 
   // ── Connections ───────────────────────────────────────────────────────────
@@ -190,7 +190,7 @@ export class PlayerHub {
       this.deps.admin.broadcast({
         type: 'notification',
         level: 'warning',
-        message: `Lo schermo "${row.name}" è offline da ${minutes} minuti`,
+        message: { key: 'notifications.screenOffline', params: { name: row.name, minutes } },
         link: `/admin/screens/${screenId}`,
       });
     }, this.opts.offlineNotifyMs);
@@ -280,7 +280,7 @@ export class PlayerHub {
     for (const c of this.conns) {
       if (c.screenId !== screenId) continue;
       this.send(c, { type: 'screen:revoked' });
-      c.socket.close(WS_CLOSE.revoked, 'Schermo revocato');
+      c.socket.close(WS_CLOSE.revoked, 'Screen revoked');
     }
   }
 

@@ -6,6 +6,7 @@ import { Button } from '../../ui/Button.js';
 import { FullPageSpinner } from '../../ui/Spinner.js';
 import { AuthLayout } from '../layout/AuthLayout.js';
 import { ChangePasswordForm } from './ChangePasswordForm.js';
+import { t } from '../../lib/i18n.js';
 
 /** Mandatory password change (temporary password set by an admin). */
 export function ChangePasswordPage() {
@@ -19,13 +20,10 @@ export function ChangePasswordPage() {
   if (!me.data.mustChangePassword) return <Navigate to="/admin" replace />;
 
   return (
-    <AuthLayout
-      title="Scegli una nuova password"
-      subtitle="Stai usando una password temporanea: per continuare devi sceglierne una nuova."
-    >
+    <AuthLayout title={t('changePassword.title')} subtitle={t('changePassword.subtitle')}>
       <ChangePasswordForm
         block
-        submitLabel="Salva e continua"
+        submitLabel={t('changePassword.submit')}
         onDone={() => {
           qc.setQueryData(ME_QUERY_KEY, { ...me.data!, mustChangePassword: false });
           void navigate('/admin', { replace: true });
@@ -37,7 +35,7 @@ export function ChangePasswordPage() {
           size="sm"
           onClick={() => logout.mutate(undefined, { onSettled: () => void navigate('/login') })}
         >
-          Esci
+          {t('auth.signOut')}
         </Button>
       </div>
     </AuthLayout>

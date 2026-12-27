@@ -12,7 +12,7 @@ import type { AppContext } from '../../context.js';
 import { normalizeSearchText } from '../../db/index.js';
 import { media, slideMedia } from '../../db/schema.js';
 import { audit } from '../../lib/audit.js';
-import { currentUser, requireRole } from '../../lib/auth.js';
+import { currentUser, requestT, requireRole } from '../../lib/auth.js';
 import { AppError } from '../../lib/errors.js';
 import { listResponse, resolveSelection } from '../../lib/list.js';
 import { removeQuietly } from '../../lib/files.js';
@@ -102,7 +102,7 @@ export function mediaRoutes(app: FastifyInstance, ctx: AppContext): void {
     const row = getMedia(db, id);
     const usedBy = mediaUsedBy(db, id);
     if (usedBy.length) {
-      throw new AppError('IN_USE', 'Il media è usato da alcune slide', { usedBy });
+      throw new AppError('IN_USE', 'errors.media.inUse', { usedBy });
     }
     await deleteMediaRows(db, config, [row]);
     audit(db, {
@@ -118,6 +118,7 @@ export function mediaRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.post('/api/media/bulk', editor, async (request): Promise<BulkResult> => {
     const me = currentUser(request);
+    const t = requestT(request);
     const { selection } = mediaBulkSchema.parse(request.body);
     const ids = resolveSelection(selection, (f, limit) => mediaIdsForFilter(db, f, limit));
     if (!ids.length) return { affected: 0, skipped: [] };
@@ -134,7 +135,7 @@ export function mediaRoutes(app: FastifyInstance, ctx: AppContext): void {
     const deletable = rows.filter((r) => !used.has(r.id));
     const skipped = rows
       .filter((r) => used.has(r.id))
-      .map((r) => ({ id: r.id, reason: `"${r.originalName}" è usato da almeno una slide` }));
+      .map((r) => ({ id: r.id, reason: t('errors.media.inUseNamed', { name: r.originalName }) }));
 
     await deleteMediaRows(db, config, deletable);
     audit(db, {

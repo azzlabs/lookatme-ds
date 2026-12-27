@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { csvParam, listQuerySchema } from './api.js';
+import { TranslatableError, type TranslationParams } from './i18n/index.js';
 import { DEFAULT_DURATION_MS, durationMsSchema, FITS } from './slides.js';
 import { colorSchema, tagNameSchema, type TagDto } from './tags.js';
 
@@ -16,21 +17,6 @@ export const IMPORT_STATUSES = [
   'cancelled',
 ] as const;
 export type ImportStatus = (typeof IMPORT_STATUSES)[number];
-
-export const IMPORT_STATUS_LABELS: Record<ImportStatus, string> = {
-  uploading: 'Caricamento',
-  queued: 'In coda',
-  processing: 'In elaborazione',
-  completed: 'Completata',
-  completed_with_errors: 'Completata con errori',
-  failed: 'Fallita',
-  cancelled: 'Annullata',
-};
-
-export const IMPORT_KIND_LABELS: Record<ImportKind, string> = {
-  pdf: 'PDF',
-  images: 'Immagini',
-};
 
 export const FINISHED_IMPORT_STATUSES: readonly ImportStatus[] = [
   'completed',
@@ -77,8 +63,12 @@ export const startImportSchema = z.object({
 });
 
 export interface ImportErrorItem {
+  /** File name; empty for PDF pages (see `page`). */
   item: string;
+  page?: number;
+  /** Translation key (or plain text for errors from libraries and older imports). */
   message: string;
+  params?: TranslationParams;
 }
 
 export interface ImportDto {
@@ -127,13 +117,17 @@ export function parsePageRanges(spec: string, pageCount: number): number[] {
     const p = part.trim();
     if (!p) continue;
     const m = /^(\d+)\s*(?:-\s*(\d+))?$/.exec(p);
-    if (!m) throw new Error(`Intervallo di pagine non valido: "${p}"`);
+    if (!m) throw new TranslatableError('imports.errors.invalidPageRange', { range: p });
     const from = Number(m[1]);
     const to = m[2] ? Number(m[2]) : from;
-    if (from < 1 || to < from) throw new Error(`Intervallo di pagine non valido: "${p}"`);
+    if (from < 1 || to < from) {
+      throw new TranslatableError('imports.errors.invalidPageRange', { range: p });
+    }
     for (let n = from; n <= Math.min(to, pageCount); n++) pages.add(n);
   }
-  if (!pages.size) throw new Error(`Nessuna pagina valida (il documento ne ha ${pageCount})`);
+  if (!pages.size) {
+    throw new TranslatableError('imports.errors.noValidPages', { count: pageCount });
+  }
   return [...pages].sort((a, b) => a - b);
 }
 

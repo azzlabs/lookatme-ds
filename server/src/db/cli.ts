@@ -20,8 +20,8 @@ async function main() {
       const db = openDatabase(config.databasePath);
       try {
         runMigrations(db);
-        if (command === 'seed') console.log(`Seed completato: ${seed(db)} impostazioni inserite`);
-        else console.log(`Migrazioni applicate a ${config.databasePath}`);
+        if (command === 'seed') console.log(`Seed completed: ${seed(db)} settings inserted`);
+        else console.log(`Migrations applied to ${config.databasePath}`);
       } finally {
         db.$client.close();
       }
@@ -33,32 +33,32 @@ async function main() {
         dest: flag('--dest') || undefined,
         keep: keep === undefined ? undefined : Number(keep),
       });
-      console.log(`Backup creato: ${r.file} (${mb(r.bytes)})`);
-      if (r.removed.length) console.log(`Archivi vecchi eliminati: ${r.removed.join(', ')}`);
+      console.log(`Backup created: ${r.file} (${mb(r.bytes)})`);
+      if (r.removed.length) console.log(`Old archives deleted: ${r.removed.join(', ')}`);
       return;
     }
     case 'restore': {
       const file = args.find((a) => !a.startsWith('--'));
-      if (!file) throw new Error('Indica il file: restore <archivio.tar.gz> --yes');
+      if (!file) throw new Error('Specify the file: restore <archive.tar.gz> --yes');
       if (!args.includes('--yes')) {
         console.error(
-          `Il ripristino sostituisce database e media in ${config.dataDir}.\n` +
-            'Ferma prima il server, poi ripeti il comando aggiungendo --yes.',
+          `Restoring replaces the database and media in ${config.dataDir}.\n` +
+            'Stop the server first, then repeat the command adding --yes.',
         );
         process.exitCode = 1;
         return;
       }
       const { kept } = await restoreBackup(config, file);
-      console.log(`Ripristino completato. Il database precedente è in ${kept}`);
+      console.log(`Restore completed. The previous database is in ${kept}`);
       return;
     }
     default:
       console.error(
-        'Uso: cli <comando>\n' +
-          '  migrate                       applica le migrazioni\n' +
-          '  seed                          impostazioni iniziali\n' +
-          '  backup [--dest DIR] [--keep N] crea un archivio di database e media\n' +
-          '  restore <archivio> --yes      ripristina un archivio (a server fermo)',
+        'Usage: cli <command>\n' +
+          '  migrate                       applies the migrations\n' +
+          '  seed                          initial settings\n' +
+          '  backup [--dest DIR] [--keep N] creates an archive of database and media\n' +
+          '  restore <archive> --yes       restores an archive (with the server stopped)',
       );
       process.exitCode = 1;
   }

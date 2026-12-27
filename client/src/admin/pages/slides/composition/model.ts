@@ -1,13 +1,12 @@
 import {
   htmlToText,
-  LAYER_TYPE_LABELS,
-  WIDGET_LABELS,
   type CompositionConfig,
   type CompositionConfigInput,
   type Layer,
   type LayerContent,
 } from '@lookatme/shared';
 import { layerRect, layersInPaintOrder, type Rect } from '../../../../render/composition/style.js';
+import { t } from '../../../../lib/i18n.js';
 
 /**
  * Composition editor model (see specs/09-composition-editor.md).
@@ -56,12 +55,12 @@ export const newLayerId = () =>
 
 /** Automatic name of a layer from its content. */
 export function autoName(content: LayerContent): string {
-  if (content.type === 'widget') return WIDGET_LABELS[content.widget].name;
+  if (content.type === 'widget') return t(`widgets.${content.widget}.name`);
   if (content.type === 'text') {
     const t = htmlToText(content.html).split('\n')[0]?.trim();
     if (t) return t.length > 30 ? `${t.slice(0, 30)}…` : t;
   }
-  return LAYER_TYPE_LABELS[content.type];
+  return t(`layerTypes.${content.type}`);
 }
 
 export const layerName = (l: EditorLayer) => l.name || autoName(l.content);
@@ -374,7 +373,7 @@ export function gridCells(area: Rect, g: GridSpec): Rect[] {
 export const GRID_PRESETS: { id: string; label: string; cells: Rect[] }[] = [
   {
     id: 'cols2',
-    label: '2 colonne',
+    label: t('composition.presets.cols2'),
     cells: [
       { x: 0, y: 0, w: 0.5, h: 1 },
       { x: 0.5, y: 0, w: 0.5, h: 1 },
@@ -382,7 +381,7 @@ export const GRID_PRESETS: { id: string; label: string; cells: Rect[] }[] = [
   },
   {
     id: 'cols3',
-    label: '3 colonne',
+    label: t('composition.presets.cols3'),
     cells: [0, 1, 2].map((i) => ({ x: i / 3, y: 0, w: 1 / 3, h: 1 })),
   },
   {
@@ -392,7 +391,7 @@ export const GRID_PRESETS: { id: string; label: string; cells: Rect[] }[] = [
   },
   {
     id: 'sidebar',
-    label: 'Principale + barra laterale',
+    label: t('composition.presets.sidebar'),
     cells: [
       { x: 0, y: 0, w: 0.7, h: 1 },
       { x: 0.7, y: 0, w: 0.3, h: 1 },
@@ -400,7 +399,7 @@ export const GRID_PRESETS: { id: string; label: string; cells: Rect[] }[] = [
   },
   {
     id: 'ticker',
-    label: 'Principale + ticker in basso',
+    label: t('composition.presets.ticker'),
     cells: [
       { x: 0, y: 0, w: 1, h: 0.85 },
       { x: 0, y: 0.85, w: 1, h: 0.15 },
