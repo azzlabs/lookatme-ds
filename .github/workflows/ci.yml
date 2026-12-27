@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, master]
+  pull_request:
+    branches: [dev, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push on the same branch or PR cancels the run still in progress.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Format, lint, types, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: lookatme-ds:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # The container must start, run the migrations and answer the health check.
+      - name: Smoke test
+        run: |
+          docker run -d --name lookatme -p 3000:3000 \
+            -e SESSION_SECRET="$(openssl rand -hex 32)" \
+            -e PUBLIC_URL=http://localhost:3000 \
+            lookatme-ds:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/health; then
+              echo
+              curl -fsS -o /dev/null http://localhost:3000/ && echo "Dashboard served"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The container did not become healthy"
+          docker logs lookatme
+          exit 1
+
+      - name: Container logs
+        if: always()
+        run: docker logs lookatme || true

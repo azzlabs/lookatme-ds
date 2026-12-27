@@ -55,6 +55,8 @@ npm run dev          # server on :3000 and client on :5173 (with a proxy to /api
 
 Server configuration: copy `server/.env.example` to `server/.env`.
 
+CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every push and pull request to `dev` and `master`: format check, lint, typecheck, tests and build, plus a build of the Docker image with a smoke test on `/api/health`.
+
 ## Commands
 
 | Command                  | Description                                                      |
